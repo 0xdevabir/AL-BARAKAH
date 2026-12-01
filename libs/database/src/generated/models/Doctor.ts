@@ -320,6 +320,8 @@ export type DoctorWhereInput = {
   availability?: Prisma.AvailabilityListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
   invite?: Prisma.XOR<Prisma.DoctorInviteNullableScalarRelationFilter, Prisma.DoctorInviteWhereInput> | null
+  ledger?: Prisma.DoctorLedgerEntryListRelationFilter
+  payouts?: Prisma.DoctorPayoutListRelationFilter
 }
 
 export type DoctorOrderByWithRelationInput = {
@@ -345,6 +347,8 @@ export type DoctorOrderByWithRelationInput = {
   availability?: Prisma.AvailabilityOrderByRelationAggregateInput
   consultations?: Prisma.ConsultationOrderByRelationAggregateInput
   invite?: Prisma.DoctorInviteOrderByWithRelationInput
+  ledger?: Prisma.DoctorLedgerEntryOrderByRelationAggregateInput
+  payouts?: Prisma.DoctorPayoutOrderByRelationAggregateInput
 }
 
 export type DoctorWhereUniqueInput = Prisma.AtLeast<{
@@ -373,6 +377,8 @@ export type DoctorWhereUniqueInput = Prisma.AtLeast<{
   availability?: Prisma.AvailabilityListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
   invite?: Prisma.XOR<Prisma.DoctorInviteNullableScalarRelationFilter, Prisma.DoctorInviteWhereInput> | null
+  ledger?: Prisma.DoctorLedgerEntryListRelationFilter
+  payouts?: Prisma.DoctorPayoutListRelationFilter
 }, "id" | "userId" | "bmdcNo">
 
 export type DoctorOrderByWithAggregationInput = {
@@ -447,6 +453,8 @@ export type DoctorCreateInput = {
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateInput = {
@@ -471,6 +479,8 @@ export type DoctorUncheckedCreateInput = {
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUpdateInput = {
@@ -495,6 +505,8 @@ export type DoctorUpdateInput = {
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateInput = {
@@ -519,6 +531,8 @@ export type DoctorUncheckedUpdateInput = {
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateManyInput = {
@@ -768,12 +782,42 @@ export type DoctorCreateNestedOneWithoutConsultationsInput = {
   connect?: Prisma.DoctorWhereUniqueInput
 }
 
-export type DoctorUpdateOneRequiredWithoutConsultationsNestedInput = {
+export type DoctorUpdateOneWithoutConsultationsNestedInput = {
   create?: Prisma.XOR<Prisma.DoctorCreateWithoutConsultationsInput, Prisma.DoctorUncheckedCreateWithoutConsultationsInput>
   connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutConsultationsInput
   upsert?: Prisma.DoctorUpsertWithoutConsultationsInput
+  disconnect?: Prisma.DoctorWhereInput | boolean
+  delete?: Prisma.DoctorWhereInput | boolean
   connect?: Prisma.DoctorWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorUpdateToOneWithWhereWithoutConsultationsInput, Prisma.DoctorUpdateWithoutConsultationsInput>, Prisma.DoctorUncheckedUpdateWithoutConsultationsInput>
+}
+
+export type DoctorCreateNestedOneWithoutLedgerInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutLedgerInput, Prisma.DoctorUncheckedCreateWithoutLedgerInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutLedgerInput
+  connect?: Prisma.DoctorWhereUniqueInput
+}
+
+export type DoctorUpdateOneRequiredWithoutLedgerNestedInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutLedgerInput, Prisma.DoctorUncheckedCreateWithoutLedgerInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutLedgerInput
+  upsert?: Prisma.DoctorUpsertWithoutLedgerInput
+  connect?: Prisma.DoctorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorUpdateToOneWithWhereWithoutLedgerInput, Prisma.DoctorUpdateWithoutLedgerInput>, Prisma.DoctorUncheckedUpdateWithoutLedgerInput>
+}
+
+export type DoctorCreateNestedOneWithoutPayoutsInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutPayoutsInput, Prisma.DoctorUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutPayoutsInput
+  connect?: Prisma.DoctorWhereUniqueInput
+}
+
+export type DoctorUpdateOneRequiredWithoutPayoutsNestedInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutPayoutsInput, Prisma.DoctorUncheckedCreateWithoutPayoutsInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutPayoutsInput
+  upsert?: Prisma.DoctorUpsertWithoutPayoutsInput
+  connect?: Prisma.DoctorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorUpdateToOneWithWhereWithoutPayoutsInput, Prisma.DoctorUpdateWithoutPayoutsInput>, Prisma.DoctorUncheckedUpdateWithoutPayoutsInput>
 }
 
 export type DoctorCreateWithoutUserInput = {
@@ -797,6 +841,8 @@ export type DoctorCreateWithoutUserInput = {
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutUserInput = {
@@ -820,6 +866,8 @@ export type DoctorUncheckedCreateWithoutUserInput = {
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutUserInput = {
@@ -859,6 +907,8 @@ export type DoctorUpdateWithoutUserInput = {
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutUserInput = {
@@ -882,6 +932,8 @@ export type DoctorUncheckedUpdateWithoutUserInput = {
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutInviteInput = {
@@ -905,6 +957,8 @@ export type DoctorCreateWithoutInviteInput = {
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutInviteInput = {
@@ -928,6 +982,8 @@ export type DoctorUncheckedCreateWithoutInviteInput = {
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutInviteInput = {
@@ -967,6 +1023,8 @@ export type DoctorUpdateWithoutInviteInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutInviteInput = {
@@ -990,6 +1048,8 @@ export type DoctorUncheckedUpdateWithoutInviteInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutAvailabilityInput = {
@@ -1013,6 +1073,8 @@ export type DoctorCreateWithoutAvailabilityInput = {
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutAvailabilityInput = {
@@ -1036,6 +1098,8 @@ export type DoctorUncheckedCreateWithoutAvailabilityInput = {
   createdAt?: Date | string
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutAvailabilityInput = {
@@ -1075,6 +1139,8 @@ export type DoctorUpdateWithoutAvailabilityInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutAvailabilityInput = {
@@ -1098,6 +1164,8 @@ export type DoctorUncheckedUpdateWithoutAvailabilityInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutConsultationsInput = {
@@ -1121,6 +1189,8 @@ export type DoctorCreateWithoutConsultationsInput = {
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutConsultationsInput = {
@@ -1144,6 +1214,8 @@ export type DoctorUncheckedCreateWithoutConsultationsInput = {
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutConsultationsInput = {
@@ -1183,6 +1255,8 @@ export type DoctorUpdateWithoutConsultationsInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutConsultationsInput = {
@@ -1206,6 +1280,240 @@ export type DoctorUncheckedUpdateWithoutConsultationsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorCreateWithoutLedgerInput = {
+  id?: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutDoctorInput
+  availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorUncheckedCreateWithoutLedgerInput = {
+  id?: string
+  userId: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorCreateOrConnectWithoutLedgerInput = {
+  where: Prisma.DoctorWhereUniqueInput
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutLedgerInput, Prisma.DoctorUncheckedCreateWithoutLedgerInput>
+}
+
+export type DoctorUpsertWithoutLedgerInput = {
+  update: Prisma.XOR<Prisma.DoctorUpdateWithoutLedgerInput, Prisma.DoctorUncheckedUpdateWithoutLedgerInput>
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutLedgerInput, Prisma.DoctorUncheckedCreateWithoutLedgerInput>
+  where?: Prisma.DoctorWhereInput
+}
+
+export type DoctorUpdateToOneWithWhereWithoutLedgerInput = {
+  where?: Prisma.DoctorWhereInput
+  data: Prisma.XOR<Prisma.DoctorUpdateWithoutLedgerInput, Prisma.DoctorUncheckedUpdateWithoutLedgerInput>
+}
+
+export type DoctorUpdateWithoutLedgerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
+  availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorUncheckedUpdateWithoutLedgerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorCreateWithoutPayoutsInput = {
+  id?: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutDoctorInput
+  availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorUncheckedCreateWithoutPayoutsInput = {
+  id?: string
+  userId: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorCreateOrConnectWithoutPayoutsInput = {
+  where: Prisma.DoctorWhereUniqueInput
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutPayoutsInput, Prisma.DoctorUncheckedCreateWithoutPayoutsInput>
+}
+
+export type DoctorUpsertWithoutPayoutsInput = {
+  update: Prisma.XOR<Prisma.DoctorUpdateWithoutPayoutsInput, Prisma.DoctorUncheckedUpdateWithoutPayoutsInput>
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutPayoutsInput, Prisma.DoctorUncheckedCreateWithoutPayoutsInput>
+  where?: Prisma.DoctorWhereInput
+}
+
+export type DoctorUpdateToOneWithWhereWithoutPayoutsInput = {
+  where?: Prisma.DoctorWhereInput
+  data: Prisma.XOR<Prisma.DoctorUpdateWithoutPayoutsInput, Prisma.DoctorUncheckedUpdateWithoutPayoutsInput>
+}
+
+export type DoctorUpdateWithoutPayoutsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
+  availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorUncheckedUpdateWithoutPayoutsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 
@@ -1216,11 +1524,15 @@ export type DoctorUncheckedUpdateWithoutConsultationsInput = {
 export type DoctorCountOutputType = {
   availability: number
   consultations: number
+  ledger: number
+  payouts: number
 }
 
 export type DoctorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   availability?: boolean | DoctorCountOutputTypeCountAvailabilityArgs
   consultations?: boolean | DoctorCountOutputTypeCountConsultationsArgs
+  ledger?: boolean | DoctorCountOutputTypeCountLedgerArgs
+  payouts?: boolean | DoctorCountOutputTypeCountPayoutsArgs
 }
 
 /**
@@ -1247,6 +1559,20 @@ export type DoctorCountOutputTypeCountConsultationsArgs<ExtArgs extends runtime.
   where?: Prisma.ConsultationWhereInput
 }
 
+/**
+ * DoctorCountOutputType without action
+ */
+export type DoctorCountOutputTypeCountLedgerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DoctorLedgerEntryWhereInput
+}
+
+/**
+ * DoctorCountOutputType without action
+ */
+export type DoctorCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DoctorPayoutWhereInput
+}
+
 
 export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1271,6 +1597,8 @@ export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   availability?: boolean | Prisma.Doctor$availabilityArgs<ExtArgs>
   consultations?: boolean | Prisma.Doctor$consultationsArgs<ExtArgs>
   invite?: boolean | Prisma.Doctor$inviteArgs<ExtArgs>
+  ledger?: boolean | Prisma.Doctor$ledgerArgs<ExtArgs>
+  payouts?: boolean | Prisma.Doctor$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.DoctorCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["doctor"]>
 
@@ -1345,6 +1673,8 @@ export type DoctorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   availability?: boolean | Prisma.Doctor$availabilityArgs<ExtArgs>
   consultations?: boolean | Prisma.Doctor$consultationsArgs<ExtArgs>
   invite?: boolean | Prisma.Doctor$inviteArgs<ExtArgs>
+  ledger?: boolean | Prisma.Doctor$ledgerArgs<ExtArgs>
+  payouts?: boolean | Prisma.Doctor$payoutsArgs<ExtArgs>
   _count?: boolean | Prisma.DoctorCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DoctorIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1361,6 +1691,8 @@ export type $DoctorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     availability: Prisma.$AvailabilityPayload<ExtArgs>[]
     consultations: Prisma.$ConsultationPayload<ExtArgs>[]
     invite: Prisma.$DoctorInvitePayload<ExtArgs> | null
+    ledger: Prisma.$DoctorLedgerEntryPayload<ExtArgs>[]
+    payouts: Prisma.$DoctorPayoutPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1794,6 +2126,8 @@ export interface Prisma__DoctorClient<T, Null = never, ExtArgs extends runtime.T
   availability<T extends Prisma.Doctor$availabilityArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$availabilityArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AvailabilityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   consultations<T extends Prisma.Doctor$consultationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$consultationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   invite<T extends Prisma.Doctor$inviteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$inviteArgs<ExtArgs>>): Prisma.Prisma__DoctorInviteClient<runtime.Types.Result.GetResult<Prisma.$DoctorInvitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  ledger<T extends Prisma.Doctor$ledgerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$ledgerArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  payouts<T extends Prisma.Doctor$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorPayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2306,6 +2640,54 @@ export type Doctor$inviteArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   include?: Prisma.DoctorInviteInclude<ExtArgs> | null
   where?: Prisma.DoctorInviteWhereInput
+}
+
+/**
+ * Doctor.ledger
+ */
+export type Doctor$ledgerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DoctorLedgerEntry
+   */
+  select?: Prisma.DoctorLedgerEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DoctorLedgerEntry
+   */
+  omit?: Prisma.DoctorLedgerEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DoctorLedgerEntryInclude<ExtArgs> | null
+  where?: Prisma.DoctorLedgerEntryWhereInput
+  orderBy?: Prisma.DoctorLedgerEntryOrderByWithRelationInput | Prisma.DoctorLedgerEntryOrderByWithRelationInput[]
+  cursor?: Prisma.DoctorLedgerEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DoctorLedgerEntryScalarFieldEnum | Prisma.DoctorLedgerEntryScalarFieldEnum[]
+}
+
+/**
+ * Doctor.payouts
+ */
+export type Doctor$payoutsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DoctorPayout
+   */
+  select?: Prisma.DoctorPayoutSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DoctorPayout
+   */
+  omit?: Prisma.DoctorPayoutOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DoctorPayoutInclude<ExtArgs> | null
+  where?: Prisma.DoctorPayoutWhereInput
+  orderBy?: Prisma.DoctorPayoutOrderByWithRelationInput | Prisma.DoctorPayoutOrderByWithRelationInput[]
+  cursor?: Prisma.DoctorPayoutWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DoctorPayoutScalarFieldEnum | Prisma.DoctorPayoutScalarFieldEnum[]
 }
 
 /**

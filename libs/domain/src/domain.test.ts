@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canTransition, commissionPoisha, computeTotals, consultationSlots, DEFAULT_FEES, deliverySlots, dhakaHour, emergencyDeadline,
   formatTk, isEmergencyAvailable, isValidDeliverySlot, pieceNoun, piecePricePoisha, piecesPerPack,
-  dosesPerDay, rxCartQty, rxValid,
+  dosesPerDay, rxCartQty, rxValid, dhakaMonthKey, dhakaMonthRange, previousMonthKey, doctorSharePoisha,
 } from './index.js';
 
 describe('prescription to cart', () => {
@@ -149,5 +149,22 @@ describe('loose pieces', () => {
   it('names the piece', () => {
     expect(pieceNoun('Capsule', 4)).toBe('capsules');
     expect(pieceNoun('Tablet')).toBe('tablet');
+  });
+});
+
+describe('dhaka months and doctor share', () => {
+  it('puts a late-night UTC time in the next Dhaka month', () => {
+    expect(dhakaMonthKey(new Date('2026-11-30T19:00:00Z'))).toBe('2026-12');
+    expect(dhakaMonthKey(new Date('2026-11-30T17:59:00Z'))).toBe('2026-11');
+  });
+  it('bounds a month at Dhaka midnight', () => {
+    const { start, end } = dhakaMonthRange('2026-12');
+    expect(start.toISOString()).toBe('2026-11-30T18:00:00.000Z');
+    expect(end.toISOString()).toBe('2026-12-31T18:00:00.000Z');
+    expect(previousMonthKey('2026-01')).toBe('2025-12');
+  });
+  it('keeps the doctor share after commission', () => {
+    expect(doctorSharePoisha(30000, 20)).toBe(24000);
+    expect(doctorSharePoisha(30000, 0)).toBe(30000);
   });
 });

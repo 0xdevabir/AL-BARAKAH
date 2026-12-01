@@ -46,3 +46,8 @@ export function formatTk(poisha: number): string {
     : tk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `৳${text}`;
 }
+
+/** What a doctor keeps from one session after the platform's commission. */
+export function doctorSharePoisha(feePoisha: number, pct: number): number {
+  return feePoisha - commissionPoisha(feePoisha, pct);
+}

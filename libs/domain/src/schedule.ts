@@ -72,3 +72,23 @@ export function isEmergencyAvailable(now: Date, cfg: ScheduleConfig = DEFAULT_SC
 export function emergencyDeadline(now: Date, cfg: ScheduleConfig = DEFAULT_SCHEDULE): Date {
   return new Date(now.getTime() + cfg.emergencyMinutes * 60_000);
 }
+
+/** The Dhaka calendar month containing `at`, as YYYY-MM. */
+export function dhakaMonthKey(at: Date): string {
+  return new Date(at.getTime() + DHAKA_OFFSET_MS).toISOString().slice(0, 7);
+}
+
+/** UTC instants bounding a Dhaka calendar month: [start, end). Accepts YYYY-MM. */
+export function dhakaMonthRange(month: string): { start: Date; end: Date } {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m) throw new Error(`Invalid month ${month}`);
+  const y = Number(m[1]);
+  const mo = Number(m[2]) - 1;
+  return { start: new Date(Date.UTC(y, mo, 1) - DHAKA_OFFSET_MS), end: new Date(Date.UTC(y, mo + 1, 1) - DHAKA_OFFSET_MS) };
+}
+
+/** The Dhaka month before the given YYYY-MM. */
+export function previousMonthKey(month: string): string {
+  const { start } = dhakaMonthRange(month);
+  return dhakaMonthKey(new Date(start.getTime() - 1));
+}

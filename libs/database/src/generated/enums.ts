@@ -123,6 +123,31 @@ export const MedicineRequestStatus = {
 export type MedicineRequestStatus = (typeof MedicineRequestStatus)[keyof typeof MedicineRequestStatus]
 
 
+export const ConsultationFileKind = {
+  PATIENT: 'PATIENT',
+  RX: 'RX'
+} as const
+
+export type ConsultationFileKind = (typeof ConsultationFileKind)[keyof typeof ConsultationFileKind]
+
+
+export const DoctorLedgerType = {
+  EARNING: 'EARNING',
+  PAYOUT: 'PAYOUT',
+  ADJUSTMENT: 'ADJUSTMENT'
+} as const
+
+export type DoctorLedgerType = (typeof DoctorLedgerType)[keyof typeof DoctorLedgerType]
+
+
+export const PayoutStatus = {
+  PENDING: 'PENDING',
+  PAID: 'PAID'
+} as const
+
+export type PayoutStatus = (typeof PayoutStatus)[keyof typeof PayoutStatus]
+
+
 export const LedgerType = {
   EARNING: 'EARNING',
   COD_COLLECTED: 'COD_COLLECTED',

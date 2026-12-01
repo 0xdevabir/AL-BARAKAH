@@ -29,6 +29,7 @@ export type ConsultationFileMinAggregateOutputType = {
   consultationId: string | null
   uploadedById: string | null
   key: string | null
+  kind: $Enums.ConsultationFileKind | null
   name: string | null
   contentType: string | null
   createdAt: Date | null
@@ -39,6 +40,7 @@ export type ConsultationFileMaxAggregateOutputType = {
   consultationId: string | null
   uploadedById: string | null
   key: string | null
+  kind: $Enums.ConsultationFileKind | null
   name: string | null
   contentType: string | null
   createdAt: Date | null
@@ -49,6 +51,7 @@ export type ConsultationFileCountAggregateOutputType = {
   consultationId: number
   uploadedById: number
   key: number
+  kind: number
   name: number
   contentType: number
   createdAt: number
@@ -61,6 +64,7 @@ export type ConsultationFileMinAggregateInputType = {
   consultationId?: true
   uploadedById?: true
   key?: true
+  kind?: true
   name?: true
   contentType?: true
   createdAt?: true
@@ -71,6 +75,7 @@ export type ConsultationFileMaxAggregateInputType = {
   consultationId?: true
   uploadedById?: true
   key?: true
+  kind?: true
   name?: true
   contentType?: true
   createdAt?: true
@@ -81,6 +86,7 @@ export type ConsultationFileCountAggregateInputType = {
   consultationId?: true
   uploadedById?: true
   key?: true
+  kind?: true
   name?: true
   contentType?: true
   createdAt?: true
@@ -164,6 +170,7 @@ export type ConsultationFileGroupByOutputType = {
   consultationId: string
   uploadedById: string
   key: string
+  kind: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt: Date
@@ -195,6 +202,7 @@ export type ConsultationFileWhereInput = {
   consultationId?: Prisma.StringFilter<"ConsultationFile"> | string
   uploadedById?: Prisma.StringFilter<"ConsultationFile"> | string
   key?: Prisma.StringFilter<"ConsultationFile"> | string
+  kind?: Prisma.EnumConsultationFileKindFilter<"ConsultationFile"> | $Enums.ConsultationFileKind
   name?: Prisma.StringFilter<"ConsultationFile"> | string
   contentType?: Prisma.StringFilter<"ConsultationFile"> | string
   createdAt?: Prisma.DateTimeFilter<"ConsultationFile"> | Date | string
@@ -207,6 +215,7 @@ export type ConsultationFileOrderByWithRelationInput = {
   consultationId?: Prisma.SortOrder
   uploadedById?: Prisma.SortOrder
   key?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   name?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -222,6 +231,7 @@ export type ConsultationFileWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ConsultationFileWhereInput | Prisma.ConsultationFileWhereInput[]
   consultationId?: Prisma.StringFilter<"ConsultationFile"> | string
   uploadedById?: Prisma.StringFilter<"ConsultationFile"> | string
+  kind?: Prisma.EnumConsultationFileKindFilter<"ConsultationFile"> | $Enums.ConsultationFileKind
   name?: Prisma.StringFilter<"ConsultationFile"> | string
   contentType?: Prisma.StringFilter<"ConsultationFile"> | string
   createdAt?: Prisma.DateTimeFilter<"ConsultationFile"> | Date | string
@@ -234,6 +244,7 @@ export type ConsultationFileOrderByWithAggregationInput = {
   consultationId?: Prisma.SortOrder
   uploadedById?: Prisma.SortOrder
   key?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   name?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -250,6 +261,7 @@ export type ConsultationFileScalarWhereWithAggregatesInput = {
   consultationId?: Prisma.StringWithAggregatesFilter<"ConsultationFile"> | string
   uploadedById?: Prisma.StringWithAggregatesFilter<"ConsultationFile"> | string
   key?: Prisma.StringWithAggregatesFilter<"ConsultationFile"> | string
+  kind?: Prisma.EnumConsultationFileKindWithAggregatesFilter<"ConsultationFile"> | $Enums.ConsultationFileKind
   name?: Prisma.StringWithAggregatesFilter<"ConsultationFile"> | string
   contentType?: Prisma.StringWithAggregatesFilter<"ConsultationFile"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ConsultationFile"> | Date | string
@@ -258,6 +270,7 @@ export type ConsultationFileScalarWhereWithAggregatesInput = {
 export type ConsultationFileCreateInput = {
   id?: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -270,6 +283,7 @@ export type ConsultationFileUncheckedCreateInput = {
   consultationId: string
   uploadedById: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -278,6 +292,7 @@ export type ConsultationFileUncheckedCreateInput = {
 export type ConsultationFileUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -290,6 +305,7 @@ export type ConsultationFileUncheckedUpdateInput = {
   consultationId?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedById?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -300,6 +316,7 @@ export type ConsultationFileCreateManyInput = {
   consultationId: string
   uploadedById: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -308,6 +325,7 @@ export type ConsultationFileCreateManyInput = {
 export type ConsultationFileUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -318,6 +336,7 @@ export type ConsultationFileUncheckedUpdateManyInput = {
   consultationId?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedById?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -338,6 +357,7 @@ export type ConsultationFileCountOrderByAggregateInput = {
   consultationId?: Prisma.SortOrder
   uploadedById?: Prisma.SortOrder
   key?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   name?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -348,6 +368,7 @@ export type ConsultationFileMaxOrderByAggregateInput = {
   consultationId?: Prisma.SortOrder
   uploadedById?: Prisma.SortOrder
   key?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   name?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -358,6 +379,7 @@ export type ConsultationFileMinOrderByAggregateInput = {
   consultationId?: Prisma.SortOrder
   uploadedById?: Prisma.SortOrder
   key?: Prisma.SortOrder
+  kind?: Prisma.SortOrder
   name?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -447,9 +469,14 @@ export type ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput = 
   deleteMany?: Prisma.ConsultationFileScalarWhereInput | Prisma.ConsultationFileScalarWhereInput[]
 }
 
+export type EnumConsultationFileKindFieldUpdateOperationsInput = {
+  set?: $Enums.ConsultationFileKind
+}
+
 export type ConsultationFileCreateWithoutUploadedByInput = {
   id?: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -460,6 +487,7 @@ export type ConsultationFileUncheckedCreateWithoutUploadedByInput = {
   id?: string
   consultationId: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -499,6 +527,7 @@ export type ConsultationFileScalarWhereInput = {
   consultationId?: Prisma.StringFilter<"ConsultationFile"> | string
   uploadedById?: Prisma.StringFilter<"ConsultationFile"> | string
   key?: Prisma.StringFilter<"ConsultationFile"> | string
+  kind?: Prisma.EnumConsultationFileKindFilter<"ConsultationFile"> | $Enums.ConsultationFileKind
   name?: Prisma.StringFilter<"ConsultationFile"> | string
   contentType?: Prisma.StringFilter<"ConsultationFile"> | string
   createdAt?: Prisma.DateTimeFilter<"ConsultationFile"> | Date | string
@@ -507,6 +536,7 @@ export type ConsultationFileScalarWhereInput = {
 export type ConsultationFileCreateWithoutConsultationInput = {
   id?: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -517,6 +547,7 @@ export type ConsultationFileUncheckedCreateWithoutConsultationInput = {
   id?: string
   uploadedById: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -552,6 +583,7 @@ export type ConsultationFileCreateManyUploadedByInput = {
   id?: string
   consultationId: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -560,6 +592,7 @@ export type ConsultationFileCreateManyUploadedByInput = {
 export type ConsultationFileUpdateWithoutUploadedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -570,6 +603,7 @@ export type ConsultationFileUncheckedUpdateWithoutUploadedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   consultationId?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -579,6 +613,7 @@ export type ConsultationFileUncheckedUpdateManyWithoutUploadedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   consultationId?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -588,6 +623,7 @@ export type ConsultationFileCreateManyConsultationInput = {
   id?: string
   uploadedById: string
   key: string
+  kind?: $Enums.ConsultationFileKind
   name: string
   contentType: string
   createdAt?: Date | string
@@ -596,6 +632,7 @@ export type ConsultationFileCreateManyConsultationInput = {
 export type ConsultationFileUpdateWithoutConsultationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -606,6 +643,7 @@ export type ConsultationFileUncheckedUpdateWithoutConsultationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedById?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -615,6 +653,7 @@ export type ConsultationFileUncheckedUpdateManyWithoutConsultationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   uploadedById?: Prisma.StringFieldUpdateOperationsInput | string
   key?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumConsultationFileKindFieldUpdateOperationsInput | $Enums.ConsultationFileKind
   name?: Prisma.StringFieldUpdateOperationsInput | string
   contentType?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -627,6 +666,7 @@ export type ConsultationFileSelect<ExtArgs extends runtime.Types.Extensions.Inte
   consultationId?: boolean
   uploadedById?: boolean
   key?: boolean
+  kind?: boolean
   name?: boolean
   contentType?: boolean
   createdAt?: boolean
@@ -639,6 +679,7 @@ export type ConsultationFileSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   consultationId?: boolean
   uploadedById?: boolean
   key?: boolean
+  kind?: boolean
   name?: boolean
   contentType?: boolean
   createdAt?: boolean
@@ -651,6 +692,7 @@ export type ConsultationFileSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   consultationId?: boolean
   uploadedById?: boolean
   key?: boolean
+  kind?: boolean
   name?: boolean
   contentType?: boolean
   createdAt?: boolean
@@ -663,12 +705,13 @@ export type ConsultationFileSelectScalar = {
   consultationId?: boolean
   uploadedById?: boolean
   key?: boolean
+  kind?: boolean
   name?: boolean
   contentType?: boolean
   createdAt?: boolean
 }
 
-export type ConsultationFileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "consultationId" | "uploadedById" | "key" | "name" | "contentType" | "createdAt", ExtArgs["result"]["consultationFile"]>
+export type ConsultationFileOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "consultationId" | "uploadedById" | "key" | "kind" | "name" | "contentType" | "createdAt", ExtArgs["result"]["consultationFile"]>
 export type ConsultationFileInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   consultation?: boolean | Prisma.ConsultationDefaultArgs<ExtArgs>
   uploadedBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -696,6 +739,7 @@ export type $ConsultationFilePayload<ExtArgs extends runtime.Types.Extensions.In
      * Private bucket key, consult/<consultationId>/<uuid>.<ext>; read through a short signed URL.
      */
     key: string
+    kind: $Enums.ConsultationFileKind
     name: string
     contentType: string
     createdAt: Date
@@ -1128,6 +1172,7 @@ export interface ConsultationFileFieldRefs {
   readonly consultationId: Prisma.FieldRef<"ConsultationFile", 'String'>
   readonly uploadedById: Prisma.FieldRef<"ConsultationFile", 'String'>
   readonly key: Prisma.FieldRef<"ConsultationFile", 'String'>
+  readonly kind: Prisma.FieldRef<"ConsultationFile", 'ConsultationFileKind'>
   readonly name: Prisma.FieldRef<"ConsultationFile", 'String'>
   readonly contentType: Prisma.FieldRef<"ConsultationFile", 'String'>
   readonly createdAt: Prisma.FieldRef<"ConsultationFile", 'DateTime'>

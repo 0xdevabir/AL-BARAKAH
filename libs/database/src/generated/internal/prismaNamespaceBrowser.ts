@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  Organization: 'Organization',
   OtpCode: 'OtpCode',
   RefreshToken: 'RefreshToken',
   Category: 'Category',
@@ -68,6 +69,8 @@ export const ModelName = {
   DoctorInvite: 'DoctorInvite',
   Availability: 'Availability',
   Consultation: 'Consultation',
+  DoctorLedgerEntry: 'DoctorLedgerEntry',
+  DoctorPayout: 'DoctorPayout',
   RiderLedgerEntry: 'RiderLedgerEntry',
   Setting: 'Setting',
   AuditLog: 'AuditLog',
@@ -103,10 +106,26 @@ export const UserScalarFieldEnum = {
   isActive: 'isActive',
   totpSecret: 'totpSecret',
   totpEnabled: 'totpEnabled',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  kioskOrgId: 'kioskOrgId'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const OrganizationScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  code: 'code',
+  contactName: 'contactName',
+  contactEmail: 'contactEmail',
+  contactPhone: 'contactPhone',
+  ratePoisha: 'ratePoisha',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
 
 
 export const OtpCodeScalarFieldEnum = {
@@ -384,11 +403,48 @@ export const ConsultationScalarFieldEnum = {
   rating: 'rating',
   review: 'review',
   ratedAt: 'ratedAt',
+  specialty: 'specialty',
+  triage: 'triage',
+  widenedAt: 'widenedAt',
+  organizationId: 'organizationId',
+  patientName: 'patientName',
+  memberId: 'memberId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ConsultationScalarFieldEnum = (typeof ConsultationScalarFieldEnum)[keyof typeof ConsultationScalarFieldEnum]
+
+
+export const DoctorLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  doctorId: 'doctorId',
+  type: 'type',
+  amountPoisha: 'amountPoisha',
+  consultationId: 'consultationId',
+  payoutId: 'payoutId',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type DoctorLedgerEntryScalarFieldEnum = (typeof DoctorLedgerEntryScalarFieldEnum)[keyof typeof DoctorLedgerEntryScalarFieldEnum]
+
+
+export const DoctorPayoutScalarFieldEnum = {
+  id: 'id',
+  doctorId: 'doctorId',
+  month: 'month',
+  amountPoisha: 'amountPoisha',
+  sessions: 'sessions',
+  status: 'status',
+  method: 'method',
+  reference: 'reference',
+  paidAt: 'paidAt',
+  paidById: 'paidById',
+  createdAt: 'createdAt'
+} as const
+
+export type DoctorPayoutScalarFieldEnum = (typeof DoctorPayoutScalarFieldEnum)[keyof typeof DoctorPayoutScalarFieldEnum]
 
 
 export const RiderLedgerEntryScalarFieldEnum = {
@@ -488,6 +544,7 @@ export const ConsultationFileScalarFieldEnum = {
   consultationId: 'consultationId',
   uploadedById: 'uploadedById',
   key: 'key',
+  kind: 'kind',
   name: 'name',
   contentType: 'contentType',
   createdAt: 'createdAt'

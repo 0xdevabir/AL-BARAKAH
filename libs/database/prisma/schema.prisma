@@ -87,6 +87,26 @@ enum MedicineRequestStatus {
   CLOSED
 }
 
+/// A patient's own upload, or the doctor's photographed paper prescription.
+enum ConsultationFileKind {
+  PATIENT
+  RX
+}
+
+enum DoctorLedgerType {
+  /// The doctor's share of a completed session.
+  EARNING
+  /// Money paid out to the doctor; negative.
+  PAYOUT
+  /// A manual correction by an admin, either sign.
+  ADJUSTMENT
+}
+
+enum PayoutStatus {
+  PENDING
+  PAID
+}
+
 enum LedgerType {
   EARNING
   COD_COLLECTED
@@ -120,6 +140,29 @@ model User {
   expenses          Expense[]
   healthProfile     PatientProfile?
   consultationFiles ConsultationFile[]
+  /// Set on a kiosk account: a shared, always-signed-in station at a partner organisation.
+  kioskOrgId        String?
+  kioskOrg          Organization?  @relation(fields: [kioskOrgId], references: [id])
+
+  @@index([kioskOrgId])
+}
+
+/// A partner such as a university medical centre. Its kiosks book on its account and it is billed monthly.
+model Organization {
+  id           String   @id @default(cuid())
+  name         String
+  /// Short code printed on invoices, e.g. DIU.
+  code         String   @unique
+  contactName  String   @default("")
+  contactEmail String   @default("")
+  contactPhone String   @default("")
+  /// What the organisation pays per completed session; null means the instant consult fee.
+  ratePoisha   Int?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  kiosks        User[]
+  consultations Consultation[]
 }
 
 model OtpCode {
@@ -379,6 +422,8 @@ model Doctor {
   availability  Availability[]
   consultations Consultation[]
   invite        DoctorInvite?
+  ledger        DoctorLedgerEntry[]
+  payouts       DoctorPayout[]
 }
 
 /// An admin's email invitation. The doctor verifies a phone from the link, and the Doctor row is created from it.
@@ -424,8 +469,9 @@ model Availability {
 model Consultation {
   id            String              @id @default(cuid())
   code          String              @unique
-  doctorId      String
-  doctor        Doctor              @relation(fields: [doctorId], references: [id])
+  /// Empty while an instant request waits on the live board for a doctor to pick it up.
+  doctorId      String?
+  doctor        Doctor?             @relation(fields: [doctorId], references: [id], onDelete: Restrict)
   customerId    String
   customer      User                @relation(fields: [customerId], references: [id])
   startsAt      DateTime
@@ -455,6 +501,19 @@ model Consultation {
   rating        Int?
   review        String?
   ratedAt       DateTime?
+  /// The specialty the triage asked for; matching doctors see the request first.
+  specialty     String?
+  /// The patient's answers to the triage steps.
+  triage        Json?
+  /// When the request was opened to every live doctor because no matching one picked it up.
+  widenedAt     DateTime?
+  /// Booked from a partner's kiosk: the organisation is billed instead of the patient.
+  organizationId String?
+  organization   Organization?      @relation(fields: [organizationId], references: [id])
+  /// The person actually seen at a kiosk, since the account is shared.
+  patientName   String?
+  /// Student or staff ID at the organisation.
+  memberId      String?
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
@@ -467,6 +526,48 @@ model Consultation {
   @@index([status, holdExpiresAt])
   @@index([kind, status])
   @@index([doctorId, ratedAt])
+  @@index([organizationId, startsAt])
+}
+
+/// What the platform owes a doctor: credited per completed session, debited when paid out.
+model DoctorLedgerEntry {
+  id             String           @id @default(cuid())
+  doctorId       String
+  doctor         Doctor           @relation(fields: [doctorId], references: [id])
+  type           DoctorLedgerType
+  amountPoisha   Int
+  consultationId String?
+  /// Set once the entry is part of a monthly payout, so it is never paid twice.
+  payoutId       String?
+  payout         DoctorPayout?    @relation(fields: [payoutId], references: [id])
+  note           String?
+  createdAt      DateTime         @default(now())
+
+  @@unique([consultationId, type])
+  @@index([doctorId, createdAt(sort: Desc)])
+  @@index([payoutId])
+}
+
+/// One month's settlement for one doctor, drafted by the worker and marked paid by an admin.
+model DoctorPayout {
+  id           String       @id @default(cuid())
+  doctorId     String
+  doctor       Doctor       @relation(fields: [doctorId], references: [id])
+  /// YYYY-MM in Dhaka time.
+  month        String
+  amountPoisha Int
+  sessions     Int
+  status       PayoutStatus @default(PENDING)
+  method       String?
+  reference    String?
+  paidAt       DateTime?
+  paidById     String?
+  createdAt    DateTime     @default(now())
+
+  entries DoctorLedgerEntry[]
+
+  @@unique([doctorId, month])
+  @@index([status, month])
 }
 
 model RiderLedgerEntry {
@@ -578,6 +679,7 @@ model ConsultationFile {
   uploadedBy     User         @relation(fields: [uploadedById], references: [id])
   /// Private bucket key, consult/<consultationId>/<uuid>.<ext>; read through a short signed URL.
   key            String       @unique
+  kind           ConsultationFileKind @default(PATIENT)
   name           String
   contentType    String
   createdAt      DateTime     @default(now())

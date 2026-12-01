@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model Organization
+ * A partner such as a university medical centre. Its kiosks book on its account and it is billed monthly.
+ */
+export type Organization = Prisma.OrganizationModel
+/**
  * Model OtpCode
  * 
  */
@@ -126,6 +131,16 @@ export type Availability = Prisma.AvailabilityModel
  * A partial unique index in the migration stops two active bookings sharing a doctor's slot.
  */
 export type Consultation = Prisma.ConsultationModel
+/**
+ * Model DoctorLedgerEntry
+ * What the platform owes a doctor: credited per completed session, debited when paid out.
+ */
+export type DoctorLedgerEntry = Prisma.DoctorLedgerEntryModel
+/**
+ * Model DoctorPayout
+ * One month's settlement for one doctor, drafted by the worker and marked paid by an admin.
+ */
+export type DoctorPayout = Prisma.DoctorPayoutModel
 /**
  * Model RiderLedgerEntry
  * 

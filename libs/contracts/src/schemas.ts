@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { triageSchema } from './triage.js';
 
 /** Accepts 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX; normalises to +8801XXXXXXXXX. */
 export const phoneSchema = z.string().trim()
@@ -183,10 +184,16 @@ export const consultationChannelSchema = z.enum(['GOOGLE_MEET', 'WHATSAPP']);
 /** Interns (MBBS, on duty) take instant video calls; specialists take booked slots. */
 export const doctorTierSchema = z.enum(['SPECIALIST', 'INTERN']);
 export const doctorDutySchema = z.object({ onDuty: z.boolean() });
-/** A customer asks for a doctor now: the next free on-duty intern takes the call. */
+/**
+ * A patient asks for a doctor now. The triage picks the kind of doctor; every live doctor of that kind is
+ * alerted and the first to pick it up takes the call. Kiosks also name the person being seen.
+ */
 export const instantConsultSchema = z.object({
   reason: z.string().trim().min(3).max(500),
   patientPhone: phoneSchema.optional(),
+  triage: triageSchema.optional(),
+  patientName: z.string().trim().min(2).max(80).optional(),
+  memberId: z.string().trim().min(1).max(40).optional(),
 });
 /** A doctor takes or turns down a paid consultation. */
 export const consultationRespondSchema = z.object({
@@ -323,3 +330,37 @@ export const settleSchema = z.object({ amountPoisha: z.number().int().min(1), no
 
 
 export const writeOffSchema = z.object({ qty: z.number().int().min(1).max(1_000_000), reason: z.string().trim().min(1).max(200) });
+
+// ---- live doctors, kiosks and doctor payouts ----
+
+/** A paper prescription photographed by the doctor, or a PDF of it. */
+export const rxPhotoUploadSchema = z.object({
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+});
+export const rxPhotoConfirmSchema = z.object({
+  key: z.string().min(1).max(200),
+  contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+});
+/** A partner such as a university medical centre, whose kiosks book on its account. */
+export const organizationSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  code: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{2,12}$/, 'Use 2-12 letters, digits or dashes'),
+  contactName: z.string().trim().max(80).default(''),
+  contactEmail: z.union([z.literal(''), z.email()]).default(''),
+  contactPhone: z.union([z.literal(''), phoneSchema]).default(''),
+  ratePoisha: z.number().int().min(0).max(10_000_00).nullable().default(null),
+  isActive: z.boolean().default(true),
+});
+/** Turns a phone's account into a kiosk for an organisation, or back into a normal account. */
+export const kioskAccountSchema = z.object({
+  phone: phoneSchema,
+  name: z.string().trim().min(2).max(80),
+});
+export const payoutPaySchema = z.object({
+  method: z.string().trim().min(2).max(40),
+  reference: z.string().trim().max(120).default(''),
+});
+export const ledgerAdjustSchema = z.object({
+  amountPoisha: z.number().int().min(-10_000_000).max(10_000_000).refine((v) => v !== 0, 'Amount cannot be zero'),
+  note: z.string().trim().min(3).max(200),
+});

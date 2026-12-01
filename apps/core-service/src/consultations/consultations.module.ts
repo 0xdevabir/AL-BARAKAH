@@ -1,10 +1,10 @@
 import { Body, Controller, Get, Inject, Injectable, Module, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
-  availabilitySchema, bookConsultationSchema, consultationRespondSchema, consultationStatusSchema, dailyMinutes, doctorDutySchema,
-  doctorProfileSchema, doctorSchema, instantConsultSchema, SPECIALIST_DAILY_MINUTES, staffActiveSchema, staffSchema,
+  availabilitySchema, bookConsultationSchema, careArea, consultationRespondSchema, consultationStatusSchema, dailyMinutes, doctorDutySchema,
+  doctorProfileSchema, doctorSchema, doctorSuits, instantConsultSchema, routeArea, SPECIALIST_DAILY_MINUTES, staffActiveSchema, staffSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
-import { consultationSlots, dhakaDayStart, RX_VALID_DAYS } from '@albarakah/domain';
+import { consultationSlots, dhakaDayStart, dhakaMonthKey, dhakaMonthRange, RX_VALID_DAYS } from '@albarakah/domain';
 import { Redis } from 'ioredis';
 import type { z } from 'zod';
 import { type AuthUser, CurrentUser, MailService, Public, RequirePermission, SessionService } from '@albarakah/nest-common';
@@ -13,76 +13,70 @@ import { PRISMA, REDIS } from '@albarakah/nest-common';
 import { activeAdminIds, emailRx, notify, rxText } from '../notifications/notify.js';
 import { shortCode } from '../orders/orders.service.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
-import { StorageModule } from '../storage/storage.module.js';
+import { StorageModule, StorageService } from '../storage/storage.module.js';
 import { DoctorOnboardingController } from './doctor-onboarding.controller.js';
+import { DoctorLedger, doctorDutyKey, DUTY_TTL, INSTANT_MINUTES, LiveDesk, LiveDeskModule, videoRoom } from './live-desk.module.js';
+import { LiveController } from './live.controller.js';
 import { readRx, rxCart } from './rx.js';
+
+export { doctorDutyKey, videoRoom } from './live-desk.module.js';
 
 const HOLD_MS = 10 * 60_000;
 const BOOKING_DAYS = 14;
-/** An instant call is booked for this long once the intern picks it up. */
-const INSTANT_MINUTES = 20;
-/** An intern's "on duty" flag lapses on its own if they close the portal, like a rider's online flag. */
-const DUTY_TTL = 30 * 60;
-export const doctorDutyKey = (doctorId: string) => `doctor:duty:${doctorId}`;
-/** In-app video room for instant calls. The consultation id is unguessable, so the room is private. */
-export const videoRoom = (consultationId: string) => `https://meet.jit.si/barakabari-${consultationId}`;
 
 @Injectable()
 export class ConsultationsService {
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
-    @Inject(REDIS) private readonly redis: Redis,
     private readonly settings: SettingsService,
+    private readonly desk: LiveDesk,
   ) {}
 
-  /** Interns with the portal open and "on duty" switched on. */
-  async onDutyInterns() {
-    const interns = await this.prisma.doctor.findMany({
-      where: { tier: 'INTERN', isActive: true, onboardedAt: { not: null }, user: { isActive: true } },
-      select: { id: true, userId: true },
-    });
-    if (!interns.length) return [];
-    const flags = await this.redis.mget(...interns.map((d) => doctorDutyKey(d.id))).catch(() => interns.map(() => null));
-    return interns.filter((_, i) => !!flags[i]);
-  }
-
-  /** The on-duty intern with the fewest open instant calls, skipping anyone who already declined this one. */
-  async pickIntern(exclude: string[] = []) {
-    const onDuty = (await this.onDutyInterns()).filter((d) => !exclude.includes(d.id));
-    if (!onDuty.length) return null;
-    const load = await this.prisma.consultation.groupBy({
-      by: ['doctorId'],
-      where: { doctorId: { in: onDuty.map((d) => d.id) }, kind: 'INSTANT', status: { in: ['HOLD', 'CONFIRMED'] } },
-      _count: { _all: true },
-    });
-    const busy = new Map(load.map((l) => [l.doctorId, l._count._all]));
-    return onDuty.sort((a, b) => (busy.get(a.id) ?? 0) - (busy.get(b.id) ?? 0))[0]!;
-  }
-
-  /** A prepaid video call with the next free intern; it is paid for before it reaches their queue. */
-  async instant(customerId: string, phone: string, input: z.output<typeof instantConsultSchema>, now = new Date()) {
+  /**
+   * "See a doctor now". The triage decides which kind of doctor should see the patient; once paid (or straight
+   * away from a partner's kiosk, which is billed monthly) every suitable live doctor is alerted and the first
+   * to pick it up takes the call.
+   */
+  async instant(user: { id: string; phone: string; kioskOrgId: string | null }, input: z.output<typeof instantConsultSchema>, now = new Date()) {
     await this.releaseExpiredHolds();
+    const org = user.kioskOrgId ? await this.prisma.organization.findFirst({ where: { id: user.kioskOrgId, isActive: true } }) : null;
+    if (user.kioskOrgId && !org) throw conflict('KIOSK_INACTIVE', 'This kiosk is switched off. Please contact the medical centre.');
+    if (org && !input.patientName) throw badRequest('PATIENT_NAME', 'Enter the name of the student seeing the doctor');
+    // One request at a time: a second tap, or a refresh mid-payment, returns the one already open.
     const open = await this.prisma.consultation.findFirst({
-      where: { customerId, kind: 'INSTANT', OR: [{ status: 'HOLD' }, { status: 'CONFIRMED', endsAt: { gte: now } }, { status: 'CONFIRMED', acceptedAt: null }] },
+      where: {
+        customerId: user.id, kind: 'INSTANT',
+        OR: org
+          ? [{ status: 'CONFIRMED', doctorId: null }]
+          : [{ status: 'HOLD' }, { status: 'CONFIRMED', doctorId: null }, { status: 'CONFIRMED', endsAt: { gte: now } }],
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (open) return open;
-    const intern = await this.pickIntern();
-    if (!intern) throw conflict('NO_DOCTOR_ON_DUTY', 'No doctor is on duty right now. Please try again in a few minutes, or book a specialist.');
+    const live = await this.desk.liveDoctors();
+    if (!live.length) throw conflict('NO_DOCTOR_ON_DUTY', 'No doctor is live right now. Please try again in a few minutes, or book a specialist.');
     const s = await this.settings.get();
-    return this.prisma.consultation.create({
+    const area = input.triage ? routeArea(input.triage) : 'general';
+    const c = await this.prisma.consultation.create({
       data: {
-        code: shortCode('DC'), kind: 'INSTANT', channel: 'IN_APP', doctorId: intern.id, customerId,
+        code: shortCode('DC'), kind: 'INSTANT', channel: 'IN_APP', doctorId: null, customerId: user.id,
+        // Until a doctor picks it up, startsAt is when the patient started waiting.
         startsAt: now, endsAt: new Date(now.getTime() + INSTANT_MINUTES * 60_000),
-        feePoisha: s.instantConsultFeePoisha, holdExpiresAt: new Date(now.getTime() + HOLD_MS),
-        reason: input.reason, patientPhone: input.patientPhone ?? phone,
+        feePoisha: org ? (org.ratePoisha ?? s.instantConsultFeePoisha) : s.instantConsultFeePoisha,
+        status: org ? 'CONFIRMED' : 'HOLD',
+        holdExpiresAt: org ? null : new Date(now.getTime() + HOLD_MS),
+        reason: input.reason, patientPhone: input.patientPhone ?? user.phone,
+        specialty: area, triage: input.triage ?? undefined,
+        organizationId: org?.id ?? null, patientName: input.patientName ?? null, memberId: input.memberId ?? null,
       },
     });
+    if (org) await this.desk.broadcast(c.id);
+    return c;
   }
 
   /**
-   * A doctor takes or declines a paid consultation. A declined instant call moves to the next free intern;
-   * with none left, or for a declined booked slot, it is cancelled and flagged for a refund.
+   * A doctor takes or declines a paid booking assigned to them. A declined instant call goes back on the live
+   * board for another doctor; a declined booked slot is cancelled and flagged for a refund.
    */
   async respond(doctorId: string, id: string, accept: boolean, actorId: string, reason?: string) {
     const c = await this.prisma.consultation.findFirst({ where: { id, doctorId, status: 'CONFIRMED', acceptedAt: null } });
@@ -104,16 +98,9 @@ export class ConsultationsService {
       return { ok: true, reassigned: false };
     }
     if (c.kind === 'INSTANT') {
-      const next = await this.pickIntern([...c.rejectedBy, doctorId]);
-      if (next) {
-        const r = await this.prisma.consultation.updateMany({
-          where: { id, doctorId, status: 'CONFIRMED', acceptedAt: null },
-          data: { doctorId: next.id, rejectedBy: { push: doctorId }, startsAt: now, endsAt: new Date(now.getTime() + INSTANT_MINUTES * 60_000) },
-        });
-        if (r.count === 0) throw conflict('NOT_PENDING', 'This consultation is not waiting for you any more');
-        await this.prisma.auditLog.create({ data: { actorId, action: 'consultation.reassign', entity: 'Consultation', entityId: id, data: { from: doctorId, to: next.id, reason } } });
-        return { ok: true, reassigned: true };
-      }
+      // Back on the live board: any other suitable doctor can still take it.
+      await this.desk.release(doctorId, id, actorId, reason);
+      return { ok: true, reassigned: true };
     }
     await this.prisma.$transaction(async (tx) => {
       const r = await tx.consultation.updateMany({
@@ -151,6 +138,30 @@ export class ConsultationsService {
     return consultationSlots(doctor.availability, now, BOOKING_DAYS, taken.map((t) => t.startsAt));
   }
 
+  /**
+   * Open slots for many doctors in three queries in all. The doctors list used to run three queries per
+   * doctor, which made the page slow as the roster grew.
+   */
+  async slotsForMany(doctorIds: string[], now = new Date()) {
+    if (!doctorIds.length) return new Map<string, ReturnType<typeof consultationSlots>>();
+    await this.releaseExpiredHolds();
+    const [availability, taken] = await Promise.all([
+      this.prisma.availability.findMany({ where: { doctorId: { in: doctorIds } } }),
+      this.prisma.consultation.findMany({
+        where: { doctorId: { in: doctorIds }, startsAt: { gte: now }, status: { in: ['HOLD', 'CONFIRMED', 'COMPLETED', 'NO_SHOW'] } },
+        select: { doctorId: true, startsAt: true },
+      }),
+    ]);
+    const out = new Map<string, ReturnType<typeof consultationSlots>>();
+    for (const id of doctorIds) {
+      out.set(id, consultationSlots(
+        availability.filter((a) => a.doctorId === id), now, BOOKING_DAYS,
+        taken.filter((t) => t.doctorId === id).map((t) => t.startsAt),
+      ));
+    }
+    return out;
+  }
+
   async book(customerId: string, phone: string, input: z.output<typeof bookConsultationSchema>, now = new Date()) {
     const startsAt = new Date(input.startsAt);
     const slots = await this.slots(input.doctorId, now);
@@ -186,6 +197,9 @@ export class ConsultationsController {
     private readonly mail: MailService,
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly desk: LiveDesk,
+    private readonly ledger: DoctorLedger,
+    private readonly storage: StorageService,
   ) {}
 
   @Public()
@@ -202,16 +216,19 @@ export class ConsultationsController {
     });
     // "Next free" lets patients pick the soonest doctor without opening each one.
     const now = new Date();
-    const next = await Promise.all(rows.map((d) => this.service.slots(d.id, now).catch(() => [])));
-    const completed = await this.prisma.consultation.groupBy({ by: ['doctorId'], where: { status: 'COMPLETED' }, _count: { _all: true } });
+    const ids = rows.map((d) => d.id);
+    const [next, completed, rated] = await Promise.all([
+      this.service.slotsForMany(ids, now),
+      this.prisma.consultation.groupBy({ by: ['doctorId'], where: { doctorId: { in: ids }, status: 'COMPLETED' }, _count: { _all: true } }),
+      this.prisma.consultation.groupBy({ by: ['doctorId'], where: { doctorId: { in: ids }, ratedAt: { not: null } }, _avg: { rating: true }, _count: { rating: true } }),
+    ]);
     const seen = new Map(completed.map((c) => [c.doctorId, c._count._all]));
-    const rated = await this.prisma.consultation.groupBy({ by: ['doctorId'], where: { ratedAt: { not: null } }, _avg: { rating: true }, _count: { rating: true } });
     const stars = new Map(rated.map((r) => [r.doctorId, { rating: r._avg.rating ? Math.round(r._avg.rating * 10) / 10 : null, ratings: r._count.rating }]));
-    return rows.map(({ user, ...d }, i) => ({
+    return rows.map(({ user, ...d }) => ({
       ...d,
       name: user.name,
-      nextSlot: next[i]?.[0] ?? null,
-      openSlots: next[i]?.length ?? 0,
+      nextSlot: next.get(d.id)?.[0] ?? null,
+      openSlots: next.get(d.id)?.length ?? 0,
       consultations: seen.get(d.id) ?? 0,
       rating: stars.get(d.id)?.rating ?? null,
       ratings: stars.get(d.id)?.ratings ?? 0,
@@ -221,16 +238,22 @@ export class ConsultationsController {
   /** Whether a doctor can take a call right now, and what it costs. */
   @Public()
   @Get('consultations/instant/status')
-  async instantStatus() {
-    const [onDuty, s] = await Promise.all([this.service.onDutyInterns(), this.settings.get()]);
-    return { available: onDuty.length > 0, doctorsOnDuty: onDuty.length, feePoisha: s.instantConsultFeePoisha, responseMinutes: s.instantResponseMinutes };
+  async instantStatus(@Query('area') area?: string) {
+    const [live, s] = await Promise.all([this.desk.liveDoctors(), this.settings.get()]);
+    // How many live doctors suit the picked care area; nobody suitable means any live doctor will see it.
+    const matching = area ? live.filter((d) => doctorSuits(d, area)).length : live.length;
+    return {
+      available: live.length > 0, doctorsOnDuty: live.length, matching,
+      area: area ? careArea(area).key : null, specialty: area ? careArea(area).specialty : null,
+      feePoisha: s.instantConsultFeePoisha, responseMinutes: s.instantResponseMinutes,
+    };
   }
 
   @RequirePermission('consultation:book')
   @Post('consultations/instant')
   async instant(@CurrentUser() u: AuthUser, @Body(new ZodPipe(instantConsultSchema)) body: z.output<typeof instantConsultSchema>) {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id } });
-    return this.service.instant(u.id, user.phone, body);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { id: true, phone: true, kioskOrgId: true } });
+    return this.service.instant(user, body);
   }
 
   @Public()
@@ -253,7 +276,10 @@ export class ConsultationsController {
       where: { customerId: u.id, status: { not: 'CANCELLED' } },
       orderBy: { startsAt: 'desc' },
       take: 50,
-      select: { id: true, code: true, startsAt: true, endsAt: true, status: true, kind: true, acceptedAt: true, channel: true, feePoisha: true, doctor: { select: { specialty: true, user: { select: { name: true } } } } },
+      select: {
+        id: true, code: true, startsAt: true, endsAt: true, status: true, kind: true, acceptedAt: true, channel: true, feePoisha: true,
+        specialty: true, patientName: true, doctor: { select: { specialty: true, user: { select: { name: true } } } },
+      },
     });
   }
 
@@ -265,6 +291,7 @@ export class ConsultationsController {
       include: {
         doctor: { select: { specialty: true, meetLink: true, whatsapp: true, bmdcNo: true, qualifications: true, workplace: true, user: { select: { name: true } } } },
         orders: { select: { id: true, code: true, status: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 5 },
+        files: { where: { kind: 'RX' }, select: { id: true, key: true, contentType: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!c) throw notFound('Booking not found');
@@ -273,24 +300,31 @@ export class ConsultationsController {
     // The video room opens only once the doctor has picked the call up.
     const videoLink = c.channel === 'IN_APP' && c.status === 'CONFIRMED' && c.acceptedAt ? videoRoom(c.id) : null;
     const s = await this.settings.get();
-    const waitingSince = c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.acceptedAt ? c.updatedAt : null;
-    const { rejectedBy: _rejectedBy, ...pub } = c;
-    const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : null;
+    // Until a doctor picks an instant request up, startsAt is when the patient started waiting.
+    const waitingSince = c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.acceptedAt ? c.startsAt : null;
+    const { rejectedBy: _rejectedBy, files, ...pub } = c;
+    const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : files[0]?.createdAt ?? null;
+    // A handwritten prescription the doctor photographed. Links are short-lived; the page refetches them.
+    const rxPhotos = await Promise.all(files.map(async (f) => ({ id: f.id, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
     return {
       ...pub,
       videoLink,
       waitingSince,
+      rxPhotos,
+      areaLabel: c.specialty ? careArea(c.specialty).label : null,
       responseMinutes: s.instantResponseMinutes,
       rxValidUntil: writtenAt && c.status === 'COMPLETED' ? new Date(writtenAt.getTime() + RX_VALID_DAYS * 86_400_000) : null,
-      doctor: {
-        name: c.doctor.user.name,
-        specialty: c.doctor.specialty,
-        bmdcNo: c.doctor.bmdcNo,
-        qualifications: c.doctor.qualifications,
-        workplace: c.doctor.workplace,
-        meetLink: paid && c.channel === 'GOOGLE_MEET' ? c.doctor.meetLink : null,
-        whatsapp: paid && c.channel === 'WHATSAPP' ? c.doctor.whatsapp : null,
-      },
+      doctor: c.doctor
+        ? {
+            name: c.doctor.user.name,
+            specialty: c.doctor.specialty,
+            bmdcNo: c.doctor.bmdcNo,
+            qualifications: c.doctor.qualifications,
+            workplace: c.doctor.workplace,
+            meetLink: paid && c.channel === 'GOOGLE_MEET' ? c.doctor.meetLink : null,
+            whatsapp: paid && c.channel === 'WHATSAPP' ? c.doctor.whatsapp : null,
+          }
+        : null,
     };
   }
 
@@ -315,17 +349,21 @@ export class ConsultationsController {
   @Get('doctor/me')
   async doctorMe(@CurrentUser() u: AuthUser) {
     const d = await this.doctorFor(u.id);
-    const onDuty = d.tier === 'INTERN' ? !!(await this.redis.get(doctorDutyKey(d.id)).catch(() => null)) : false;
+    const onDuty = await this.desk.isLive(d.id);
     return { ...d, onDuty };
   }
 
-  /** Interns switch on to receive instant calls; the flag is refreshed while the portal is open. */
+  /**
+   * Any doctor can go live to take "see a doctor now" patients; the flag is refreshed while the portal is open.
+   * Live calls run on the doctor's own always-open Google Meet room, so one must be on the profile.
+   */
   @RequirePermission('doctor:work')
   @Put('doctor/duty')
   async setDuty(@CurrentUser() u: AuthUser, @Body(new ZodPipe(doctorDutySchema)) body: z.output<typeof doctorDutySchema>) {
     const d = await this.doctorFor(u.id);
-    if (d.tier !== 'INTERN') throw badRequest('NOT_INTERN', 'Only duty doctors take instant calls');
-    if (!d.onboardedAt) throw badRequest('PROFILE_INCOMPLETE', 'Finish your profile before going on duty');
+    if (body.onDuty && !d.isActive) throw badRequest('INACTIVE', 'Your account is paused. Please contact the pharmacy.');
+    if (body.onDuty && !d.onboardedAt) throw badRequest('PROFILE_INCOMPLETE', 'Finish your profile before going live');
+    if (body.onDuty && !d.meetLink) throw badRequest('MEET_REQUIRED', 'Add your Google Meet link in your profile before going live');
     if (body.onDuty) await this.redis.set(doctorDutyKey(d.id), '1', 'EX', DUTY_TTL);
     else await this.redis.del(doctorDutyKey(d.id));
     return { onDuty: body.onDuty };
@@ -375,10 +413,10 @@ export class ConsultationsController {
 
   private async summaryFor(d: { id: string; availability: unknown[] }) {
     const now = new Date();
-    const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
+    // Days and months are Dhaka's, whatever time zone the server runs in.
+    const dayStart = new Date(dhakaDayStart(now));
     const dayEnd = new Date(dayStart.getTime() + 86_400_000);
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthStart = dhakaMonthRange(dhakaMonthKey(now)).start;
     const [today, next, completedMonth, noShowMonth, patients, earned, pending, rated] = await Promise.all([
       this.prisma.consultation.count({ where: { doctorId: d.id, status: { in: ['CONFIRMED', 'COMPLETED', 'NO_SHOW'] }, startsAt: { gte: dayStart, lt: dayEnd } } }),
       this.prisma.consultation.findFirst({
@@ -389,13 +427,14 @@ export class ConsultationsController {
       this.prisma.consultation.count({ where: { doctorId: d.id, status: 'COMPLETED', startsAt: { gte: monthStart } } }),
       this.prisma.consultation.count({ where: { doctorId: d.id, status: 'NO_SHOW', startsAt: { gte: monthStart } } }),
       this.prisma.consultation.groupBy({ by: ['customerId'], where: { doctorId: d.id, status: 'COMPLETED' } }),
-      this.prisma.consultation.aggregate({ where: { doctorId: d.id, status: 'COMPLETED', startsAt: { gte: monthStart } }, _sum: { feePoisha: true } }),
+      // What the doctor actually earns: their share as credited to their ledger, not the patient's fee.
+      this.prisma.doctorLedgerEntry.aggregate({ where: { doctorId: d.id, type: 'EARNING', createdAt: { gte: monthStart } }, _sum: { amountPoisha: true } }),
       this.prisma.consultation.count({ where: { doctorId: d.id, status: 'CONFIRMED', acceptedAt: null } }),
       this.prisma.consultation.aggregate({ where: { doctorId: d.id, ratedAt: { not: null } }, _avg: { rating: true }, _count: { rating: true } }),
     ]);
     return {
       today, next, completedMonth, noShowMonth, patients: patients.length, pending,
-      earnedMonthPoisha: earned._sum.feePoisha ?? 0,
+      earnedMonthPoisha: earned._sum.amountPoisha ?? 0,
       hasAvailability: d.availability.length > 0,
       rating: rated._avg.rating ? Math.round(rated._avg.rating * 10) / 10 : null,
       ratings: rated._count.rating,

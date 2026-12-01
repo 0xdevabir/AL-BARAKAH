@@ -398,6 +398,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   User: 'User',
+  Organization: 'Organization',
   OtpCode: 'OtpCode',
   RefreshToken: 'RefreshToken',
   Category: 'Category',
@@ -414,6 +415,8 @@ export const ModelName = {
   DoctorInvite: 'DoctorInvite',
   Availability: 'Availability',
   Consultation: 'Consultation',
+  DoctorLedgerEntry: 'DoctorLedgerEntry',
+  DoctorPayout: 'DoctorPayout',
   RiderLedgerEntry: 'RiderLedgerEntry',
   Setting: 'Setting',
   AuditLog: 'AuditLog',
@@ -437,7 +440,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile"
+    modelProps: "user" | "organization" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "doctorLedgerEntry" | "doctorPayout" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -512,6 +515,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.UserCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.UserCountAggregateOutputType> | number
+        }
+      }
+    }
+    Organization: {
+      payload: Prisma.$OrganizationPayload<ExtArgs>
+      fields: Prisma.OrganizationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        update: {
+          args: Prisma.OrganizationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganization>
+        }
+        groupBy: {
+          args: Prisma.OrganizationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationCountAggregateOutputType> | number
         }
       }
     }
@@ -1699,6 +1776,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DoctorLedgerEntry: {
+      payload: Prisma.$DoctorLedgerEntryPayload<ExtArgs>
+      fields: Prisma.DoctorLedgerEntryFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DoctorLedgerEntryFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DoctorLedgerEntryFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        findFirst: {
+          args: Prisma.DoctorLedgerEntryFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DoctorLedgerEntryFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        findMany: {
+          args: Prisma.DoctorLedgerEntryFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>[]
+        }
+        create: {
+          args: Prisma.DoctorLedgerEntryCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        createMany: {
+          args: Prisma.DoctorLedgerEntryCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DoctorLedgerEntryCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>[]
+        }
+        delete: {
+          args: Prisma.DoctorLedgerEntryDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        update: {
+          args: Prisma.DoctorLedgerEntryUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        deleteMany: {
+          args: Prisma.DoctorLedgerEntryDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DoctorLedgerEntryUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DoctorLedgerEntryUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>[]
+        }
+        upsert: {
+          args: Prisma.DoctorLedgerEntryUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorLedgerEntryPayload>
+        }
+        aggregate: {
+          args: Prisma.DoctorLedgerEntryAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDoctorLedgerEntry>
+        }
+        groupBy: {
+          args: Prisma.DoctorLedgerEntryGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DoctorLedgerEntryGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DoctorLedgerEntryCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DoctorLedgerEntryCountAggregateOutputType> | number
+        }
+      }
+    }
+    DoctorPayout: {
+      payload: Prisma.$DoctorPayoutPayload<ExtArgs>
+      fields: Prisma.DoctorPayoutFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DoctorPayoutFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DoctorPayoutFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        findFirst: {
+          args: Prisma.DoctorPayoutFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DoctorPayoutFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        findMany: {
+          args: Prisma.DoctorPayoutFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>[]
+        }
+        create: {
+          args: Prisma.DoctorPayoutCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        createMany: {
+          args: Prisma.DoctorPayoutCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DoctorPayoutCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>[]
+        }
+        delete: {
+          args: Prisma.DoctorPayoutDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        update: {
+          args: Prisma.DoctorPayoutUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        deleteMany: {
+          args: Prisma.DoctorPayoutDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DoctorPayoutUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DoctorPayoutUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>[]
+        }
+        upsert: {
+          args: Prisma.DoctorPayoutUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DoctorPayoutPayload>
+        }
+        aggregate: {
+          args: Prisma.DoctorPayoutAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDoctorPayout>
+        }
+        groupBy: {
+          args: Prisma.DoctorPayoutGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DoctorPayoutGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DoctorPayoutCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DoctorPayoutCountAggregateOutputType> | number
+        }
+      }
+    }
     RiderLedgerEntry: {
       payload: Prisma.$RiderLedgerEntryPayload<ExtArgs>
       fields: Prisma.RiderLedgerEntryFieldRefs
@@ -2339,10 +2564,26 @@ export const UserScalarFieldEnum = {
   isActive: 'isActive',
   totpSecret: 'totpSecret',
   totpEnabled: 'totpEnabled',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  kioskOrgId: 'kioskOrgId'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const OrganizationScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  code: 'code',
+  contactName: 'contactName',
+  contactEmail: 'contactEmail',
+  contactPhone: 'contactPhone',
+  ratePoisha: 'ratePoisha',
+  isActive: 'isActive',
+  createdAt: 'createdAt'
+} as const
+
+export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
 
 
 export const OtpCodeScalarFieldEnum = {
@@ -2620,11 +2861,48 @@ export const ConsultationScalarFieldEnum = {
   rating: 'rating',
   review: 'review',
   ratedAt: 'ratedAt',
+  specialty: 'specialty',
+  triage: 'triage',
+  widenedAt: 'widenedAt',
+  organizationId: 'organizationId',
+  patientName: 'patientName',
+  memberId: 'memberId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ConsultationScalarFieldEnum = (typeof ConsultationScalarFieldEnum)[keyof typeof ConsultationScalarFieldEnum]
+
+
+export const DoctorLedgerEntryScalarFieldEnum = {
+  id: 'id',
+  doctorId: 'doctorId',
+  type: 'type',
+  amountPoisha: 'amountPoisha',
+  consultationId: 'consultationId',
+  payoutId: 'payoutId',
+  note: 'note',
+  createdAt: 'createdAt'
+} as const
+
+export type DoctorLedgerEntryScalarFieldEnum = (typeof DoctorLedgerEntryScalarFieldEnum)[keyof typeof DoctorLedgerEntryScalarFieldEnum]
+
+
+export const DoctorPayoutScalarFieldEnum = {
+  id: 'id',
+  doctorId: 'doctorId',
+  month: 'month',
+  amountPoisha: 'amountPoisha',
+  sessions: 'sessions',
+  status: 'status',
+  method: 'method',
+  reference: 'reference',
+  paidAt: 'paidAt',
+  paidById: 'paidById',
+  createdAt: 'createdAt'
+} as const
+
+export type DoctorPayoutScalarFieldEnum = (typeof DoctorPayoutScalarFieldEnum)[keyof typeof DoctorPayoutScalarFieldEnum]
 
 
 export const RiderLedgerEntryScalarFieldEnum = {
@@ -2724,6 +3002,7 @@ export const ConsultationFileScalarFieldEnum = {
   consultationId: 'consultationId',
   uploadedById: 'uploadedById',
   key: 'key',
+  kind: 'kind',
   name: 'name',
   contentType: 'contentType',
   createdAt: 'createdAt'
@@ -3018,6 +3297,34 @@ export type ListEnumConsultationKindFieldRefInput<$PrismaModel> = FieldRefInputT
 
 
 /**
+ * Reference to a field of type 'DoctorLedgerType'
+ */
+export type EnumDoctorLedgerTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DoctorLedgerType'>
+    
+
+
+/**
+ * Reference to a field of type 'DoctorLedgerType[]'
+ */
+export type ListEnumDoctorLedgerTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DoctorLedgerType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PayoutStatus'
+ */
+export type EnumPayoutStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PayoutStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'PayoutStatus[]'
+ */
+export type ListEnumPayoutStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PayoutStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'LedgerType'
  */
 export type EnumLedgerTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LedgerType'>
@@ -3042,6 +3349,20 @@ export type EnumMedicineRequestStatusFieldRefInput<$PrismaModel> = FieldRefInput
  * Reference to a field of type 'MedicineRequestStatus[]'
  */
 export type ListEnumMedicineRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MedicineRequestStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ConsultationFileKind'
+ */
+export type EnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConsultationFileKind'>
+    
+
+
+/**
+ * Reference to a field of type 'ConsultationFileKind[]'
+ */
+export type ListEnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConsultationFileKind[]'>
     
 
 /**
@@ -3196,6 +3517,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
+  organization?: Prisma.OrganizationOmit
   otpCode?: Prisma.OtpCodeOmit
   refreshToken?: Prisma.RefreshTokenOmit
   category?: Prisma.CategoryOmit
@@ -3212,6 +3534,8 @@ export type GlobalOmitConfig = {
   doctorInvite?: Prisma.DoctorInviteOmit
   availability?: Prisma.AvailabilityOmit
   consultation?: Prisma.ConsultationOmit
+  doctorLedgerEntry?: Prisma.DoctorLedgerEntryOmit
+  doctorPayout?: Prisma.DoctorPayoutOmit
   riderLedgerEntry?: Prisma.RiderLedgerEntryOmit
   setting?: Prisma.SettingOmit
   auditLog?: Prisma.AuditLogOmit

@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/User.js'
+export type * from './models/Organization.js'
 export type * from './models/OtpCode.js'
 export type * from './models/RefreshToken.js'
 export type * from './models/Category.js'
@@ -25,6 +26,8 @@ export type * from './models/Doctor.js'
 export type * from './models/DoctorInvite.js'
 export type * from './models/Availability.js'
 export type * from './models/Consultation.js'
+export type * from './models/DoctorLedgerEntry.js'
+export type * from './models/DoctorPayout.js'
 export type * from './models/RiderLedgerEntry.js'
 export type * from './models/Setting.js'
 export type * from './models/AuditLog.js'
