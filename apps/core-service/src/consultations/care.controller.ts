@@ -1,15 +1,17 @@
 import { Body, Controller, Get, Inject, Module, Param, Post, Put } from '@nestjs/common';
 import {
   consultationCancelSchema, consultationFileConfirmSchema, consultationFileUploadSchema, consultationRateSchema,
-  consultationRescheduleSchema, healthProfileSchema,
+  consultationRescheduleSchema, healthProfileSchema, triageSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
+import { careArea, triageSummary } from '@albarakah/domain';
 import { type AuthUser, badRequest, conflict, CurrentUser, notFound, PRISMA, RequirePermission, ZodPipe } from '@albarakah/nest-common';
 import type { z } from 'zod';
 import { activeAdminIds, notify } from '../notifications/notify.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
 import { StorageModule, StorageService } from '../storage/storage.module.js';
 import { ConsultationsModule, ConsultationsService } from './consultations.module.js';
+import { LiveDesk } from './live-desk.module.js';
 
 /** A booking can be moved this many times; after that the patient cancels and books afresh. */
 export const MAX_RESCHEDULES = 2;
@@ -30,6 +32,7 @@ export class CareController {
     private readonly consultations: ConsultationsService,
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
+    private readonly desk: LiveDesk,
   ) {}
 
   // ---- Health profile -------------------------------------------------------------------------
@@ -107,10 +110,12 @@ export class CareController {
         await tx.auditLog.create({ data: { actorId: u.id, action: 'payment.needs_refund', entity: 'Payment', entityId: paid.id, data: { consultationId: id, reason: 'patient_cancelled' } } });
       }
     });
+    // Still on the live board: take it off every doctor's screen.
+    if (c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.doctorId) await this.desk.publish({ type: 'request.gone', id, reason: 'cancelled' });
     if (c.status === 'CONFIRMED') {
       const admins = paid ? await activeAdminIds(this.prisma) : [];
       await notify(this.prisma, [
-        { userId: c.doctor.userId, kind: 'consult.cancelled', title: `Booking ${c.code} cancelled`, body: `The patient cancelled the ${fmt(c.startsAt)} call.`, link: `/doctor/bookings` },
+        ...(c.doctor ? [{ userId: c.doctor.userId, kind: 'consult.cancelled', title: `Booking ${c.code} cancelled`, body: `The patient cancelled the ${fmt(c.startsAt)} call.`, link: `/doctor/bookings` }] : []),
         ...admins.map((a) => ({ userId: a.id, kind: 'consult.refund', title: `Refund due: ${c.code}`, body: 'The patient cancelled a paid consultation in time.', link: `/admin/consultations?id=${id}` })),
       ]);
     }
@@ -121,7 +126,7 @@ export class CareController {
   @Post('consultations/:id/reschedule')
   async reschedule(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(consultationRescheduleSchema)) body: z.output<typeof consultationRescheduleSchema>) {
     const c = await this.ownBooking(u.id, id);
-    if (c.kind !== 'SCHEDULED') throw badRequest('NOT_RESCHEDULABLE', 'Instant calls cannot be moved');
+    if (c.kind !== 'SCHEDULED' || !c.doctorId) throw badRequest('NOT_RESCHEDULABLE', 'Instant calls cannot be moved');
     if (c.rescheduledCount >= MAX_RESCHEDULES) throw conflict('RESCHEDULE_LIMIT', `A booking can be moved ${MAX_RESCHEDULES} times. Please cancel and book again.`);
     const w = await this.changeWindow(c);
     if (!w.ok) throw conflict('TOO_LATE', w.reason);
@@ -140,7 +145,7 @@ export class CareController {
       }
       throw err;
     }
-    if (c.status === 'CONFIRMED') {
+    if (c.status === 'CONFIRMED' && c.doctor) {
       await notify(this.prisma, [{
         userId: c.doctor.userId, kind: 'consult.rescheduled', title: `Booking ${c.code} moved`,
         body: `From ${fmt(c.startsAt)} to ${fmt(slot.start)}.`, link: `/doctor/bookings`,
@@ -167,7 +172,7 @@ export class CareController {
   private async fileList(consultationId: string) {
     const files = await this.prisma.consultationFile.findMany({
       where: { consultationId }, orderBy: { createdAt: 'asc' },
-      select: { id: true, name: true, contentType: true, createdAt: true, key: true },
+      select: { id: true, name: true, kind: true, contentType: true, createdAt: true, key: true },
     });
     return Promise.all(files.map(async ({ key, ...f }) => ({ ...f, url: await this.storage.signedReadUrl(key) })));
   }
@@ -177,7 +182,7 @@ export class CareController {
   async fileUploadUrl(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(consultationFileUploadSchema)) body: z.output<typeof consultationFileUploadSchema>) {
     const c = await this.ownBooking(u.id, id);
     if (!['HOLD', 'CONFIRMED', 'COMPLETED'].includes(c.status)) throw conflict('BOOKING_CLOSED', 'This booking is closed');
-    if ((await this.prisma.consultationFile.count({ where: { consultationId: id } })) >= MAX_FILES) {
+    if ((await this.prisma.consultationFile.count({ where: { consultationId: id, kind: 'PATIENT' } })) >= MAX_FILES) {
       throw conflict('TOO_MANY_FILES', `Up to ${MAX_FILES} files per consultation`);
     }
     return this.storage.consultationFileUploadUrl(id, body.contentType);
@@ -190,7 +195,7 @@ export class CareController {
     if (!['HOLD', 'CONFIRMED', 'COMPLETED'].includes(c.status)) throw conflict('BOOKING_CLOSED', 'This booking is closed');
     // Only keys minted for this booking are accepted, so nobody can attach another patient's file.
     if (!body.key.startsWith(`consult/${id}/`) || body.key.includes('..')) throw badRequest('INVALID_FILE', 'Upload the file again');
-    if ((await this.prisma.consultationFile.count({ where: { consultationId: id } })) >= MAX_FILES) {
+    if ((await this.prisma.consultationFile.count({ where: { consultationId: id, kind: 'PATIENT' } })) >= MAX_FILES) {
       throw conflict('TOO_MANY_FILES', `Up to ${MAX_FILES} files per consultation`);
     }
     await this.prisma.consultationFile.upsert({
@@ -215,15 +220,28 @@ export class CareController {
   async doctorContext(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const c = await this.prisma.consultation.findFirst({
       where: { id, doctor: { userId: u.id }, status: { in: ['CONFIRMED', 'COMPLETED', 'NO_SHOW'] } },
-      select: { id: true, doctorId: true, customerId: true },
+      select: {
+        id: true, doctorId: true, customerId: true, triage: true, specialty: true, patientName: true, memberId: true,
+        organization: { select: { name: true, code: true } },
+      },
     });
     if (!c) throw notFound('Booking not found');
+    // A kiosk account is shared by many students: its health profile and history describe nobody in particular.
+    const kiosk = !!c.organization;
     const [health, files, previous] = await Promise.all([
-      this.prisma.patientProfile.findUnique({ where: { userId: c.customerId } }),
+      kiosk ? null : this.prisma.patientProfile.findUnique({ where: { userId: c.customerId } }),
       this.fileList(id),
-      this.prisma.consultation.count({ where: { doctorId: c.doctorId, customerId: c.customerId, status: 'COMPLETED', id: { not: id } } }),
+      kiosk ? 0 : this.prisma.consultation.count({ where: { doctorId: c.doctorId, customerId: c.customerId, status: 'COMPLETED', id: { not: id } } }),
     ]);
-    return { health: health ?? { userId: c.customerId, ...EMPTY_HEALTH }, files, previousVisits: previous };
+    const triage = triageSchema.safeParse(c.triage);
+    return {
+      health: health ?? { userId: c.customerId, ...EMPTY_HEALTH },
+      files, previousVisits: previous,
+      triage: triage.success ? triage.data : null,
+      triageSummary: triage.success ? triageSummary(triage.data) : null,
+      areaLabel: c.specialty ? careArea(c.specialty).label : null,
+      kiosk: kiosk ? { organization: c.organization, patientName: c.patientName, memberId: c.memberId } : null,
+    };
   }
 }
 

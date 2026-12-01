@@ -1,12 +1,14 @@
 'use client';
 
+import { careArea, DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
 import { confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { api, useGet } from '@/lib/api';
 import { message, telLink } from '@/lib/app';
 import {
-  type Booking, canClose, CHANNEL, type DoctorMe, FREQ, freqLabel, joinLink, loadTemplates, type PatientHistory, printRx, type RxTemplate, rxText, saveTemplates, visitLabel,
+  type Booking, canClose, CHANNEL, type DoctorMe, FREQ, freqLabel, joinLink, loadTemplates, type PatientHistory, patientOf, printRx, type RxPhoto, type RxTemplate, rxText,
+  saveTemplates, visitLabel,
 } from '@/lib/doctor';
 import type { Rx, RxItem } from '@/lib/types';
 
@@ -28,7 +30,7 @@ function loadDraft(id: string): { rx: Rx; notes: string } | null {
 /** One booking: patient card, guided steps, join, prior visits and the e-prescription composer. */
 export function BookingSheet({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
   return (
-    <Sheet open={!!booking} onClose={onClose} title={booking ? `${booking.customer.name || 'Patient'} · ${booking.code}` : 'Booking'}>
+    <Sheet open={!!booking} onClose={onClose} title={booking ? `${patientOf(booking)} · ${booking.code}` : 'Booking'}>
       {booking ? <BookingBody b={booking} onDone={onClose} /> : null}
     </Sheet>
   );
@@ -36,28 +38,59 @@ export function BookingSheet({ booking, onClose }: { booking: Booking | null; on
 
 function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
-  const { data: hist } = useGet<PatientHistory>(`/doctor/patients/${b.customerId}`, { staleMs: 60_000 });
+  const { data: hist } = useGet<PatientHistory>(b.organization ? null : `/doctor/patients/${b.customerId}`, { staleMs: 60_000 });
   const [tab, setTab] = useState<'visit' | 'history'>('visit');
   const [joined, setJoined] = useState(false);
   const now = Date.now();
   const join = joinLink(b.channel, me, b.patientPhone, b.videoLink);
   const live = b.status === 'CONFIRMED' && new Date(b.startsAt).getTime() - 10 * 60_000 <= now && new Date(b.endsAt).getTime() >= now;
-  const past = hist?.visits.filter((v) => v.id !== b.id) ?? [];
+  // A kiosk account is shared by many students, so its history belongs to nobody in particular.
+  const past = b.organization ? [] : hist?.visits.filter((v) => v.id !== b.id) ?? [];
   const lastRx = past.find((v) => v.prescription?.items.length)?.prescription ?? null;
   const visitNo = hist ? hist.visits.filter((v) => v.status === 'COMPLETED' && v.id !== b.id).length + 1 : 0;
   const writable = b.status === 'CONFIRMED' && canClose(b, now);
   // The guided steps: join → write → complete. Step 1 counts as done once they tap Join or the slot has begun.
   const step = b.status !== 'CONFIRMED' ? 3 : joined || new Date(b.startsAt).getTime() <= now ? 1 : 0;
+  const kiosk = !!b.organization;
+  // Handwritten-prescription photos can be added during the call and for two days after closing it.
+  const photosOpen = b.status === 'CONFIRMED' ? writable : b.status === 'COMPLETED' && now - new Date(b.endsAt).getTime() < 48 * 3_600_000;
+  const { data: photos } = useGet<RxPhoto[]>(`/doctor/bookings/${b.id}/rx-photos`, { staleMs: 60_000 });
+  const [busy, setBusy] = useState(false);
+
+  /** Hands an instant call back to the board, e.g. the patient needs a different kind of doctor. */
+  async function release() {
+    const reason = await promptText({
+      title: 'Hand this patient back?',
+      message: 'They go back to the waiting list and another live doctor can pick them up. Nothing is charged to you.',
+      placeholder: 'Why? e.g. needs a skin specialist (optional)',
+      confirm: 'Hand back',
+      destructive: true,
+    });
+    if (reason === null) return;
+    setBusy(true);
+    try {
+      await api.post(`/doctor/bookings/${b.id}/release`, reason.trim() ? { reason: reason.trim() } : {});
+      toast('Handed back to the waiting list');
+      invalidate('/doctor');
+      onDone();
+    } catch (err) {
+      toast(message(err), 'bad');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="stack">
       <div className="patient-card">
-        <span className="pt-avatar" aria-hidden="true">{initials(b.customer.name || 'P')}</span>
+        <span className="pt-avatar" aria-hidden="true">{initials(patientOf(b))}</span>
         <span className="grow" style={{ minWidth: 0 }}>
-          <strong className="ellipsis" style={{ display: 'block' }}>{b.customer.name || 'Patient'}</strong>
-          <span className="muted small mono">{b.patientPhone}</span>
+          <strong className="ellipsis" style={{ display: 'block' }}>{patientOf(b)}</strong>
+          <span className="muted small mono">{kiosk ? `${b.organization!.name}${b.memberId ? ` · ID ${b.memberId}` : ''}` : b.patientPhone}</span>
           <span className="pt-tags">
-            {hist ? <span className={`chip${visitNo === 1 ? ' live' : ''}`}>{visitLabel(visitNo)}</span> : null}
+            {kiosk ? <span className="chip">🏫 Kiosk</span> : null}
+            {b.areaLabel ? <span className="chip">{b.areaLabel}</span> : null}
+            {hist && !kiosk ? <span className={`chip${visitNo === 1 ? ' live' : ''}`}>{visitLabel(visitNo)}</span> : null}
             {lastRx?.diagnosis ? <span className="chip">Last: {lastRx.diagnosis}</span> : null}
           </span>
         </span>
@@ -92,37 +125,49 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
             <b>2</b>
             <span className="grow">
               <strong>Write the prescription</strong>
-              <span className="muted small">{writable ? 'Below — drafts save as you type' : `Opens at ${fmtTime(new Date(new Date(b.startsAt).getTime() - 15 * 60_000))}`}</span>
+              <span className="muted small">{writable ? 'Type it below, or photograph your handwritten one' : `Opens at ${fmtTime(new Date(new Date(b.startsAt).getTime() - 15 * 60_000))}`}</span>
             </span>
           </li>
           <li>
             <b>3</b>
             <span className="grow">
               <strong>Complete the visit</strong>
-              <span className="muted small">The patient gets the ℞ in their app instantly</span>
+              <span className="muted small">The patient gets the ℞ in their app instantly, and the session is added to your earnings</span>
             </span>
           </li>
         </ol>
       ) : null}
       {b.channel === 'GOOGLE_MEET' && me && !me.meetLink ? <p className="error small">Add your Meet link in Profile so you can join.</p> : null}
+      {b.kind === 'INSTANT' && b.status === 'CONFIRMED' && !b.prescription ? (
+        <button type="button" className="btn small ghost" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void release()}>
+          ↩ Hand back to the waiting list
+        </button>
+      ) : null}
 
-      <Segmented label="Section" value={tab} onChange={setTab} options={[{ value: 'visit', label: 'This visit' }, { value: 'history', label: `Past visits${past.length ? ` · ${past.length}` : ''}` }]} />
-      {tab === 'history' ? (
+      {kiosk ? null : (
+        <Segmented label="Section" value={tab} onChange={setTab} options={[{ value: 'visit', label: 'This visit' }, { value: 'history', label: `Past visits${past.length ? ` · ${past.length}` : ''}` }]} />
+      )}
+      {tab === 'history' && !kiosk ? (
         <History customerId={b.customerId} exclude={b.id} me={me} />
-      ) : b.status === 'CONFIRMED' ? (
-        writable ? <Composer b={b} me={me} lastRx={lastRx} onDone={onDone} /> : <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
       ) : (
-        <Outcome b={b} me={me} />
+        <>
+          {photosOpen || photos?.length ? <RxPhotos id={b.id} photos={photos ?? []} editable={photosOpen} /> : null}
+          {b.status === 'CONFIRMED' ? (
+            writable ? <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={onDone} /> : <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
+          ) : (
+            <Outcome b={b} me={me} photos={photos?.length ?? 0} />
+          )}
+        </>
       )}
     </div>
   );
 }
 
-function Outcome({ b, me }: { b: Pick<Booking, 'notes' | 'prescription' | 'status' | 'startsAt'> & { customer?: { name: string } }; me?: DoctorMe }) {
+function Outcome({ b, me, photos = 0 }: { b: Pick<Booking, 'notes' | 'prescription' | 'status' | 'startsAt' | 'patientName'> & { customer?: { name: string } }; me?: DoctorMe; photos?: number }) {
   if (b.status === 'NO_SHOW') return <p className="muted">The patient did not join.{b.notes ? ` Note: ${b.notes}` : ''}</p>;
   return (
     <div className="stack">
-      {b.prescription ? <RxView rx={b.prescription} patient={b.customer?.name ?? ''} me={me} when={b.startsAt} /> : <p className="muted">No prescription was written.</p>}
+      {b.prescription ? <RxView rx={b.prescription} patient={b.customer ? patientOf({ patientName: b.patientName, customer: b.customer }) : ''} me={me} when={b.startsAt} /> : photos ? null : <p className="muted">No prescription was written.</p>}
       {b.notes ? <p className="small"><span className="muted">Private notes: </span>{b.notes}</p> : null}
     </div>
   );
@@ -256,7 +301,7 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
   );
 }
 
-function Composer({ b, me, lastRx, onDone }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; onDone: () => void }) {
+function Composer({ b, me, lastRx, photos, onDone }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: () => void }) {
   const draft = loadDraft(b.id);
   const [rx, setRx] = useState<Rx>(draft?.rx ?? EMPTY_RX);
   const [notes, setNotes] = useState(draft?.notes ?? '');
@@ -308,7 +353,8 @@ function Composer({ b, me, lastRx, onDone }: { b: Booking; me?: DoctorMe; lastRx
 
   async function close(status: 'COMPLETED' | 'NO_SHOW') {
     if (status === 'NO_SHOW' && !(await confirmAction({ title: 'Mark as no-show?', message: 'Use this when the patient never joined the call.', confirm: 'No-show', destructive: true }))) return;
-    if (status === 'COMPLETED' && blank) {
+    // A photographed handwritten ℞ counts as the prescription; only a visit with neither needs a second look.
+    if (status === 'COMPLETED' && blank && !photos) {
       const ok = await confirmAction({ title: 'Complete without a prescription?', message: 'The patient will not receive any written advice.', confirm: 'Complete' });
       if (!ok) return;
     }
@@ -422,7 +468,7 @@ function Composer({ b, me, lastRx, onDone }: { b: Booking; me?: DoctorMe; lastRx
 
       <details className="rx-preview">
         <summary className="muted small">Preview what the patient receives</summary>
-        <RxView rx={{ ...rx, items: filled }} patient={b.customer.name} me={me} when={b.startsAt} />
+        <RxView rx={{ ...rx, items: filled }} patient={patientOf(b)} me={me} when={b.startsAt} />
       </details>
       <div className="row between">
         <span className="muted small">{savedAt ? '✓ Draft saved on this device' : ''}</span>
@@ -432,17 +478,114 @@ function Composer({ b, me, lastRx, onDone }: { b: Booking; me?: DoctorMe; lastRx
       <div className="actions sticky-actions">
         <button className="btn danger" disabled={busy} onClick={() => void close('NO_SHOW')}>No-show</button>
         <button className="btn primary" disabled={busy} onClick={() => void close('COMPLETED')}>
-          {busy ? 'Saving…' : blank ? 'Complete visit' : `Send ℞ & complete${filled.length ? ` · ${filled.length}` : ''}`}
+          {busy ? 'Saving…' : blank ? (photos ? 'Send ℞ photo & complete' : 'Complete visit') : `Send ℞ & complete${filled.length ? ` · ${filled.length}` : ''}`}
         </button>
       </div>
     </div>
   );
 }
 
+/** Phone photos are often 5–10 MB; a 2000 px JPEG keeps handwriting sharp and uploads quickly on mobile data. */
+async function shrink(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/') || file.size < 1_500_000) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close();
+    const out = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.85));
+    return out && out.size < file.size ? out : file;
+  } catch {
+    return file;
+  }
+}
+
+const RX_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+/**
+ * Photos of a prescription written on the doctor's own paper. They reach the patient's app with the visit,
+ * or straight away if added after closing it (allowed for two days).
+ */
+function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto[]; editable: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const path = `/doctor/bookings/${id}/rx-photos`;
+
+  async function add(files: FileList | null) {
+    const list = Array.from(files ?? []);
+    if (!list.length) return;
+    setBusy(true);
+    try {
+      for (const file of list) {
+        if (!RX_TYPES.includes(file.type)) throw new Error('Use a photo (JPEG, PNG or WebP) or a PDF');
+        const body = await shrink(file);
+        const contentType = body.type || file.type;
+        if (body.size > 10 * 1024 * 1024) throw new Error('Each page must be under 10 MB');
+        const { key, url } = await api.post<{ key: string; url: string }>(`${path}/upload-url`, { contentType });
+        const put = await fetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body });
+        if (!put.ok) throw new Error('The upload failed. Please try again.');
+        await api.post(path, { key, contentType });
+      }
+      haptic('success');
+      toast(list.length === 1 ? 'Prescription page added' : `${list.length} pages added`);
+    } catch (err) {
+      toast(message(err), 'bad');
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+      invalidate(path);
+    }
+  }
+
+  async function remove(p: RxPhoto) {
+    if (!(await confirmAction({ title: 'Remove this page?', message: 'The patient will no longer see it.', confirm: 'Remove', destructive: true }))) return;
+    try {
+      await api.del(`${path}/${p.id}`);
+      invalidate(path);
+    } catch (err) {
+      toast(message(err), 'bad');
+    }
+  }
+
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="row between">
+        <span className="small"><strong>Handwritten ℞</strong> <span className="muted">· {photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
+        {editable && photos.length < 6 ? (
+          <label className={`btn small${busy ? ' disabled' : ''}`}>
+            {busy ? 'Uploading…' : '📷 Add photo'}
+            <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden disabled={busy} onChange={(e) => void add(e.target.files)} />
+          </label>
+        ) : null}
+      </div>
+      {photos.length ? (
+        <div className="rx-photos">
+          {photos.map((p) => (
+            <span key={p.id} className="rx-photo">
+              <a href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}`}>
+                {p.contentType === 'application/pdf' ? <span className="rx-photo-pdf">PDF</span> : <img src={p.url} alt={p.name} loading="lazy" />}
+              </a>
+              {editable ? <button type="button" className="rx-photo-x" aria-label={`Remove ${p.name}`} onClick={() => void remove(p)}>×</button> : null}
+            </span>
+          ))}
+        </div>
+      ) : editable ? (
+        <p className="muted small" style={{ margin: 0 }}>Wrote it on your own pad? Take a clear photo of each page and add it here.</p>
+      ) : null}
+    </div>
+  );
+}
+
 interface CareContext {
   health: { dateOfBirth: string | null; sex: string; weightKg: number | null; bloodGroup: string; allergies: string; conditions: string; medications: string; updatedAt: string | null };
-  files: { id: string; name: string; contentType: string; url: string }[];
+  files: { id: string; name: string; kind?: string; contentType: string; url: string }[];
   previousVisits: number;
+  triage: Triage | null;
+  areaLabel: string | null;
+  kiosk: { organization: { name: string; code: string } | null; patientName: string | null; memberId: string | null } | null;
 }
 
 const ageOf = (dob: string) => {
@@ -451,34 +594,60 @@ const ageOf = (dob: string) => {
   return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0);
 };
 
+/** What the patient told the system before the call: who it is for, the problem, how long and how bad. */
+function TriageCard({ t, area }: { t: Triage; area: string | null }) {
+  return (
+    <div className="group">
+      <div className="row between"><span className="muted small">Asked for</span><span className="small">{area ?? careArea(t.area).label}</span></div>
+      <div className="row between"><span className="muted small">Patient</span><span className="small">{t.forWhom === 'SELF' ? 'Self' : 'Someone else'} · {t.age} y · {t.sex.toLowerCase()}</span></div>
+      {t.symptoms.length ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Symptoms</span><span className="small" style={{ textAlign: 'right' }}>{t.symptoms.join(', ')}</span></div> : null}
+      <div className="row between"><span className="muted small">For</span><span className="small">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span></div>
+    </div>
+  );
+}
+
 /** The patient's own health profile and shared reports: what the doctor should read before prescribing. */
 function PatientContext({ id }: { id: string }) {
   const { data } = useGet<CareContext>(`/doctor/bookings/${id}/context`, { staleMs: 30_000 });
   if (!data) return null;
   const h = data.health;
+  const t = data.triage;
+  // Prescription photos are the doctor's own output and are shown with the prescription, not here.
+  const files = data.files.filter((f) => f.kind !== 'RX');
   const facts = [
     h.dateOfBirth ? `${ageOf(h.dateOfBirth)} yrs` : '',
     h.sex ? h.sex[0] + h.sex.slice(1).toLowerCase() : '',
     h.weightKg ? `${h.weightKg} kg` : '',
     h.bloodGroup,
   ].filter(Boolean);
-  if (!facts.length && !h.allergies && !h.conditions && !h.medications && !data.files.length) {
-    return <p className="muted small" style={{ margin: 0 }}>The patient has not filled in a health profile. Ask about allergies and current medicines.</p>;
-  }
+  const profile = !!(facts.length || h.allergies || h.conditions || h.medications || files.length);
   return (
     <div className="stack" style={{ gap: 8 }}>
+      {t?.redFlags.length ? (
+        <div className="error small" role="alert"><strong>Warning signs reported:</strong> {t.redFlags.join(', ')}. Consider sending the patient to emergency care.</div>
+      ) : null}
+      {data.kiosk ? (
+        <p className="muted small" style={{ margin: 0 }}>
+          🏫 Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}. The centre is billed; nothing to collect.
+        </p>
+      ) : null}
+      {t ? <TriageCard t={t} area={data.areaLabel} /> : null}
       {h.allergies ? <div className="error small" role="note"><strong>Allergies:</strong> {h.allergies}</div> : null}
-      <div className="group">
-        {facts.length ? <div className="row between"><span className="muted small">Patient</span><span className="small">{facts.join(' · ')}</span></div> : null}
-        {h.conditions ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Conditions</span><span className="small" style={{ textAlign: 'right' }}>{h.conditions}</span></div> : null}
-        {h.medications ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Takes</span><span className="small" style={{ textAlign: 'right' }}>{h.medications}</span></div> : null}
-        {data.files.map((f) => (
-          <a key={f.id} className="row between" href={f.url} target="_blank" rel="noreferrer">
-            <span className="small ellipsis">{f.contentType === 'application/pdf' ? '📄' : '🖼️'} {f.name}</span>
-            <span className="muted small">Open ›</span>
-          </a>
-        ))}
-      </div>
+      {profile ? (
+        <div className="group">
+          {facts.length ? <div className="row between"><span className="muted small">Profile</span><span className="small">{facts.join(' · ')}</span></div> : null}
+          {h.conditions ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Conditions</span><span className="small" style={{ textAlign: 'right' }}>{h.conditions}</span></div> : null}
+          {h.medications ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Takes</span><span className="small" style={{ textAlign: 'right' }}>{h.medications}</span></div> : null}
+          {files.map((f) => (
+            <a key={f.id} className="row between" href={f.url} target="_blank" rel="noreferrer">
+              <span className="small ellipsis">{f.contentType === 'application/pdf' ? '📄' : '🖼️'} {f.name}</span>
+              <span className="muted small">Open ›</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="muted small" style={{ margin: 0 }}>{data.kiosk ? 'Kiosk patients have no saved health profile.' : 'The patient has not filled in a health profile.'} Ask about allergies and current medicines.</p>
+      )}
     </div>
   );
 }

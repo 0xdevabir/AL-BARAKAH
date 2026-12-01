@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { fmtDay, fmtTime, Skeleton, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { fmtDay, fmtTime, invalidate, Skeleton, statusLabel, statusTone, toast } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -15,7 +15,12 @@ interface RxItem { medicine: string; dose: string; frequency: string; days: numb
 interface Booking {
   id: string; code: string; startsAt: string; endsAt: string; status: string; channel: 'GOOGLE_MEET' | 'WHATSAPP' | 'IN_APP'; feePoisha: number;
   kind?: 'SCHEDULED' | 'INSTANT';
-  doctorId: string;
+  /** Empty while an instant request waits on the live board for a doctor to pick it up. */
+  doctorId: string | null;
+  areaLabel?: string | null;
+  patientName?: string | null;
+  /** A handwritten prescription the doctor photographed and uploaded. */
+  rxPhotos?: { id: string; contentType: string; createdAt: string; url: string }[];
   rating?: number | null; review?: string | null; cancelledBy?: string | null; rescheduledCount?: number;
   /** The in-app video room, once the doctor has accepted. */
   videoLink?: string | null;
@@ -27,13 +32,13 @@ interface Booking {
   /** Until when the prescription is valid for the doctor's follow-up. */
   rxValidUntil: string | null;
   orders: { id: string; code: string; status: string; createdAt: string }[];
-  doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string; workplace: string; meetLink: string | null; whatsapp: string | null };
+  doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string; workplace: string; meetLink: string | null; whatsapp: string | null } | null;
 }
 
 const rxText = (b: Booking) => {
   const rx = b.prescription!;
   return [
-    `${b.doctor.name} · ${b.doctor.specialty} · BMDC ${b.doctor.bmdcNo}`,
+    b.doctor ? `${b.doctor.name} · ${b.doctor.specialty} · BMDC ${b.doctor.bmdcNo}` : '',
     rx.diagnosis && `Diagnosis: ${rx.diagnosis}`,
     ...rx.items.map((i, n) => `${n + 1}. ${i.medicine} ${i.dose} — ${i.frequency}${i.days ? ` × ${i.days} days` : ''}${i.instructions ? ` (${i.instructions})` : ''}`),
     rx.advice && `Advice: ${rx.advice}`,
@@ -45,10 +50,16 @@ export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const user = useSignedIn(`/doctors/bookings/${id}`);
   const [fast, setFast] = useState(false);
-  const { data: b, error } = useGet<Booking>(user ? `/consultations/${id}` : null, { pollMs: fast ? 8_000 : 30_000 });
+  const { data: b, error } = useGet<Booking>(user ? `/consultations/${id}` : null, { pollMs: fast ? 5_000 : 30_000 });
   const instant = b?.kind === 'INSTANT';
   // Poll quickly while an instant consult waits for its doctor, so the Join button appears within seconds.
   useEffect(() => setFast(!!b && instant && b.status !== 'COMPLETED' && b.status !== 'CANCELLED' && !b.videoLink), [b, instant]);
+  // A handwritten-prescription link expires in two minutes; refresh the booking while it is on screen.
+  useEffect(() => {
+    if (!b?.rxPhotos?.length || fast) return;
+    const t = setInterval(() => invalidate(`/consultations/${id}`), 90_000);
+    return () => clearInterval(t);
+  }, [b?.rxPhotos?.length, fast, id]);
   const hasRx = !!b?.prescription?.items.length && b.status === 'COMPLETED';
   const { data: rxCart } = useGet<{ items: RxCartItem[] }>(hasRx ? `/consultations/${id}/rx-cart` : null, { staleMs: 60_000 });
   const router = useRouter();
@@ -69,10 +80,12 @@ export default function BookingDetailPage() {
     );
   }
 
-  const join = b.videoLink ?? b.doctor.meetLink ?? (b.doctor.whatsapp ? `https://wa.me/${b.doctor.whatsapp.replace(/\D/g, '')}` : null);
+  const doc = b.doctor;
+  const join = b.videoLink ?? doc?.meetLink ?? (doc?.whatsapp ? `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}` : null);
   const startsIn = new Date(b.startsAt).getTime() - now;
   const ended = new Date(b.endsAt).getTime() <= now;
-  const live = b.status === 'CONFIRMED' && startsIn <= 0 && !ended;
+  // An instant request is not "happening" until a doctor has picked it up.
+  const live = b.status === 'CONFIRMED' && startsIn <= 0 && !ended && (!instant || !!b.videoLink);
   const joinable = b.status === 'CONFIRMED' && (instant ? !!b.videoLink : startsIn < 10 * 60_000 && !ended);
   const rx = b.prescription;
   const meet = b.channel !== 'WHATSAPP';
@@ -84,7 +97,7 @@ export default function BookingDetailPage() {
 
   function orderRx() {
     if (!b) return;
-    const added = addRxToCart(rxLines, { consultationId: b.id, code: b.code, doctor: b.doctor.name, validUntil: b.rxValidUntil });
+    const added = addRxToCart(rxLines, { consultationId: b.id, code: b.code, doctor: b.doctor?.name ?? 'Doctor', validUntil: b.rxValidUntil });
     announceRxAdded(added, rxLines.length);
     if (added) router.push('/cart');
   }
@@ -105,22 +118,29 @@ export default function BookingDetailPage() {
 
       <section className={`consult-hero${live ? ' live' : ''}`}>
         <span className={`chip ${live ? 'live' : statusTone(b.status)}`}>{live ? 'Happening now' : statusLabel(b.status)}</span>
-        <h1 className="title" style={{ margin: '10px 0 2px' }}>{b.doctor.name}</h1>
-        <p className="muted" style={{ margin: 0 }}>{b.doctor.specialty}</p>
+        <h1 className="title" style={{ margin: '10px 0 2px' }}>{doc ? doc.name : instant ? 'Doctor on call' : 'Doctor'}</h1>
+        <p className="muted" style={{ margin: 0 }}>
+          {doc ? doc.specialty : b.areaLabel ? `Looking for: ${b.areaLabel}` : 'Any available doctor'}
+          {b.patientName ? ` · for ${b.patientName}` : ''}
+        </p>
         {instant && b.status === 'CONFIRMED' ? (
           <div className="instant-wait" role="status">
             {b.videoLink ? (
               <>
-                <strong>Your doctor is ready</strong>
-                <span className="muted small">Tap Join to start the video call in your browser.</span>
+                <strong>{doc ? `${doc.name} is ready` : 'Your doctor is ready'}</strong>
+                <span className="muted small">Tap Join to open the Google Meet call. Allow camera and microphone when asked.</span>
               </>
             ) : (
               <>
                 <span className="instant-pulse" aria-hidden="true" />
                 <strong>Connecting you to a doctor…</strong>
                 <span className="muted small">
-                  Usually within {b.responseMinutes ?? 10} minutes{waited ? ` · waiting ${waited} min` : ''}. Keep this screen open.
+                  Every {b.areaLabel ? `${b.areaLabel.toLowerCase()} ` : ''}doctor online has been told. Usually within {b.responseMinutes ?? 10} minutes
+                  {waited ? ` · waiting ${waited} min` : ''}. Keep this screen open.
                 </span>
+                {waited >= 3 * (b.responseMinutes ?? 10) - 2 ? (
+                  <span className="muted small">If nobody picks up soon, the request closes and you are refunded automatically.</span>
+                ) : null}
               </>
             )}
           </div>
@@ -143,7 +163,7 @@ export default function BookingDetailPage() {
           </a>
         ) : null}
         {!instant && b.status === 'CONFIRMED' && !ended && startsIn > 10 * 60_000 ? (
-          <a className="btn ghost block small" href={calendarLink(`Doctor call · ${b.doctor.name}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open the Al-Barakah app to join. Booking ${b.code}`)} target="_blank" rel="noreferrer">
+          <a className="btn ghost block small" href={calendarLink(`Doctor call · ${doc?.name ?? "Doctor"}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open the Al-Barakah app to join. Booking ${b.code}`)} target="_blank" rel="noreferrer">
             🔔 Add a reminder to my calendar
           </a>
         ) : null}
@@ -181,7 +201,7 @@ export default function BookingDetailPage() {
             </span>
           </div>
           <p className="muted small" style={{ margin: 0 }}>
-            {[b.doctor.name, b.doctor.qualifications, `BMDC ${b.doctor.bmdcNo}`, b.doctor.workplace].filter(Boolean).join(' · ')}
+            {(doc ? [doc.name, doc.qualifications, `BMDC ${doc.bmdcNo}`, doc.workplace] : []).filter(Boolean).join(' · ')}
           </p>
           {rx.diagnosis ? <p style={{ margin: 0 }}><span className="muted small">Diagnosis</span><br /><strong>{rx.diagnosis}</strong></p> : null}
           {rx.items.length ? (
@@ -247,8 +267,31 @@ export default function BookingDetailPage() {
             </div>
           ) : null}
         </div>
-      ) : b.status === 'COMPLETED' ? (
+      ) : b.status === 'COMPLETED' && !b.rxPhotos?.length ? (
         <p className="muted small">The doctor has not added a prescription for this call.</p>
+      ) : null}
+
+      {b.rxPhotos?.length ? (
+        <section className="card stack">
+          <div className="row between">
+            <strong>{rx ? 'Handwritten prescription' : '℞ Prescription'}</strong>
+            <span className="muted small">{b.rxPhotos.length} page{b.rxPhotos.length === 1 ? '' : 's'}</span>
+          </div>
+          <p className="muted small" style={{ margin: 0 }}>
+            Written by {doc?.name ?? 'your doctor'} on paper and photographed. Show it at any pharmacy, or tap a page to open it full size and save it.
+          </p>
+          <div className="rx-photos">
+            {b.rxPhotos.map((p, n) => (
+              <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="rx-photo">
+                {p.contentType === 'application/pdf'
+                  ? <span className="rx-photo-pdf">PDF · page {n + 1}</span>
+                  // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable
+                  : <img src={p.url} alt={`Prescription page ${n + 1}`} loading="lazy" />}
+              </a>
+            ))}
+          </div>
+          {b.rxValidUntil ? <span className="muted small">Valid for follow-up until {fmtDay(b.rxValidUntil)}.</span> : null}
+        </section>
       ) : null}
 
       <BookingCare id={b.id} doctorId={b.doctorId} status={b.status} kind={b.kind} rating={b.rating} review={b.review} cancelledBy={b.cancelledBy} />

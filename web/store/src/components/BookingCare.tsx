@@ -9,7 +9,7 @@ import { byDay, dayName, partsOf, type Slot } from '@/lib/doctors';
 interface Options { canCancel: boolean; canReschedule: boolean; reschedulesLeft: number; canRate: boolean; reason: string | null; paid: boolean }
 interface CareFile { id: string; name: string; contentType: string; createdAt: string; url: string }
 interface Props {
-  id: string; doctorId: string; status: string; kind?: 'SCHEDULED' | 'INSTANT';
+  id: string; doctorId: string | null; status: string; kind?: 'SCHEDULED' | 'INSTANT';
   rating?: number | null; review?: string | null; cancelledBy?: string | null;
 }
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
@@ -124,11 +124,11 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
 
       {status === 'COMPLETED' ? <Rate id={id} canRate={!!opts?.canRate} rating={rating} review={review} onDone={refresh} /> : null}
 
-      {['COMPLETED', 'NO_SHOW', 'CANCELLED', 'REFUNDED'].includes(status) && kind !== 'INSTANT' ? (
+      {['COMPLETED', 'NO_SHOW', 'CANCELLED', 'REFUNDED'].includes(status) && kind !== 'INSTANT' && doctorId ? (
         <Link className="btn block" href={`/doctors?doctor=${doctorId}`}>Book this doctor again</Link>
       ) : null}
 
-      {moving ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
+      {moving && doctorId ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
     </>
   );
 }

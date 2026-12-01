@@ -9,7 +9,8 @@ import { message } from '@/lib/app';
 
 interface Row {
   id: string; code: string; startsAt: string; status: string; channel: CallChannel; feePoisha: number;
-  customer: { name: string; phone: string }; doctor: { user: { name: string } };
+  customer: { name: string; phone: string }; doctor: { user: { name: string } } | null;
+  kind?: 'SCHEDULED' | 'INSTANT'; acceptedAt?: string | null; patientName?: string | null; organization?: { name: string; code: string } | null;
   payments: { id: string; status: 'PAID' | 'REFUNDED'; trxId: string | null }[];
   refundDue?: boolean; cancelledBy?: string | null; cancelReason?: string | null; rating?: number | null; review?: string | null;
 }
@@ -24,7 +25,7 @@ export default function ConsultationsPage() {
 
   // A paid booking the doctor never held (no-show by doctor, or a hold that lapsed) should be refunded.
   const needsRefund = (c: Row) => !!c.refundDue || (c.payments.some((p) => p.status === 'PAID') && (c.status === 'HOLD' || (c.status === 'CONFIRMED' && new Date(c.startsAt).getTime() < now - 2 * 3_600_000)));
-  const all = (data ?? []).filter((c) => !dq || c.code.toLowerCase().includes(dq) || c.customer.name.toLowerCase().includes(dq) || c.doctor.user.name.toLowerCase().includes(dq) || c.customer.phone.includes(dq));
+  const all = (data ?? []).filter((c) => !dq || c.code.toLowerCase().includes(dq) || c.customer.name.toLowerCase().includes(dq) || (c.doctor?.user.name ?? '').toLowerCase().includes(dq) || (c.patientName ?? '').toLowerCase().includes(dq) || (c.organization?.name ?? '').toLowerCase().includes(dq) || c.customer.phone.includes(dq));
   const rows =
     view === 'refund'
       ? all.filter(needsRefund)
@@ -73,10 +74,11 @@ export default function ConsultationsPage() {
               <div key={c.id}>
                 <span className="cell-main">
                   <strong>
-                    {c.customer.name} <span className="muted small">with {c.doctor.user.name}</span>
+                    {c.patientName || c.customer.name} <span className="muted small">{c.doctor ? `with ${c.doctor.user.name}` : c.status === 'CONFIRMED' ? 'waiting for a doctor' : 'no doctor'}</span>
                   </strong>
                   <span className="cell-sub">
-                    {fmtWhen(c.startsAt)} · {CHANNEL[c.channel]} · <span className="mono">{c.code}</span>
+                    {fmtWhen(c.startsAt)} · {c.kind === 'INSTANT' ? 'Instant · ' : ''}{CHANNEL[c.channel]} · <span className="mono">{c.code}</span>
+                    {c.organization ? ` · 🏫 ${c.organization.name}` : ''}
                     {paid?.trxId ? ` · bKash ${paid.trxId}` : ''}
                     {c.cancelledBy ? ` · cancelled by ${c.cancelledBy.toLowerCase()}${c.cancelReason ? `: “${c.cancelReason}”` : ''}` : ''}
                     {c.rating ? ` · ${'★'.repeat(c.rating)}${c.review ? ` “${c.review}”` : ''}` : ''}

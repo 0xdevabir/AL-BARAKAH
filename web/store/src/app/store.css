@@ -1172,3 +1172,32 @@ html[data-scrolled='1'] .search-head {
 .stars-pick button { font-size: 2rem; line-height: 1; background: none; border: 0; padding: 4px; color: var(--line); cursor: pointer; transition: transform .15s var(--ease), color .15s var(--ease); }
 .stars-pick button.on { color: #e0a100; }
 .stars-pick button:active { transform: scale(.88); }
+
+/* See a doctor now: triage steps */
+.triage-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.triage-steps li { padding-bottom: 6px; border-bottom: 3px solid var(--line); color: var(--muted); font-size: 0.78rem; font-weight: 650; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.triage-steps li.on { border-color: var(--accent); color: var(--accent-ink); }
+.triage-steps li.done { border-color: var(--sage); }
+.triage-steps li button { all: unset; cursor: pointer; color: inherit; }
+.triage-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.triage-area { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 64px; padding: 10px 12px; border: 0; border-radius: 14px; background: var(--raised); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); transition: transform 0.3s var(--spring-soft), box-shadow 0.15s; }
+.triage-area:active { transform: scale(0.97); }
+.triage-area.on { background: var(--sage-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.triage-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.triage-pills button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--raised); color: inherit; font: inherit; font-size: 0.93rem; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+.triage-pills button.on { background: var(--ink); color: var(--bg); box-shadow: none; }
+.triage-pills.danger button.on { background: var(--danger); color: #fff; }
+.triage-alarm { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--r); background: var(--bad-soft); color: var(--danger); }
+.triage-alarm a { color: inherit; font-weight: 800; }
+.triage-alarm label { color: var(--ink); }
+
+/* A handwritten prescription, photographed by the doctor */
+.rx-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.rx-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 12px; background: var(--sage-soft); box-shadow: inset 0 0 0 1px var(--line); }
+.rx-photo img { width: 100%; height: 100%; object-fit: cover; }
+.rx-photo-pdf { display: grid; place-items: center; height: 100%; color: var(--accent-ink); font-weight: 700; }
+@media print { .rx-photos { display: none; } }
+
+/* Kiosk desk */
+.kiosk-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.kiosk-list a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface); color: inherit; text-decoration: none; box-shadow: inset 0 0 0 0.5px var(--glass-line); }

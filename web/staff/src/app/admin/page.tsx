@@ -206,7 +206,8 @@ interface Available {
   specialistsToday: number;
   total: number;
   specialists: { id: string; specialty: string; user: { name: string } }[];
-  overdueInstant: { id: string; code: string; updatedAt: string; doctor: { user: { name: string } } | null }[];
+  overdueInstant: { id: string; code: string; updatedAt: string; areaLabel?: string; organization?: { name: string } | null; doctor: { user: { name: string } } | null }[];
+  liveDoctors?: number; waitingRequests?: number;
 }
 
 /** Who can see a patient right now, and any instant call a doctor has not picked up in time. */
@@ -219,7 +220,7 @@ function DoctorsNow() {
         Doctors <span className="muted">{data.total} active</span>
       </div>
       <div className="stats" style={{ marginBottom: data.specialists.length || data.overdueInstant.length ? 12 : 0 }}>
-        <StatTile label="On duty now" value={data.onDutyInterns} hint="instant video calls" tone={data.onDutyInterns ? 'ok' : 'warn'} />
+        <StatTile label="Live doctors" value={data.liveDoctors ?? data.onDutyInterns} hint={data.waitingRequests ? `${data.waitingRequests} patient${data.waitingRequests === 1 ? '' : 's'} waiting` : 'for see-a-doctor-now'} tone={(data.liveDoctors ?? data.onDutyInterns) ? 'ok' : 'warn'} />
         <StatTile label="Specialists today" value={data.specialistsToday} />
       </div>
       {data.overdueInstant.length ? (
@@ -228,8 +229,8 @@ function DoctorsNow() {
             <Link key={c.id} href="/admin/consultations" className="chev">
               <span className="cell-icon bad">!</span>
               <span className="cell-main">
-                <strong>Instant call {c.code} not answered</strong>
-                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No doctor on duty'} · paid {fmtRelative(c.updatedAt)}</span>
+                <strong>{c.areaLabel ?? 'Instant call'} · {c.code} not picked up</strong>
+                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No live doctor has picked it up'}{c.organization ? ` · 🏫 ${c.organization.name}` : ''} · waiting since {fmtRelative(c.updatedAt)}</span>
               </span>
             </Link>
           ))}

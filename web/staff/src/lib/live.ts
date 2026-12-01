@@ -7,7 +7,7 @@ import { api } from './api';
  * Subscribes to a server-sent event stream. Each connect gets a fresh one-use ticket,
  * and a dropped stream reconnects with backoff, so the board stays live on flaky networks.
  */
-export function useLive(ticketPath: string | null, onMessage: (data: { orderId: string; status: string }) => void) {
+export function useLive<T = { orderId: string; status: string }>(ticketPath: string | null, onMessage: (data: T) => void) {
   const cb = useRef(onMessage);
   cb.current = onMessage;
   const [connected, setConnected] = useState(false);
@@ -30,7 +30,7 @@ export function useLive(ticketPath: string | null, onMessage: (data: { orderId: 
         };
         es.onmessage = (e) => {
           try {
-            cb.current(JSON.parse(e.data));
+            cb.current(JSON.parse(e.data) as T);
           } catch {
             /* ping or malformed */
           }

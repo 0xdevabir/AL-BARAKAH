@@ -5,7 +5,8 @@ import { DoctorCard, DoctorProfileView, EmptyState, SearchField, Sheet, Skeleton
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { BookDoctor } from '@/components/BookDoctor';
-import { InstantConsult } from '@/components/InstantConsult';
+import { InstantConsult, type Kiosk } from '@/components/InstantConsult';
+import { KioskDesk } from '@/components/KioskDesk';
 import { useApi, useGet } from '@/lib/api';
 import { countdown, type Doctor, nextLine } from '@/lib/doctors';
 
@@ -17,13 +18,15 @@ function setDoctorParam(id: string | null) {
   window.history.replaceState(window.history.state, '', url);
 }
 
-interface Mine { id: string; startsAt: string; endsAt: string; status: string; doctor: { user: { name: string } } }
+interface Mine { id: string; startsAt: string; endsAt: string; status: string; doctor: { user: { name: string } } | null }
 
 export default function DoctorsPage() {
   const { user } = useApi();
   const { data: doctors, pending, error } = useGet<Doctor[]>('/doctors', { staleMs: 60_000 });
   const { data: settings } = useGet<{ doctorBookingFeePoisha?: number }>('/settings/public', { staleMs: 600_000 });
   const { data: mine } = useGet<Mine[]>(user ? '/consultations' : null, { staleMs: 60_000 });
+  // A partner medical centre's desk account sees its kiosk instead of the public booking page.
+  const { data: kioskInfo } = useGet<{ kiosk: Kiosk | null }>(user ? '/kiosk/me' : null, { staleMs: 300_000 });
   const [q, setQ] = useState('');
   const [specialty, setSpecialty] = useState('All');
   const [sort, setSort] = useState<'soonest' | 'fee'>('soonest');
@@ -67,6 +70,8 @@ export default function DoctorsPage() {
     ?.filter((b) => b.status === 'CONFIRMED' && new Date(b.endsAt).getTime() > now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
 
+  if (kioskInfo?.kiosk) return <KioskDesk kiosk={kioskInfo.kiosk} />;
+
   return (
     <div className="page stack screen">
       <div>
@@ -81,7 +86,7 @@ export default function DoctorsPage() {
           <span className="doc-upnext-dot" aria-hidden="true" />
           <span className="grow" style={{ minWidth: 0 }}>
             <span className="small" style={{ display: 'block', opacity: 0.8 }}>Your next consultation</span>
-            <strong className="ellipsis" style={{ display: 'block' }}>{upcoming.doctor.user.name}</strong>
+            <strong className="ellipsis" style={{ display: 'block' }}>{upcoming.doctor?.user.name ?? 'Finding your doctor…'}</strong>
           </span>
           <span className="doc-upnext-when">{new Date(upcoming.startsAt).getTime() <= now ? 'Now' : `in ${countdown(new Date(upcoming.startsAt).getTime() - now)}`}</span>
         </Link>

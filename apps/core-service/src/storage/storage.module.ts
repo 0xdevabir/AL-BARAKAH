@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Module, type OnModuleInit, Logger } from '@nestjs/common';
-import { CreateBucketCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CreateBucketCommand, DeleteObjectCommand, GetObjectCommand, HeadBucketCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { conflict, ENV, type Env } from '@albarakah/nest-common';
 
@@ -62,6 +62,11 @@ export class StorageService implements OnModuleInit {
 
   signedReadUrl(key: string) {
     return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }), { expiresIn: 120 });
+  }
+
+  /** Best effort: a stray object in the private bucket is harmless, and a failed delete must not block the caller. */
+  async remove(key: string) {
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key })).catch((err) => this.log.warn(`Could not delete ${key}: ${err}`));
   }
 
   /** A signed upload into the public images bucket, plus the permanent address to save on the medicine. */

@@ -1,7 +1,10 @@
 import { Inject, Injectable, Logger, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Queue, Worker } from 'bullmq';
-import { ENV, type Env } from '@albarakah/nest-common';
+import type { PrismaClient } from '@albarakah/database';
+import { dhakaMonthKey, previousMonthKey } from '@albarakah/domain';
+import { ENV, type Env, PRISMA } from '@albarakah/nest-common';
 import { ConsultationsModule, ConsultationsService } from '../consultations/consultations.module.js';
+import { DoctorLedger, LiveDesk, LiveDeskModule } from '../consultations/live-desk.module.js';
 import { PaymentsModule, PaymentsService } from '../payments/payments.module.js';
 
 const MAINTENANCE = 'maintenance';
@@ -26,8 +29,11 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     @Inject(ENV) private readonly env: Env,
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
     private readonly payments: PaymentsService,
     private readonly consultations: ConsultationsService,
+    private readonly desk: LiveDesk,
+    private readonly ledger: DoctorLedger,
   ) {}
 
   async onModuleInit() {
@@ -35,11 +41,37 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     this.queue = new Queue(MAINTENANCE, { connection });
     await this.queue.upsertJobScheduler('reconcile-payments', { every: 5 * 60_000 }, { name: 'reconcile' });
     await this.queue.upsertJobScheduler('release-holds', { every: 60_000 }, { name: 'release-holds' });
+    await this.queue.upsertJobScheduler('live-desk', { every: 60_000 }, { name: 'live-desk' });
+    await this.queue.upsertJobScheduler('doctor-payouts', { every: 6 * 3_600_000 }, { name: 'doctor-payouts' });
     this.workers.push(new Worker(MAINTENANCE, async (job) => {
       if (job.name === 'reconcile') await this.payments.reconcile();
       if (job.name === 'release-holds') await this.consultations.releaseExpiredHolds();
+      if (job.name === 'live-desk') await this.liveDesk();
+      if (job.name === 'doctor-payouts') await this.doctorPayouts();
     }, { connection }));
     for (const w of this.workers) w.on('failed', (job, err) => this.log.error(`${w.name}/${job?.name} failed: ${err.message}`));
+  }
+
+  /** Widens requests nobody suitable took, then calls off ones nobody took at all and refunds the patient. */
+  private async liveDesk() {
+    await this.desk.widenStale();
+    for (const paymentId of await this.desk.expireUnclaimed()) {
+      try {
+        await this.payments.refund(paymentId, null);
+      } catch (err) {
+        // bKash said no: leave it on the admins' refund list rather than retrying blindly.
+        this.log.warn(`Auto-refund ${paymentId} failed: ${err}`);
+        await this.prisma.auditLog.create({ data: { action: 'payment.needs_refund', entity: 'Payment', entityId: paymentId, data: { reason: 'unclaimed_instant' } } });
+      }
+    }
+  }
+
+  /** Credits any missed session, then gathers last month's earnings into payouts for admins to pay. */
+  private async doctorPayouts() {
+    await this.ledger.backfill();
+    const month = previousMonthKey(dhakaMonthKey(new Date()));
+    const drafted = await this.ledger.draftPayouts(month);
+    if (drafted) this.log.log(`Drafted ${drafted} doctor payout(s) for ${month}`);
   }
 
   async onModuleDestroy() {
@@ -48,5 +80,5 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-@Module({ imports: [PaymentsModule, ConsultationsModule], providers: [WorkerService] })
+@Module({ imports: [PaymentsModule, ConsultationsModule, LiveDeskModule], providers: [WorkerService] })
 export class WorkerModule {}

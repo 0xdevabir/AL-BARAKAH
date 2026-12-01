@@ -13,7 +13,8 @@ interface Row {
   endsAt: string;
   status: string;
   channel: Channel;
-  doctor: { specialty: string; user: { name: string } };
+  doctor: { specialty: string; user: { name: string } } | null;
+  patientName?: string | null;
 }
 
 export default function BookingsPage() {
@@ -75,8 +76,8 @@ export default function BookingsPage() {
                 <strong>{d.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</strong>
               </span>
               <span className="grow" style={{ minWidth: 0 }}>
-                <strong className="ellipsis" style={{ display: 'block' }}>{r.doctor.user.name}</strong>
-                <span className="muted small" style={{ display: 'block' }}>{r.doctor.specialty} · {CHANNEL[r.channel].icon} {CHANNEL[r.channel].label}</span>
+                <strong className="ellipsis" style={{ display: 'block' }}>{r.doctor?.user.name ?? (r.status === 'CONFIRMED' ? 'Finding a doctor…' : 'Doctor on call')}{r.patientName ? ` · ${r.patientName}` : ''}</strong>
+                <span className="muted small" style={{ display: 'block' }}>{r.doctor?.specialty ?? 'Instant consultation'} · {CHANNEL[r.channel].icon} {CHANNEL[r.channel].label}</span>
                 <span className="small" style={{ display: 'block', marginTop: 2 }}>
                   {dayName(r.startsAt, now)}, {fmtTime(r.startsAt)}
                   {tab === 'upcoming' && r.status === 'CONFIRMED' ? <b className="bk-in"> · {ms <= 0 ? 'happening now' : `in ${countdown(ms)}`}</b> : null}

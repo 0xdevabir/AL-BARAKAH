@@ -5,7 +5,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
 import { Icon } from '@/components/Icon';
 import { useGet } from '@/lib/api';
-import { type Booking, canClose, CHANNEL } from '@/lib/doctor';
+import { type Booking, canClose, CHANNEL, patientOf } from '@/lib/doctor';
 
 export default function DoctorBookings() {
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
@@ -17,7 +17,7 @@ export default function DoctorBookings() {
   const groups = useMemo(() => {
     const m = new Map<string, Booking[]>();
     for (const b of data ?? []) {
-      if (query && !`${b.customer.name} ${b.code} ${b.patientPhone} ${b.reason ?? ''} ${b.prescription?.diagnosis ?? ''}`.toLowerCase().includes(query)) continue;
+      if (query && !`${patientOf(b)} ${b.organization?.name ?? ''} ${b.code} ${b.patientPhone} ${b.reason ?? ''} ${b.prescription?.diagnosis ?? ''}`.toLowerCase().includes(query)) continue;
       const k = fmtDay(b.startsAt);
       m.set(k, [...(m.get(k) ?? []), b]);
     }
@@ -43,7 +43,7 @@ export default function DoctorBookings() {
               <button key={b.id} className="press" onClick={() => setOpen(b)}>
                 <span className="cell-icon"><Icon name={b.channel === 'GOOGLE_MEET' ? 'video' : 'phone'} size={18} /></span>
                 <span className="cell-main">
-                  <strong>{fmtTime(b.startsAt)} · {b.customer.name || 'Patient'}</strong>
+                  <strong>{fmtTime(b.startsAt)} · {patientOf(b)}</strong>
                   <span className="cell-sub">{b.prescription?.diagnosis || b.reason || CHANNEL[b.channel]} · {b.code}</span>
                 </span>
                 {b.status === 'CONFIRMED' && canClose(b) && new Date(b.endsAt).getTime() < Date.now() ? (

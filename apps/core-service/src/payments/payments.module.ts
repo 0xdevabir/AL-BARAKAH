@@ -7,6 +7,7 @@ import { type AuthUser, CurrentUser, Public, RequirePermission } from '@albaraka
 import { badRequest, conflict, notFound, ZodPipe } from '@albarakah/nest-common';
 import { PRISMA } from '@albarakah/nest-common';
 import { ENV, type Env } from '@albarakah/nest-common';
+import { INSTANT_MINUTES, LiveDesk, LiveDeskModule } from '../consultations/live-desk.module.js';
 import { BkashProvider, FakeBkashProvider, type PaymentProvider } from './bkash.provider.js';
 
 export const PAYMENT_PROVIDER = Symbol('PAYMENT_PROVIDER');
@@ -19,6 +20,7 @@ export class PaymentsService {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(PAYMENT_PROVIDER) private readonly provider: PaymentProvider,
     @Inject(ENV) private readonly env: Env,
+    private readonly desk: LiveDesk,
   ) {}
 
   async start(userId: string, phone: string, purpose: 'ORDER' | 'CONSULTATION', refId: string, native = false) {
@@ -76,9 +78,9 @@ export class PaymentsService {
 
   /** Applies a payment exactly once, however many callbacks or reconciliation runs report it. */
   async settle(paymentId: string, trxId: string) {
-    await this.prisma.$transaction(async (tx) => {
+    const toBroadcast = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { not: 'PAID' } }, data: { status: 'PAID', trxId } });
-      if (claimed.count === 0) return;
+      if (claimed.count === 0) return null;
       const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
       if (p.orderId) {
         const o = await tx.order.update({ where: { id: p.orderId }, data: { paymentStatus: 'PAID' } });
@@ -87,14 +89,24 @@ export class PaymentsService {
         }
       }
       if (p.consultationId) {
+        const now = new Date();
         await tx.consultation.updateMany({ where: { id: p.consultationId, status: 'HOLD' }, data: { status: 'CONFIRMED', holdExpiresAt: null } });
+        // An instant request starts waiting for a doctor from the moment it is paid.
+        await tx.consultation.updateMany({
+          where: { id: p.consultationId, kind: 'INSTANT', status: 'CONFIRMED', doctorId: null },
+          data: { startsAt: now, endsAt: new Date(now.getTime() + INSTANT_MINUTES * 60_000) },
+        });
         const c = await tx.consultation.findUniqueOrThrow({ where: { id: p.consultationId } });
         // The hold lapsed and the slot may be gone: flag it so an admin refunds rather than losing the money.
         if (c.status !== 'CONFIRMED') {
           await tx.auditLog.create({ data: { action: 'payment.needs_refund', entity: 'Payment', entityId: p.id, data: { consultationId: c.id } } });
         }
+        if (c.status === 'CONFIRMED' && c.kind === 'INSTANT' && !c.doctorId) return c.id;
       }
+      return null;
     });
+    // Paid: every suitable live doctor is alerted now, outside the transaction.
+    if (toBroadcast) await this.desk.broadcast(toBroadcast).catch((err) => this.log.error(`Broadcast ${toBroadcast} failed: ${err}`));
   }
 
   /** Worker job: recovers payments where the customer closed the app before the callback. */
@@ -115,7 +127,8 @@ export class PaymentsService {
     }
   }
 
-  async refund(paymentId: string, actorId: string) {
+  /** `actorId` is null when the system refunds on its own, e.g. an instant call no doctor picked up. */
+  async refund(paymentId: string, actorId: string | null) {
     const p = await this.prisma.payment.findUnique({ where: { id: paymentId } });
     if (!p) throw notFound('Payment not found');
     if (p.status !== 'PAID' || !p.trxId) throw conflict('NOT_REFUNDABLE', 'Only a completed payment can be refunded');
@@ -192,6 +205,7 @@ export class PaymentsController {
 }
 
 @Module({
+  imports: [LiveDeskModule],
   controllers: [PaymentsController],
   providers: [
     PaymentsService,

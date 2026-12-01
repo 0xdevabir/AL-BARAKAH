@@ -13,7 +13,7 @@ interface Detail {
   id: string; name: string; phone: string; email: string | null; createdAt: string;
   addresses: { id: string; label: string; line: string; phone: string; zone: { name: string } }[];
   orders: { id: string; code: string; status: string; totalPoisha: number; createdAt: string; type: string; rating: number | null }[];
-  consultations: { id: string; code: string; status: string; startsAt: string; doctor: { user: { name: string } } }[];
+  consultations: { id: string; code: string; status: string; startsAt: string; doctor: { user: { name: string } } | null }[];
   spentPoisha: number; deliveredOrders: number;
 }
 
@@ -142,7 +142,7 @@ function CustomerDetail({ id }: { id: string }) {
             {c.consultations.map((x) => (
               <div key={x.id}>
                 <span className="cell-main">
-                  <strong>{x.doctor.user.name}</strong>
+                  <strong>{x.doctor?.user.name ?? 'Doctor on call'}</strong>
                   <span className="cell-sub">{fmtWhen(x.startsAt)} · {x.code}</span>
                 </span>
                 <span className={`chip ${statusTone(x.status)}`}>{statusLabel(x.status)}</span>

@@ -21,6 +21,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/customers', label: 'Customers', icon: 'person' },
     { href: '/admin/consultations', label: 'Consultations', icon: 'stetho' },
     { href: '/admin/prescriptions', label: 'Prescriptions', icon: 'doc' },
+    { href: '/admin/partners', label: 'Partners', icon: 'users' },
+    { href: '/admin/payouts', label: 'Doctor payouts', icon: 'wallet' },
     { href: '/admin/finance', label: 'Finance', icon: 'wallet' },
     { href: '/admin/zones', label: 'Zones', icon: 'map2' },
     { href: '/admin/settings', label: 'Settings', icon: 'gear' },

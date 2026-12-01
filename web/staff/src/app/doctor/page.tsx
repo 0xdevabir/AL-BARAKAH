@@ -5,11 +5,11 @@ import { EmptyState, fmtTime, initials, LargeTitle, SkeletonList, StatTile } fro
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
-import { DutyCard, QueueList } from '@/components/DoctorQueue';
+import { DutyCard, LiveBoard, QueueList } from '@/components/DoctorQueue';
 import { Icon } from '@/components/Icon';
 import { useApi, useGet } from '@/lib/api';
 import { pct } from '@/lib/app';
-import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, joinLink, type QueueItem } from '@/lib/doctor';
+import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, joinLink, patientOf, type QueueItem } from '@/lib/doctor';
 
 function countdown(ms: number) {
   if (ms <= 0) return 'Now';
@@ -28,8 +28,8 @@ export default function DoctorToday() {
   const { data: s } = useGet<DoctorSummary>('/doctor/summary', { pollMs: 120_000 });
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
   const { data: upcoming, pending } = useGet<Booking[]>('/doctor/bookings?scope=upcoming', { pollMs: 60_000 });
-  // Interns on duty get instant calls, so their queue is checked far more often.
-  const { data: queue } = useGet<QueueItem[]>('/doctor/queue', { pollMs: me?.onDuty ? 10_000 : 60_000 });
+  // Requests for a named doctor (scheduled bookings) wait here for a yes or no.
+  const { data: queue } = useGet<QueueItem[]>('/doctor/queue', { pollMs: 60_000 });
   const { data: pub } = useGet<{ instantResponseMinutes: number }>('/settings/public', { staleMs: 600_000 });
   const [open, setOpen] = useState<Booking | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -67,7 +67,8 @@ export default function DoctorToday() {
     <>
       <LargeTitle sub={`${hello}${user ? `, ${user.name.replace(/^Dr\.?\s*/i, 'Dr. ')}` : ''}`}>Today</LargeTitle>
 
-      {me?.tier === 'INTERN' ? <DutyCard me={me} /> : null}
+      {me ? <DutyCard me={me} /> : null}
+      {me ? <LiveBoard me={me} /> : null}
       {queue?.length ? (
         <>
           <p className="group-label">Waiting for you · {queue.length}</p>
@@ -94,9 +95,9 @@ export default function DoctorToday() {
               <span className="muted small">{inCall ? 'In progress' : 'Next patient'} · {CHANNEL[next.channel]}</span>
               <div className="big-num">{inCall ? 'Now' : countdown(toStart)}</div>
             </span>
-            <span className="hero-avatar" aria-hidden="true">{initials(next.customer.name || 'P')}</span>
+            <span className="hero-avatar" aria-hidden="true">{initials(patientOf(next))}</span>
           </div>
-          <strong>{next.customer.name || 'Patient'}</strong>
+          <strong>{patientOf(next)}</strong>
           <span className="muted small" style={{ display: 'block' }}>
             {fmtTime(next.startsAt)} – {fmtTime(next.endsAt)}{next.reason ? ` · “${next.reason}”` : ''}
           </span>
@@ -152,7 +153,7 @@ export default function DoctorToday() {
                 <button type="button" className="agenda-card press" onClick={() => setOpen(b)}>
                   <span className={`cell-icon${nowOn ? ' live' : ''}`}><Icon name={b.channel === 'WHATSAPP' ? 'phone' : 'video'} size={18} /></span>
                   <span className="cell-main">
-                    <strong>{b.customer.name || 'Patient'}</strong>
+                    <strong>{patientOf(b)}</strong>
                     <span className="cell-sub">{b.reason || CHANNEL[b.channel]} · until {fmtTime(b.endsAt)}</span>
                   </span>
                   {nowOn ? <span className="chip live">Now</span> : past ? <span className="chip warn">To close</span> : null}

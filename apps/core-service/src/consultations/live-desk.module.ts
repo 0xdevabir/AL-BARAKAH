@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, Module } from '@nestjs/common';
-import { careArea, doctorSuits, triageSchema, triageSummary } from '@albarakah/contracts';
+import { triageSchema } from '@albarakah/contracts';
 import type { Prisma, PrismaClient } from '@albarakah/database';
-import { dhakaMonthKey, dhakaMonthRange, doctorSharePoisha } from '@albarakah/domain';
+import { careArea, dhakaMonthKey, dhakaMonthRange, doctorSharePoisha, doctorSuits, triageSummary } from '@albarakah/domain';
 import { conflict, notFound, PRISMA, REDIS } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
 import { activeAdminIds, notify } from '../notifications/notify.js';

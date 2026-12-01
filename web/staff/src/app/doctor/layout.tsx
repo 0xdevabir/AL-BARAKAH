@@ -24,6 +24,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
     { href: '/doctor', label: 'Today', icon: 'home', badge: s?.pending || undefined },
     { href: '/doctor/bookings', label: 'Bookings', icon: 'calendar', badge: s?.today || undefined },
     { href: '/doctor/availability', label: 'Hours', icon: 'clock', badge: s && !s.hasAvailability ? 1 : undefined },
+    { href: '/doctor/earnings', label: 'Earnings', icon: 'wallet' },
     { href: '/doctor/inbox', label: 'Inbox', icon: 'list', badge: unread },
     { href: '/doctor/profile', label: 'Profile', icon: 'person' },
   ];

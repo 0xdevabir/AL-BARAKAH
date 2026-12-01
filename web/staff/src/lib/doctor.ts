@@ -1,4 +1,5 @@
 import type { Rx } from './types';
+import type { Triage } from '@albarakah/domain';
 
 export type Channel = 'GOOGLE_MEET' | 'WHATSAPP';
 /** IN_APP is only used for instant calls; doctors never pick it as one of their call types. */
@@ -8,6 +9,8 @@ export interface Booking {
   id: string; code: string; startsAt: string; endsAt: string; status: 'CONFIRMED' | 'COMPLETED' | 'NO_SHOW';
   channel: CallChannel; reason: string | null; patientPhone: string; notes: string | null; prescription: Rx | null;
   customerId: string; customer: { name: string }; kind?: 'SCHEDULED' | 'INSTANT'; videoLink?: string | null;
+  acceptedAt?: string | null; patientName?: string | null; memberId?: string | null; organization?: KioskOrg | null;
+  areaLabel?: string | null; rxPhotos?: number;
 }
 /** A paid consultation waiting for the doctor to accept or decline. */
 export interface QueueItem {
@@ -127,3 +130,28 @@ export function visitLabel(n: number) {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
   return `${n}${s} visit`;
 }
+
+/** A partner kiosk's booking is for one of its members (a student), not for the shared desk account. */
+export interface KioskOrg { name: string; code: string }
+
+/** A "see a doctor now" patient on the live board, waiting for any suitable doctor to pick them up. */
+export interface LiveRequest {
+  id: string; code: string; specialty: string | null; triage: Triage | null; reason: string | null; widenedAt: string | null;
+  patientName: string | null; organization: KioskOrg | null; waitingSince: string; patient: string; areaLabel: string; suits: boolean; overdue: boolean;
+}
+export type LiveEvent =
+  | { type: 'request.new'; id: string; area: string; widened?: boolean }
+  | { type: 'request.gone'; id: string; reason: 'claimed' | 'cancelled' | 'expired' };
+
+/** A page of a handwritten prescription, photographed and uploaded for the patient. */
+export interface RxPhoto { id: string; name: string; contentType: string; createdAt: string; url: string }
+
+export interface LedgerEntry { id: string; type: 'EARNING' | 'ADJUSTMENT' | 'PAYOUT'; amountPoisha: number; note: string | null; consultationId: string | null; payoutId: string | null; createdAt: string }
+export interface Payout { id: string; month: string; amountPoisha: number; sessions: number; status: 'PENDING' | 'PAID'; paidAt: string | null; method: string | null; reference: string | null }
+export interface Earnings {
+  month: string; commissionPct: number; unpaidPoisha: number; pendingPayoutPoisha: number; earnedMonthPoisha: number; sessionsMonth: number;
+  payouts: Payout[]; entries: LedgerEntry[];
+}
+
+/** Who is actually being seen: the student at a kiosk, otherwise the account holder. */
+export const patientOf = (b: { patientName?: string | null; customer: { name: string } }) => b.patientName || b.customer.name || 'Patient';
