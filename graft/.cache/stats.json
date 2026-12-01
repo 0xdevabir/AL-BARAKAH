@@ -1,17 +1,17 @@
 {
-  "nodeCount": 3934,
-  "edgeCount": 5893,
+  "nodeCount": 4701,
+  "edgeCount": 7063,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 3934,
+  "totalCount": 4701,
   "readyCount": 0,
   "staleCount": 0,
-  "dirty": true,
+  "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-11-21T09:21:38.962Z",
+  "syncedAt": "2026-12-01T04:08:48.138Z",
   "lastFile": "Consult.tsx"
 }

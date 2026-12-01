@@ -77,3 +77,40 @@ Code: `apps/core-service/src/consultations/care.controller.ts` (`CareModule`).
 - Automatic refunds on patient cancel, once bKash refunds are trusted unattended.
 - Doctors replying to reviews; hiding abusive reviews.
 - Medicine reminders from the ℞ schedule.
+
+## 5. Live doctors, partner kiosks and doctor payouts (migration `20261201090000_live_doctors_kiosks`)
+
+### Patient → doctor flow
+
+1. **Triage.** The patient answers 4–5 short steps: who it's for, the main problem area, how long they've had it, how bad it is, and any red flags. `careArea()` in `libs/domain/src/care.ts` maps the answers to a specialty. Red flags send the patient to emergency care instead.
+2. **Broadcast.** The request is created with `doctorId: null`. `LiveDesk` pushes `request.new` over SSE to every live doctor it suits.
+   - **Widening:** if nobody takes it within half of `instantResponseMinutes`, it goes to all live doctors.
+   - **Expiry:** after 3 × `instantResponseMinutes` it expires (`request.gone`).
+3. **Pick up.** The doctor's portal shows a live board with a chime, a desktop notification and the triage summary. Whoever taps first claims the request (atomic), and the doctor's own always-on Google Meet link opens in a new tab. The patient sees the same link.
+   - A doctor who can't continue can hand the patient back to the waiting list.
+4. **Prescription.** The doctor can type the ℞, or photograph a handwritten one and upload it. Images are downscaled in the browser; up to 6 photos or PDFs. The patient sees them on the booking page.
+5. **Credit.** When the doctor completes the session, their share (fee − `doctorCommissionPct`) is written to `DoctorLedgerEntry` at once.
+
+### Going live
+
+- `PUT /doctor/duty` works for every tier. It needs a Meet link on the profile (`MEET_REQUIRED`).
+- The portal heartbeats every 10 minutes while live (and when the tab regains focus). The live flag is a Redis key with a 30-minute TTL, so a doctor who closes the laptop drops off the board on their own.
+
+### Partner kiosks (e.g. a university medical centre)
+
+- **Admin → Partners:** create the `Organization` (code, contact, optional `ratePoisha` per session; empty means the standard instant fee), then add a kiosk by phone number.
+- **Desk:** the desk device signs in once with that number. `/doctors` becomes the kiosk desk. Each student enters their name and ID, does the triage, and is queued without paying. Students' histories stay separate even though they share the desk account.
+- **Billing:** Admin → Partners → partner → Bill shows any month's requests, completed sessions, unique students, a by-problem breakdown and the session list, with CSV export. Only COMPLETED sessions are billed.
+
+### Doctor payouts
+
+- A worker job (every 6 hours) drafts one `DoctorPayout` per doctor for the month that just ended. **Admin → Doctor payouts → Draft payouts** does it on demand.
+- Admin marks each payout paid (method and reference). The doctor's ledger allows ± adjustments with a reason.
+- Doctors see all of this on **Doctor → Earnings**.
+
+### Rollout
+
+1. `pnpm --filter @albarakah/database migrate:deploy`
+2. Deploy core-service, worker, store and staff.
+3. Each doctor: add a Meet link on their profile, then go Live.
+4. Admin: add partner organisations and kiosks.
