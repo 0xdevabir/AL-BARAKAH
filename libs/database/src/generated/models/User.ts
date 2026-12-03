@@ -35,6 +35,7 @@ export type UserMinAggregateOutputType = {
   totpEnabled: boolean | null
   createdAt: Date | null
   kioskOrgId: string | null
+  partnerRole: $Enums.PartnerRole | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -48,6 +49,7 @@ export type UserMaxAggregateOutputType = {
   totpEnabled: boolean | null
   createdAt: Date | null
   kioskOrgId: string | null
+  partnerRole: $Enums.PartnerRole | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -61,6 +63,7 @@ export type UserCountAggregateOutputType = {
   totpEnabled: number
   createdAt: number
   kioskOrgId: number
+  partnerRole: number
   _all: number
 }
 
@@ -76,6 +79,7 @@ export type UserMinAggregateInputType = {
   totpEnabled?: true
   createdAt?: true
   kioskOrgId?: true
+  partnerRole?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -89,6 +93,7 @@ export type UserMaxAggregateInputType = {
   totpEnabled?: true
   createdAt?: true
   kioskOrgId?: true
+  partnerRole?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -102,6 +107,7 @@ export type UserCountAggregateInputType = {
   totpEnabled?: true
   createdAt?: true
   kioskOrgId?: true
+  partnerRole?: true
   _all?: true
 }
 
@@ -188,6 +194,7 @@ export type UserGroupByOutputType = {
   totpEnabled: boolean
   createdAt: Date
   kioskOrgId: string | null
+  partnerRole: $Enums.PartnerRole | null
   _count: UserCountAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
@@ -222,6 +229,7 @@ export type UserWhereInput = {
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
+  partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   addresses?: Prisma.AddressListRelationFilter
   orders?: Prisma.OrderListRelationFilter
@@ -250,6 +258,7 @@ export type UserOrderByWithRelationInput = {
   totpEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrderInput | Prisma.SortOrder
+  partnerRole?: Prisma.SortOrderInput | Prisma.SortOrder
   refreshTokens?: Prisma.RefreshTokenOrderByRelationAggregateInput
   addresses?: Prisma.AddressOrderByRelationAggregateInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
@@ -281,6 +290,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
+  partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenListRelationFilter
   addresses?: Prisma.AddressListRelationFilter
   orders?: Prisma.OrderListRelationFilter
@@ -309,6 +319,7 @@ export type UserOrderByWithAggregationInput = {
   totpEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrderInput | Prisma.SortOrder
+  partnerRole?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
@@ -328,6 +339,7 @@ export type UserScalarWhereWithAggregatesInput = {
   totpEnabled?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  partnerRole?: Prisma.EnumPartnerRoleNullableWithAggregatesFilter<"User"> | $Enums.PartnerRole | null
 }
 
 export type UserCreateInput = {
@@ -340,6 +352,7 @@ export type UserCreateInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -368,6 +381,7 @@ export type UserUncheckedCreateInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -394,6 +408,7 @@ export type UserUpdateInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -422,6 +437,7 @@ export type UserUncheckedUpdateInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -449,6 +465,7 @@ export type UserCreateManyInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -461,6 +478,7 @@ export type UserUpdateManyMutationInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -474,6 +492,7 @@ export type UserUncheckedUpdateManyInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -487,6 +506,7 @@ export type UserCountOrderByAggregateInput = {
   totpEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
+  partnerRole?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -500,6 +520,7 @@ export type UserMaxOrderByAggregateInput = {
   totpEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
+  partnerRole?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -513,6 +534,7 @@ export type UserMinOrderByAggregateInput = {
   totpEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
+  partnerRole?: Prisma.SortOrder
 }
 
 export type UserListRelationFilter = {
@@ -553,6 +575,10 @@ export type BoolFieldUpdateOperationsInput = {
 
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type NullableEnumPartnerRoleFieldUpdateOperationsInput = {
+  set?: $Enums.PartnerRole | null
 }
 
 export type UserCreateNestedManyWithoutKioskOrgInput = {
@@ -807,6 +833,7 @@ export type UserCreateWithoutKioskOrgInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -833,6 +860,7 @@ export type UserUncheckedCreateWithoutKioskOrgInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -889,6 +917,7 @@ export type UserScalarWhereInput = {
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
+  partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
 }
 
 export type UserCreateWithoutRefreshTokensInput = {
@@ -901,6 +930,7 @@ export type UserCreateWithoutRefreshTokensInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   deliveries?: Prisma.OrderCreateNestedManyWithoutRiderInput
@@ -928,6 +958,7 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   deliveries?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
@@ -969,6 +1000,7 @@ export type UserUpdateWithoutRefreshTokensInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   deliveries?: Prisma.OrderUpdateManyWithoutRiderNestedInput
@@ -996,6 +1028,7 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   deliveries?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
@@ -1021,6 +1054,7 @@ export type UserCreateWithoutAddressesInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
   deliveries?: Prisma.OrderCreateNestedManyWithoutRiderInput
@@ -1048,6 +1082,7 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
   deliveries?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
@@ -1089,6 +1124,7 @@ export type UserUpdateWithoutAddressesInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
   deliveries?: Prisma.OrderUpdateManyWithoutRiderNestedInput
@@ -1116,6 +1152,7 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
   deliveries?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
@@ -1141,6 +1178,7 @@ export type UserCreateWithoutOrdersInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   deliveries?: Prisma.OrderCreateNestedManyWithoutRiderInput
@@ -1168,6 +1206,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   deliveries?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
@@ -1198,6 +1237,7 @@ export type UserCreateWithoutDeliveriesInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1225,6 +1265,7 @@ export type UserUncheckedCreateWithoutDeliveriesInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1266,6 +1307,7 @@ export type UserUpdateWithoutOrdersInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   deliveries?: Prisma.OrderUpdateManyWithoutRiderNestedInput
@@ -1293,6 +1335,7 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   deliveries?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
@@ -1329,6 +1372,7 @@ export type UserUpdateWithoutDeliveriesInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1356,6 +1400,7 @@ export type UserUncheckedUpdateWithoutDeliveriesInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1381,6 +1426,7 @@ export type UserCreateWithoutDoctorInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1408,6 +1454,7 @@ export type UserUncheckedCreateWithoutDoctorInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1449,6 +1496,7 @@ export type UserUpdateWithoutDoctorInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1476,6 +1524,7 @@ export type UserUncheckedUpdateWithoutDoctorInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1501,6 +1550,7 @@ export type UserCreateWithoutDoctorInvitesInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1528,6 +1578,7 @@ export type UserUncheckedCreateWithoutDoctorInvitesInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1569,6 +1620,7 @@ export type UserUpdateWithoutDoctorInvitesInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1596,6 +1648,7 @@ export type UserUncheckedUpdateWithoutDoctorInvitesInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1621,6 +1674,7 @@ export type UserCreateWithoutConsultationsInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1648,6 +1702,7 @@ export type UserUncheckedCreateWithoutConsultationsInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1689,6 +1744,7 @@ export type UserUpdateWithoutConsultationsInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1716,6 +1772,7 @@ export type UserUncheckedUpdateWithoutConsultationsInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1741,6 +1798,7 @@ export type UserCreateWithoutLedgerInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1768,6 +1826,7 @@ export type UserUncheckedCreateWithoutLedgerInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1809,6 +1868,7 @@ export type UserUpdateWithoutLedgerInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1836,6 +1896,7 @@ export type UserUncheckedUpdateWithoutLedgerInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1861,6 +1922,7 @@ export type UserCreateWithoutAuditLogsInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -1888,6 +1950,7 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -1929,6 +1992,7 @@ export type UserUpdateWithoutAuditLogsInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -1956,6 +2020,7 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -1981,6 +2046,7 @@ export type UserCreateWithoutMedicineRequestsInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -2008,6 +2074,7 @@ export type UserUncheckedCreateWithoutMedicineRequestsInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -2049,6 +2116,7 @@ export type UserUpdateWithoutMedicineRequestsInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2076,6 +2144,7 @@ export type UserUncheckedUpdateWithoutMedicineRequestsInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2101,6 +2170,7 @@ export type UserCreateWithoutExpensesInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -2128,6 +2198,7 @@ export type UserUncheckedCreateWithoutExpensesInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -2169,6 +2240,7 @@ export type UserUpdateWithoutExpensesInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2196,6 +2268,7 @@ export type UserUncheckedUpdateWithoutExpensesInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2221,6 +2294,7 @@ export type UserCreateWithoutNotificationsInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -2248,6 +2322,7 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -2289,6 +2364,7 @@ export type UserUpdateWithoutNotificationsInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2316,6 +2392,7 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2341,6 +2418,7 @@ export type UserCreateWithoutHealthProfileInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -2368,6 +2446,7 @@ export type UserUncheckedCreateWithoutHealthProfileInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -2409,6 +2488,7 @@ export type UserUpdateWithoutHealthProfileInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2436,6 +2516,7 @@ export type UserUncheckedUpdateWithoutHealthProfileInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2461,6 +2542,7 @@ export type UserCreateWithoutConsultationFilesInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
@@ -2488,6 +2570,7 @@ export type UserUncheckedCreateWithoutConsultationFilesInput = {
   totpEnabled?: boolean
   createdAt?: Date | string
   kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
@@ -2529,6 +2612,7 @@ export type UserUpdateWithoutConsultationFilesInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2556,6 +2640,7 @@ export type UserUncheckedUpdateWithoutConsultationFilesInput = {
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2581,6 +2666,7 @@ export type UserCreateManyKioskOrgInput = {
   totpSecret?: string | null
   totpEnabled?: boolean
   createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
 }
 
 export type UserUpdateWithoutKioskOrgInput = {
@@ -2593,6 +2679,7 @@ export type UserUpdateWithoutKioskOrgInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
@@ -2619,6 +2706,7 @@ export type UserUncheckedUpdateWithoutKioskOrgInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
@@ -2645,6 +2733,7 @@ export type UserUncheckedUpdateManyWithoutKioskOrgInput = {
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
 }
 
 
@@ -2788,6 +2877,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   totpEnabled?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
+  partnerRole?: boolean
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   addresses?: boolean | Prisma.User$addressesArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
@@ -2817,6 +2907,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   totpEnabled?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
+  partnerRole?: boolean
   kioskOrg?: boolean | Prisma.User$kioskOrgArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2831,6 +2922,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   totpEnabled?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
+  partnerRole?: boolean
   kioskOrg?: boolean | Prisma.User$kioskOrgArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2845,9 +2937,10 @@ export type UserSelectScalar = {
   totpEnabled?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
+  partnerRole?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "name" | "role" | "isActive" | "totpSecret" | "totpEnabled" | "createdAt" | "kioskOrgId", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "name" | "role" | "isActive" | "totpSecret" | "totpEnabled" | "createdAt" | "kioskOrgId" | "partnerRole", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   addresses?: boolean | Prisma.User$addressesArgs<ExtArgs>
@@ -2909,9 +3002,10 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     totpEnabled: boolean
     createdAt: Date
     /**
-     * Set on a kiosk account: a shared, always-signed-in station at a partner organisation.
+     * Set on a partner account (role PARTNER): the medical centre this person works at.
      */
     kioskOrgId: string | null
+    partnerRole: $Enums.PartnerRole | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -3360,6 +3454,7 @@ export interface UserFieldRefs {
   readonly totpEnabled: Prisma.FieldRef<"User", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly kioskOrgId: Prisma.FieldRef<"User", 'String'>
+  readonly partnerRole: Prisma.FieldRef<"User", 'PartnerRole'>
 }
     
 

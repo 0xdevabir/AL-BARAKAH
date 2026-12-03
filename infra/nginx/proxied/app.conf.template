@@ -27,3 +27,8 @@ server {
   server_name ${STAFF_DOMAIN};
   include /etc/nginx/shared/staff-site.conf;
 }
+server {
+  listen 80;
+  server_name ${PARTNER_DOMAIN};
+  include /etc/nginx/shared/partner-site.conf;
+}

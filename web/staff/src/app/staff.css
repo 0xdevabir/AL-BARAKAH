@@ -448,3 +448,72 @@ button.job-addr:active { background: color-mix(in srgb, var(--surface) 80%, var(
 .rx-photo img { object-fit: cover; }
 .rx-photo-pdf { display: grid; place-items: center; height: 100%; font-weight: 700; color: var(--muted); }
 .rx-photo-x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.6); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
+
+/* ======================================================================
+   Partner branding editor (/admin/partners/[id]) and its live preview
+   ====================================================================== */
+.pe-layout { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1000px) { .pe-layout { grid-template-columns: minmax(0, 1fr) 380px; } }
+.pe-sec { padding: 18px; border-radius: var(--r); background: var(--raised); box-shadow: var(--shadow); }
+.pe-sec h3 { margin: 0 0 14px; font-size: 1.05rem; letter-spacing: -0.01em; }
+.pe-sec .field small { color: var(--muted); font-weight: 500; }
+.pe-slug { display: flex; align-items: center; gap: 6px; }
+.pe-url { margin: -4px 0 0; }
+.pe-url a { color: var(--accent-ink); }
+.pe-logo { display: flex; align-items: center; gap: 14px; }
+.pe-logo-box { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 20px; overflow: hidden; color: #fff; font-size: 1.8rem; box-shadow: var(--shadow); }
+.pe-logo-box img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pe-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.pe-preset { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px 0 6px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: box-shadow 0.2s, transform 0.3s var(--spring); }
+.pe-preset span { width: 24px; height: 24px; border-radius: 50%; }
+.pe-preset.on { box-shadow: inset 0 0 0 2px var(--accent); }
+.pe-preset:active { transform: scale(0.95); }
+.pe-color { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface); cursor: pointer; }
+.pe-color input { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; }
+.pe-color input::-webkit-color-swatch-wrapper { padding: 0; }
+.pe-color input::-webkit-color-swatch { border: 0; border-radius: 12px; }
+.pe-color strong { display: block; font-size: 0.92rem; color: var(--ink); }
+.pe-color small { color: var(--muted); }
+.pe-areas { display: flex; flex-wrap: wrap; gap: 6px; }
+.pe-area { min-height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+.pe-area.on { background: var(--sage-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pe-save { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 5; }
+.pe-preview { position: sticky; top: 16px; }
+@media (max-width: 999px) { .pe-preview { position: static; order: -1; } }
+
+/* The preview mirrors the partner portal's look, painted with the partner's two colours. */
+.pv { --pv-p: #0b7ac4; --pv-a: #14a866; overflow: hidden; border-radius: 24px; background: #f6f8fb; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 48px -20px rgb(0 0 0 / 0.3); color: #1c2430; font-size: 0.9rem; transition: box-shadow 0.3s; }
+.pv-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fff; box-shadow: 0 1px 0 rgb(0 0 0 / 0.06); }
+.pv-bar strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.pv-bar small { display: block; color: #66707d; font-size: 0.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-logo { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; overflow: hidden; background: var(--pv-p); color: #fff; font-weight: 800; transition: background-color 0.3s; }
+.pv-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pv-live { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--pv-a) 14%, #fff); color: color-mix(in srgb, var(--pv-a) 75%, #000); font-size: 0.72rem; font-weight: 700; white-space: nowrap; }
+.pv-live i { width: 6px; height: 6px; border-radius: 50%; background: var(--pv-a); animation: pulse 1.6s infinite; }
+.pv-hero { display: flex; flex-direction: column; gap: 4px; margin: 12px; padding: 16px; border-radius: 18px; color: #fff; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--pv-p) 55%, #fff 20%), transparent 60%), linear-gradient(150deg, color-mix(in srgb, var(--pv-p) 70%, #000), var(--pv-p)); transition: background 0.3s; }
+.pv-hero small { opacity: 0.75; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.pv-hero strong { font-size: 1.15rem; line-height: 1.2; letter-spacing: -0.02em; }
+.pv-hero p { margin: 2px 0 8px; opacity: 0.88; font-size: 0.82rem; line-height: 1.45; }
+.pv-btn { align-self: flex-start; padding: 8px 14px; border-radius: 12px; background: var(--pv-a); color: #fff; font-weight: 700; font-size: 0.85rem; box-shadow: 0 8px 18px -8px var(--pv-a); transition: background-color 0.3s; }
+.pv-form { display: flex; flex-direction: column; gap: 8px; margin: 0 12px; padding: 12px; border-radius: 16px; background: #fff; }
+.pv-field small { display: block; margin-bottom: 4px; color: #66707d; font-size: 0.72rem; font-weight: 600; }
+.pv-field b { display: block; height: 30px; border-radius: 9px; background: #eef1f5; }
+.pv-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.pv-chips i { padding: 4px 9px; border-radius: 999px; background: #eef1f5; color: #4a5563; font-size: 0.7rem; font-style: normal; font-weight: 600; }
+.pv-chips i.on { background: var(--pv-p); color: #fff; }
+.pv-queue { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 12px; }
+.pv-queue span { display: flex; align-items: center; gap: 5px; padding: 8px; border-radius: 12px; background: #fff; font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.pv-dot { width: 7px; height: 7px; border-radius: 50%; }
+.pv-dot.wait { background: #e0a100; }
+.pv-dot.live { background: var(--pv-a); }
+.pv-dot.done { background: var(--pv-p); }
+.pv-help { margin: 0 12px 12px; color: #66707d; font-size: 0.75rem; }
+
+/* Partner list and detail head */
+.pt-logo { overflow: hidden; color: #fff; font-weight: 800; }
+.pt-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pt-head { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; color: #fff; background: linear-gradient(150deg, color-mix(in srgb, var(--pv-p) 70%, #000), var(--pv-p)); }
+.pt-head strong { display: block; font-size: 1.05rem; }
+.pt-head small { display: block; opacity: 0.8; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-head-logo { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; overflow: hidden; background: rgb(255 255 255 / 0.2); font-weight: 800; font-size: 1.2rem; }
+.pt-head-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }

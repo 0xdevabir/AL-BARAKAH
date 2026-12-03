@@ -1,8 +1,8 @@
-export type Role = 'CUSTOMER' | 'ADMIN' | 'RIDER' | 'DOCTOR';
+export type Role = 'CUSTOMER' | 'ADMIN' | 'RIDER' | 'DOCTOR' | 'PARTNER';
 
 /** Single source of truth for who may do what; the API enforces it and the UIs read it. */
 export const PERMISSIONS = {
-  'self:read': ['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR'],
+  'self:read': ['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER'],
   'address:manage': ['CUSTOMER'],
   'order:create': ['CUSTOMER'],
   'order:read-own': ['CUSTOMER'],
@@ -23,6 +23,8 @@ export const PERMISSIONS = {
   'expense:manage': ['ADMIN'],
   'delivery:work': ['RIDER'],
   'doctor:work': ['DOCTOR'],
+  /** Staff of a partner medical centre: send patients to a doctor and follow their sessions. */
+  'partner:desk': ['PARTNER'],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

@@ -307,6 +307,37 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
+  web/partner:
+    dependencies:
+      '@albarakah/domain':
+        specifier: workspace:*
+        version: link:../../libs/domain
+      '@albarakah/ui':
+        specifier: workspace:*
+        version: link:../../libs/ui
+      next:
+        specifier: 15.5.4
+        version: 15.5.4(@playwright/test@1.64.1)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
+      react:
+        specifier: 19.1.1
+        version: 19.1.1
+      react-dom:
+        specifier: 19.1.1
+        version: 19.1.1(react@19.1.1)
+    devDependencies:
+      '@types/node':
+        specifier: 22.19.1
+        version: 22.19.1
+      '@types/react':
+        specifier: 19.1.13
+        version: 19.1.13
+      '@types/react-dom':
+        specifier: 19.1.9
+        version: 19.1.9(@types/react@19.1.13)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   web/staff:
     dependencies:
       '@albarakah/domain':
@@ -4433,12 +4464,12 @@ snapshots:
 
   '@visx/event@4.0.1-alpha.0':
     dependencies:
-      '@types/react': 19.3.0
+      '@types/react': 19.1.13
       '@visx/point': 4.0.1-alpha.0
 
   '@visx/grid@4.0.1-alpha.0(react@19.3.1)':
     dependencies:
-      '@types/react': 19.3.0
+      '@types/react': 19.1.13
       '@visx/curve': 4.0.1-alpha.0
       '@visx/group': 4.0.1-alpha.0(react@19.3.1)
       '@visx/point': 4.0.1-alpha.0
@@ -4449,7 +4480,7 @@ snapshots:
 
   '@visx/group@4.0.1-alpha.0(react@19.3.1)':
     dependencies:
-      '@types/react': 19.3.0
+      '@types/react': 19.1.13
       classnames: 2.5.1
       react: 19.3.1
 
@@ -4458,7 +4489,7 @@ snapshots:
   '@visx/responsive@4.0.1-alpha.0(react@19.3.1)':
     dependencies:
       '@types/lodash': 4.17.27
-      '@types/react': 19.3.0
+      '@types/react': 19.1.13
       lodash: 4.18.1
       react: 19.3.1
 
@@ -4469,7 +4500,7 @@ snapshots:
   '@visx/shape@4.0.1-alpha.0(react@19.3.1)':
     dependencies:
       '@types/lodash': 4.17.27
-      '@types/react': 19.3.0
+      '@types/react': 19.1.13
       '@visx/curve': 4.0.1-alpha.0
       '@visx/group': 4.0.1-alpha.0(react@19.3.1)
       '@visx/scale': 4.0.1-alpha.0

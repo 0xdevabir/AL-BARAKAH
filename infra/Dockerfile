@@ -16,16 +16,16 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 COPY . .
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --offline --store-dir=/pnpm/store
-# Baked into the browser bundles. Relative, so the store and staff sites each call /api on their own domain.
+# Baked into the browser bundles. Relative, so the store, staff and partner sites each call /api on their own domain.
 ARG NEXT_PUBLIC_API_URL=/api
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 # Turbo's cache survives between builds, so packages whose sources didn't change aren't rebuilt.
 RUN --mount=type=cache,id=turbo-cache,target=/turbo-cache \
     pnpm turbo run build --cache-dir=/turbo-cache \
       --filter=@albarakah/gateway --filter=@albarakah/auth-service --filter=@albarakah/core-service \
-      --filter=@albarakah/store --filter=@albarakah/staff
+      --filter=@albarakah/store --filter=@albarakah/staff --filter=@albarakah/partner
 # Next's standalone server doesn't include the static assets; put them where server.js looks.
-RUN for app in store staff; do \
+RUN for app in store staff partner; do \
       out=web/$app/.next/standalone/web/$app; \
       cp -r web/$app/.next/static $out/.next/static && cp -r web/$app/public $out/public; \
     done && rm -rf web/*/.next/cache

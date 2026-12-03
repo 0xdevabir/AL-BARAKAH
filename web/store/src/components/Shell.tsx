@@ -111,6 +111,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.compact = '0';
   }, [pathname]);
 
+  // Partner medical-centre staff work in their own portal, not the patient app.
+  if (user?.role === 'PARTNER') return <PartnerElsewhere />;
+
   return (
     <div className={`shell${hideBar ? ' bare' : ''}`}>
       <div className="statusbar" aria-hidden="true" />
@@ -234,6 +237,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
     </div>
   );
+}
+
+/** partners.<this domain>, so the same build works on any domain. */
+function partnerPortalUrl() {
+  if (typeof window === 'undefined') return '/';
+  const { protocol, hostname, port } = window.location;
+  if (hostname === 'localhost' || /^[\d.]+$/.test(hostname)) return `${protocol}//${hostname}:3002`;
+  return `${protocol}//partners.${hostname.replace(/^www\./, '')}${port ? `:${port}` : ''}`;
+}
+
+function PartnerElsewhere() {
+  return (
+    <div className="page stack screen" style={{ minHeight: '100dvh', justifyContent: 'center', textAlign: 'center', alignItems: 'center' }}>
+      <BrandLockup size={34} />
+      <h1 className="title" style={{ margin: '12px 0 0' }}>Your desk has moved</h1>
+      <p className="muted" style={{ maxWidth: '38ch' }}>This phone number belongs to a medical partner&rsquo;s team. Sign in at your partner portal to send patients to a doctor.</p>
+      <a className="btn primary" href={partnerPortalUrl()}>Open the partner portal</a>
+      <button type="button" className="btn ghost small" onClick={() => void signOutHere()}>Sign out here</button>
+    </div>
+  );
+}
+
+async function signOutHere() {
+  const { api } = await import('@/lib/api');
+  await api.logout();
+  window.location.href = '/';
 }
 
 function PhoneIcon() {

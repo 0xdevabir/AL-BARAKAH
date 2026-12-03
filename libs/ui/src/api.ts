@@ -9,7 +9,7 @@ export interface SessionUser {
   phone: string;
   email?: string | null;
   name: string;
-  role: 'CUSTOMER' | 'ADMIN' | 'RIDER' | 'DOCTOR';
+  role: 'CUSTOMER' | 'ADMIN' | 'RIDER' | 'DOCTOR' | 'PARTNER';
   mfa?: boolean;
   totpEnabled?: boolean;
 }

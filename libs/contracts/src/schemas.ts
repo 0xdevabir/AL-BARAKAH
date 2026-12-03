@@ -351,10 +351,36 @@ export const organizationSchema = z.object({
   ratePoisha: z.number().int().min(0).max(10_000_00).nullable().default(null),
   isActive: z.boolean().default(true),
 });
-/** Turns a phone's account into a kiosk for an organisation, or back into a normal account. */
+const hexColor = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour like #0b7ac4');
+/** How a partner's portal looks and what its desk asks for. Every field is editable by an admin. */
+export const organizationBrandSchema = z.object({
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/, 'Use lowercase letters, digits and dashes'),
+  displayName: z.string().trim().max(80).default(''),
+  tagline: z.string().trim().max(120).default(''),
+  logoUrl: z.union([z.literal(''), z.url()]).nullable().default(null).transform((v) => v || null),
+  primaryColor: hexColor.default('#0b7ac4'),
+  accentColor: hexColor.default('#14a866'),
+  welcomeText: z.string().trim().max(400).default(''),
+  supportPhone: z.string().trim().max(30).default(''),
+  patientNoun: z.string().trim().min(2).max(24).default('Student'),
+  memberIdLabel: z.string().trim().min(2).max(30).default('Student ID'),
+  memberIdRequired: z.boolean().default(false),
+  careAreas: z.array(z.string().trim().max(24)).max(20).default([]),
+});
+export const organizationFullSchema = organizationSchema.extend(organizationBrandSchema.shape);
+/** Adds someone to a partner's team: an owner manages the team and sees the bill, a desk sends patients. */
 export const kioskAccountSchema = z.object({
   phone: phoneSchema,
   name: z.string().trim().min(2).max(80),
+  partnerRole: z.enum(['OWNER', 'DESK']).default('DESK'),
+});
+/** A patient sent to a doctor from a partner's desk. */
+export const partnerSessionSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+  patientPhone: phoneSchema.optional(),
+  triage: triageSchema,
+  patientName: z.string().trim().min(2).max(80),
+  memberId: z.string().trim().min(1).max(40).optional(),
 });
 export const payoutPaySchema = z.object({
   method: z.string().trim().min(2).max(40),

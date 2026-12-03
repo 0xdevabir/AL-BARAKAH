@@ -17,6 +17,7 @@ import { StorageModule, StorageService } from '../storage/storage.module.js';
 import { DoctorOnboardingController } from './doctor-onboarding.controller.js';
 import { DoctorLedger, doctorDutyKey, DUTY_TTL, INSTANT_MINUTES, LiveDesk, LiveDeskModule, videoRoom } from './live-desk.module.js';
 import { LiveController } from './live.controller.js';
+import { PartnerController } from './partner.controller.js';
 import { readRx, rxCart } from './rx.js';
 
 export { doctorDutyKey, videoRoom } from './live-desk.module.js';
@@ -759,7 +760,7 @@ export class ConsultationsController {
 
 @Module({
   imports: [SettingsModule, StorageModule, LiveDeskModule],
-  controllers: [ConsultationsController, DoctorOnboardingController, LiveController],
+  controllers: [ConsultationsController, DoctorOnboardingController, LiveController, PartnerController],
   providers: [ConsultationsService, MailService],
   exports: [ConsultationsService, LiveDeskModule],
 })

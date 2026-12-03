@@ -1,17 +1,16 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, invalidate, LargeTitle, Sheet, SkeletonList, StatTile, statusLabel, statusTone, Switch, toast } from '@albarakah/ui';
-import { useState } from 'react';
+import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
-import { downloadCsv, message, poishaToTk, tkToPoisha } from '@/lib/app';
+import { downloadCsv, message, poishaToTk } from '@/lib/app';
+import { type PartnerOrg, partnerPortalUrl } from '@/lib/partner';
 
-interface Org {
-  id: string; name: string; code: string; contactName: string; contactEmail: string; contactPhone: string;
-  ratePoisha: number | null; isActive: boolean; createdAt: string;
-}
+type Org = PartnerOrg;
 interface OrgRow extends Org { kiosks: number; thisMonth: { sessions: number; amountPoisha: number } }
-interface OrgDetail extends Org { kiosks: { id: string; name: string; phone: string; isActive: boolean; createdAt: string }[] }
+interface OrgDetail extends Org { kiosks: { id: string; name: string; phone: string; isActive: boolean; createdAt: string; partnerRole: 'OWNER' | 'DESK' | null }[] }
 interface Billing {
   organization: Org; month: string; previousMonth: string;
   totals: { requests: number; completed: number; noShow: number; cancelled: number; amountPoisha: number; uniqueStudents: number };
@@ -37,39 +36,43 @@ const shiftMonth = (m: string, by: number) => {
 export default function PartnersPage() {
   const { data, pending, error } = useGet<OrgRow[]>('/admin/organizations', { pollMs: 120_000 });
   const { data: pub } = useGet<{ instantConsultFeePoisha?: number }>('/settings/public', { staleMs: 600_000 });
-  const [edit, setEdit] = useState<Org | 'new' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Back from the editor: reopen the partner that was just saved.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('open');
+    if (id) setOpen(id);
+  }, []);
   const total = (data ?? []).reduce((s, o) => s + o.thisMonth.amountPoisha, 0);
   const sessions = (data ?? []).reduce((s, o) => s + o.thisMonth.sessions, 0);
 
   return (
     <>
-      <LargeTitle sub="Medical centres whose kiosks book on account" action={<button type="button" className="btn primary small" onClick={() => setEdit('new')}>Add partner</button>}>
+      <LargeTitle sub="Medical centres with their own branded doctor desk" action={<Link href="/admin/partners/new" className="btn primary small">Add partner</Link>}>
         Partners
       </LargeTitle>
       {error ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={3} /> : null}
       {data?.length ? (
         <div className="stats" style={{ marginBottom: 12 }}>
-          <StatTile label="Partners" value={data.filter((o) => o.isActive).length} hint={`${data.reduce((s, o) => s + o.kiosks, 0)} kiosks`} />
+          <StatTile label="Partners" value={data.filter((o) => o.isActive).length} hint={`${data.reduce((s, o) => s + o.kiosks, 0)} team members`} />
           <StatTile label="Sessions this month" value={sessions} />
           <StatTile label="To bill this month" value={formatTk(total)} />
         </div>
       ) : null}
       {data && !data.length ? (
-        <EmptyState icon="🏫" title="No partners yet" action={<button type="button" className="btn primary" onClick={() => setEdit('new')}>Add the first partner</button>}>
-          Add a university or company medical centre, then turn a phone number into its kiosk.
+        <EmptyState icon="🏫" title="No partners yet" action={<Link href="/admin/partners/new" className="btn primary">Add the first partner</Link>}>
+          Add a university or company medical centre, brand its portal, then add its team.
         </EmptyState>
       ) : null}
       {data?.length ? (
         <div className="group">
           {data.map((o) => (
             <button key={o.id} type="button" className="chev" onClick={() => setOpen(o.id)}>
-              <span className="cell-icon">🏫</span>
+              <span className="cell-icon pt-logo" style={{ background: o.primaryColor }}>{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>
               <span className="cell-main">
-                <strong>{o.name} <span className="muted small mono">{o.code}</span></strong>
+                <strong>{o.displayName || o.name} <span className="muted small mono">{o.code}</span></strong>
                 <span className="cell-sub">
-                  {o.kiosks} kiosk{o.kiosks === 1 ? '' : 's'} · {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a session{o.ratePoisha === null ? ' (standard fee)' : ''}
+                  partners/{o.slug} · {o.kiosks} member{o.kiosks === 1 ? '' : 's'} · {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a session{o.ratePoisha === null ? ' (standard fee)' : ''}
                 </span>
               </span>
               <span className="cell-end">
@@ -82,66 +85,18 @@ export default function PartnersPage() {
         </div>
       ) : null}
 
-      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit === 'new' ? 'Add partner' : 'Edit partner'}>
-        {edit ? <OrgForm key={edit === 'new' ? 'new' : edit.id} org={edit === 'new' ? null : edit} standardFee={pub?.instantConsultFeePoisha} onDone={() => setEdit(null)} /> : null}
-      </Sheet>
       <Sheet open={!!open} onClose={() => setOpen(null)} title="Partner">
-        {open ? <OrgView id={open} onEdit={(o) => { setOpen(null); setEdit(o); }} /> : null}
+        {open ? <OrgView id={open} /> : null}
       </Sheet>
     </>
   );
 }
 
-function OrgForm({ org, standardFee, onDone }: { org: Org | null; standardFee?: number; onDone: () => void }) {
-  const [f, setF] = useState({
-    name: org?.name ?? '', code: org?.code ?? '', contactName: org?.contactName ?? '', contactEmail: org?.contactEmail ?? '', contactPhone: org?.contactPhone ?? '',
-    rate: org?.ratePoisha != null ? poishaToTk(org.ratePoisha) : '', isActive: org?.isActive ?? true,
-  });
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    const ratePoisha = f.rate.trim() ? tkToPoisha(f.rate) : null;
-    if (f.rate.trim() && ratePoisha === null) return toast('Enter the rate in Taka, e.g. 150', 'bad');
-    setBusy(true);
-    try {
-      const body = { name: f.name, code: f.code, contactName: f.contactName, contactEmail: f.contactEmail, contactPhone: f.contactPhone, ratePoisha, isActive: f.isActive };
-      if (org) await api.patch(`/admin/organizations/${org.id}`, body);
-      else await api.post('/admin/organizations', body);
-      toast(org ? 'Partner saved' : 'Partner added — now add a kiosk');
-      invalidate('/admin/organizations');
-      onDone();
-    } catch (err) {
-      toast(message(err), 'bad');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form className="form-grid two" onSubmit={(e) => void save(e)}>
-      <label className="field span">Name<input className="input" required minLength={2} placeholder="Daffodil International University Medical Centre" value={f.name} onChange={set('name')} /></label>
-      <label className="field">Short code<input className="input mono" required pattern="[A-Za-z0-9\-]{2,12}" placeholder="DIU" value={f.code} onChange={set('code')} /></label>
-      <label className="field">Rate per session (Tk)
-        <input className="input" inputMode="decimal" placeholder={standardFee ? `Standard: ${poishaToTk(standardFee)}` : 'Standard fee'} value={f.rate} onChange={set('rate')} />
-      </label>
-      <label className="field">Contact person<input className="input" value={f.contactName} onChange={set('contactName')} /></label>
-      <label className="field">Contact phone<input className="input" inputMode="tel" placeholder="01XXXXXXXXX" value={f.contactPhone} onChange={set('contactPhone')} /></label>
-      <label className="field span">Billing email<input className="input" type="email" value={f.contactEmail} onChange={set('contactEmail')} /></label>
-      <div className="group span">
-        <div><span className="grow">Active<span className="muted small" style={{ display: 'block' }}>Paused partners&rsquo; kiosks cannot send new patients</span></span><Switch label="Active" checked={f.isActive} onChange={(v) => setF({ ...f, isActive: v })} /></div>
-      </div>
-      <button className="btn primary block span" disabled={busy}>{busy ? 'Saving…' : org ? 'Save changes' : 'Add partner'}</button>
-    </form>
-  );
-}
-
-function OrgView({ id, onEdit }: { id: string; onEdit: (o: Org) => void }) {
+function OrgView({ id }: { id: string }) {
   const { data: o } = useGet<OrgDetail>(`/admin/organizations/${id}`);
   const [month, setMonth] = useState(dhakaMonth);
   const { data: bill, pending } = useGet<Billing>(`/admin/organizations/${id}/billing?month=${month}`);
-  const [kiosk, setKiosk] = useState({ phone: '', name: '' });
+  const [kiosk, setKiosk] = useState({ phone: '', name: '', partnerRole: 'DESK' as 'OWNER' | 'DESK' });
   const [busy, setBusy] = useState(false);
   const current = month === dhakaMonth();
 
@@ -150,8 +105,8 @@ function OrgView({ id, onEdit }: { id: string; onEdit: (o: Org) => void }) {
     setBusy(true);
     try {
       await api.post(`/admin/organizations/${id}/kiosks`, kiosk);
-      toast('Kiosk added. Sign in on the desk device with this phone number.');
-      setKiosk({ phone: '', name: '' });
+      toast(`Added. They sign in at ${partnerPortalUrl(o?.slug ?? '').replace(/^https?:\/\//, '')} with this phone.`);
+      setKiosk({ phone: '', name: '', partnerRole: 'DESK' });
       invalidate('/admin/organizations');
     } catch (err) {
       toast(message(err), 'bad');
@@ -161,7 +116,7 @@ function OrgView({ id, onEdit }: { id: string; onEdit: (o: Org) => void }) {
   }
 
   async function removeKiosk(k: OrgDetail['kiosks'][number]) {
-    if (!(await confirmAction({ title: `Remove ${k.name}?`, message: 'The desk is signed out and becomes an ordinary patient account. Past sessions stay on the bill.', confirm: 'Remove', destructive: true }))) return;
+    if (!(await confirmAction({ title: `Remove ${k.name}?`, message: 'They are signed out of the partner portal and become an ordinary patient account. Past sessions stay on the bill.', confirm: 'Remove', destructive: true }))) return;
     try {
       await api.del(`/admin/organizations/${id}/kiosks/${k.id}`);
       invalidate('/admin/organizations');
@@ -186,31 +141,40 @@ function OrgView({ id, onEdit }: { id: string; onEdit: (o: Org) => void }) {
   if (!o) return <SkeletonList rows={3} />;
   return (
     <div className="stack">
-      <div className="row between">
-        <span>
-          <strong>{o.name}</strong> <span className="muted small mono">{o.code}</span>
-          <span className="muted small" style={{ display: 'block' }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(' · ') || 'No contact saved'}</span>
+      <div className="pt-head" style={{ '--pv-p': o.primaryColor, '--pv-a': o.accentColor } as React.CSSProperties}>
+        <span className="pt-head-logo">{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>
+        <span className="grow" style={{ minWidth: 0 }}>
+          <strong>{o.displayName || o.name}</strong>
+          <small>{o.tagline || o.name}</small>
         </span>
-        <button type="button" className="btn small" onClick={() => onEdit(o)}>Edit</button>
+        {!o.isActive ? <span className="chip warn">Paused</span> : null}
       </div>
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Link href={`/admin/partners/${o.id}`} className="btn small primary">Edit branding &amp; settings</Link>
+        <a href={partnerPortalUrl(o.slug)} target="_blank" rel="noreferrer" className="btn small">Open portal ↗</a>
+      </div>
+      <p className="muted small" style={{ margin: 0 }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(' · ') || 'No contact saved'}</p>
 
-      <p className="group-label">Kiosks</p>
+      <p className="group-label">Team</p>
       <div className="group">
         {o.kiosks.map((k) => (
           <div key={k.id}>
             <span className="cell-main">
-              <strong>{k.name}</strong>
+              <strong>{k.name} <span className={`chip ${k.partnerRole === 'OWNER' ? 'live' : 'off'}`}>{k.partnerRole === 'OWNER' ? 'Owner' : 'Desk'}</span></strong>
               <span className="cell-sub mono">{k.phone}{k.isActive ? '' : ' · account blocked'}</span>
             </span>
             <button type="button" className="btn small ghost" onClick={() => void removeKiosk(k)}>Remove</button>
           </div>
         ))}
-        {!o.kiosks.length ? <div><span className="muted small">No kiosk yet. Add the desk&rsquo;s phone number below, then sign in with it in the Al-Barakah app on the desk device.</span></div> : null}
+        {!o.kiosks.length ? <div><span className="muted small">Nobody yet. Add the centre&rsquo;s owner first: they can add their own desk staff from the portal.</span></div> : null}
       </div>
       <form className="form-grid two" onSubmit={(e) => void addKiosk(e)}>
-        <label className="field">Desk phone<input className="input" inputMode="tel" required placeholder="01XXXXXXXXX" value={kiosk.phone} onChange={(e) => setKiosk({ ...kiosk, phone: e.target.value })} /></label>
-        <label className="field">Desk name<input className="input" required minLength={2} placeholder="Main campus desk" value={kiosk.name} onChange={(e) => setKiosk({ ...kiosk, name: e.target.value })} /></label>
-        <button className="btn block span" disabled={busy}>{busy ? 'Adding…' : 'Add kiosk'}</button>
+        <label className="field">Phone<input className="input" inputMode="tel" required placeholder="01XXXXXXXXX" value={kiosk.phone} onChange={(e) => setKiosk({ ...kiosk, phone: e.target.value })} /></label>
+        <label className="field">Name<input className="input" required minLength={2} placeholder="Dr. Rahim (centre head)" value={kiosk.name} onChange={(e) => setKiosk({ ...kiosk, name: e.target.value })} /></label>
+        <div className="field span">Access
+          <Segmented label="Access" value={kiosk.partnerRole} onChange={(v) => setKiosk({ ...kiosk, partnerRole: v })} options={[{ value: 'OWNER', label: 'Owner · team & bills' }, { value: 'DESK', label: 'Desk · send patients' }]} />
+        </div>
+        <button className="btn block span" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
       </form>
 
       <div className="row between">

@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AREA_HUE, AreaIcon } from '@/components/AreaIcon';
 import { BookDoctor } from '@/components/BookDoctor';
-import { InstantConsult, type Kiosk } from '@/components/InstantConsult';
-import { KioskDesk } from '@/components/KioskDesk';
+import { InstantConsult } from '@/components/InstantConsult';
 import { useApi, useGet } from '@/lib/api';
 import { countdown, type Doctor, doctorHaystack, doctorInArea, freeToday, nextLine } from '@/lib/doctors';
 
@@ -40,8 +39,6 @@ export default function DoctorsPage() {
   const { data: doctors, pending, error } = useGet<Doctor[]>('/doctors', { staleMs: 60_000 });
   const { data: settings } = useGet<{ doctorBookingFeePoisha?: number }>('/settings/public', { staleMs: 600_000 });
   const { data: mine } = useGet<Mine[]>(user ? '/consultations' : null, { staleMs: 60_000 });
-  // A partner medical centre's desk account sees its kiosk instead of the public booking page.
-  const { data: kioskInfo } = useGet<{ kiosk: Kiosk | null }>(user ? '/kiosk/me' : null, { staleMs: 300_000 });
   const [q, setQ] = useState('');
   const [area, setAreaRaw] = useState<CareAreaKey | null>(null);
   const [today, setToday] = useState(false);
@@ -117,8 +114,6 @@ export default function DoctorsPage() {
   const upcoming = mine
     ?.filter((b) => b.status === 'CONFIRMED' && new Date(b.endsAt).getTime() > now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-
-  if (kioskInfo?.kiosk) return <KioskDesk kiosk={kioskInfo.kiosk} />;
 
   const areaInfo = area ? careArea(area) : null;
   const filtered = !!(q.trim() || area || today);

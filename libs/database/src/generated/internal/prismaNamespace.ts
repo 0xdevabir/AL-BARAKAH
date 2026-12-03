@@ -2565,7 +2565,8 @@ export const UserScalarFieldEnum = {
   totpSecret: 'totpSecret',
   totpEnabled: 'totpEnabled',
   createdAt: 'createdAt',
-  kioskOrgId: 'kioskOrgId'
+  kioskOrgId: 'kioskOrgId',
+  partnerRole: 'partnerRole'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -2580,7 +2581,19 @@ export const OrganizationScalarFieldEnum = {
   contactPhone: 'contactPhone',
   ratePoisha: 'ratePoisha',
   isActive: 'isActive',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  slug: 'slug',
+  displayName: 'displayName',
+  tagline: 'tagline',
+  logoUrl: 'logoUrl',
+  primaryColor: 'primaryColor',
+  accentColor: 'accentColor',
+  welcomeText: 'welcomeText',
+  supportPhone: 'supportPhone',
+  patientNoun: 'patientNoun',
+  memberIdLabel: 'memberIdLabel',
+  memberIdRequired: 'memberIdRequired',
+  careAreas: 'careAreas'
 } as const
 
 export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
@@ -3111,6 +3124,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PartnerRole'
+ */
+export type EnumPartnerRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PartnerRole'>
+    
+
+
+/**
+ * Reference to a field of type 'PartnerRole[]'
+ */
+export type ListEnumPartnerRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PartnerRole[]'>
     
 
 

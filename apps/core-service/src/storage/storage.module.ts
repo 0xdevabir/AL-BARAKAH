@@ -70,7 +70,7 @@ export class StorageService implements OnModuleInit {
   }
 
   /** A signed upload into the public images bucket, plus the permanent address to save on the medicine. */
-  async productImageUploadUrl(contentType: string, folder: 'products' | 'doctors' = 'products') {
+  async productImageUploadUrl(contentType: string, folder: 'products' | 'doctors' | 'partners' = 'products') {
     const { S3_IMAGES_BUCKET: bucket, S3_IMAGES_PUBLIC_URL: base } = this.env;
     if (!bucket || !base) throw conflict('IMAGES_NOT_CONFIGURED', 'Image uploads are not set up. Paste an image link instead.');
     const key = `${folder}/${randomUUID()}.${EXT[contentType]}`;

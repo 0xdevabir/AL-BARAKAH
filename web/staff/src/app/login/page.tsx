@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, useApi } from '@/lib/api';
 import { homeFor, message } from '@/lib/app';
+import { PORTALS, portalForHost, portalUrlForRole, rolesForHost } from '@/lib/portal';
 
 type Step = 'phone' | 'code' | 'totp-setup' | 'totp';
 
-const STAFF = new Set(['ADMIN', 'RIDER', 'DOCTOR']);
 const DEMO_LABEL: Record<string, string> = { ADMIN: 'Admin', RIDER: 'Rider', DOCTOR: 'Doctor' };
 
 function normalisePhone(raw: string) {
@@ -30,10 +30,24 @@ export default function StaffLoginPage() {
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
   const [demoRoles, setDemoRoles] = useState<string[]>([]);
   const codeRef = useRef<HTMLInputElement>(null);
+  // Which portal this domain opens (admin., doctors., riders.), and so which roles may sign in here.
+  const [host, setHost] = useState('');
+  useEffect(() => setHost(window.location.host), []);
+  const STAFF = rolesForHost(host);
+  const portal = portalForHost(host);
+  const copy = portal ? PORTALS[portal] : null;
+
+  /** A staff member on the wrong domain: point them to theirs instead of a dead end. */
+  async function elsewhere(role: string) {
+    const to = portalUrlForRole(role, window.location.host);
+    await api.logout();
+    if (to) throw new Error(`This is the ${copy?.title.replace(' sign in', '').toLowerCase()} portal. Sign in at ${to.replace('https://', '')} instead.`);
+    throw new Error('This number is not a staff account.');
+  }
 
   // Already signed in (fully): skip the form.
   useEffect(() => {
-    if (!ready || !user) return;
+    if (!ready || !user || !host) return;
     if (!STAFF.has(user.role)) return;
     if (user.role === 'ADMIN' && !user.mfa) {
       void toTotp(user.totpEnabled);
@@ -41,12 +55,12 @@ export default function StaffLoginPage() {
     }
     router.replace(homeFor(user.role));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, user]);
+  }, [ready, user, host]);
 
   useEffect(() => {
     api
       .get<{ roles: string[] }>('/auth/demo-accounts')
-      .then((r) => setDemoRoles((r.roles ?? []).filter((x) => STAFF.has(x))))
+      .then((r) => setDemoRoles((r.roles ?? []).filter((x) => rolesForHost(window.location.host).has(x))))
       .catch(() => setDemoRoles([]));
   }, []);
 
@@ -101,10 +115,7 @@ export default function StaffLoginPage() {
   const verifyOtp = () =>
     run(async () => {
       const u = await api.verifyOtp(phone, code);
-      if (!STAFF.has(u.role)) {
-        await api.logout();
-        throw new Error('This number is not a staff account.');
-      }
+      if (!STAFF.has(u.role)) await elsewhere(u.role);
       if (u.role === 'ADMIN' && !u.mfa) await toTotp(u.totpEnabled);
       else router.replace(homeFor(u.role));
     });
@@ -131,10 +142,10 @@ export default function StaffLoginPage() {
       <div className="login-card screen">
         <div className="login-mark" aria-hidden="true">+</div>
         <h1 className="login-title">
-          {step === 'phone' ? 'Staff sign in' : step === 'code' ? 'Enter the code' : step === 'totp-setup' ? 'Set up two-factor' : 'Authenticator code'}
+          {step === 'phone' ? (copy?.title ?? 'Staff sign in') : step === 'code' ? 'Enter the code' : step === 'totp-setup' ? 'Set up two-factor' : 'Authenticator code'}
         </h1>
         <p className="muted small login-sub">
-          {step === 'phone' && 'Admins, riders and doctors sign in with their registered phone.'}
+          {step === 'phone' && (copy?.blurb ?? 'Admins, riders and doctors sign in with their registered phone.')}
           {step === 'code' && <>We sent a 6-digit code to <strong className="mono">{phone}</strong>.</>}
           {step === 'totp-setup' && 'Admin accounts need an authenticator app. Add this key, then enter the 6-digit code it shows.'}
           {step === 'totp' && 'Open your authenticator app and enter the current code for BarakaBari.'}

@@ -25,3 +25,9 @@ server {
   server_name ${STAFF_DOMAIN};
   include /etc/nginx/shared/staff-site.conf;
 }
+server {
+  listen 443 ssl;
+  http2 on;
+  server_name ${PARTNER_DOMAIN};
+  include /etc/nginx/shared/partner-site.conf;
+}

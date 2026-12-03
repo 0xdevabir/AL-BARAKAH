@@ -13,10 +13,19 @@ export const Role = {
   CUSTOMER: 'CUSTOMER',
   ADMIN: 'ADMIN',
   RIDER: 'RIDER',
-  DOCTOR: 'DOCTOR'
+  DOCTOR: 'DOCTOR',
+  PARTNER: 'PARTNER'
 } as const
 
 export type Role = (typeof Role)[keyof typeof Role]
+
+
+export const PartnerRole = {
+  OWNER: 'OWNER',
+  DESK: 'DESK'
+} as const
+
+export type PartnerRole = (typeof PartnerRole)[keyof typeof PartnerRole]
 
 
 export const OrderStatus = {

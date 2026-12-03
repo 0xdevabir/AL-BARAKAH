@@ -14,7 +14,7 @@ Clone the repo, `cp .env.example .env`, and change these:
 |---|---|
 | `POSTGRES_PASSWORD` | New random value (letters/digits only — it goes inside a URL) |
 | `JWT_SECRET`, `OTP_PEPPER`, `TOTP_ENCRYPTION_KEY` | Each `openssl rand -hex 32`. Changing `TOTP_ENCRYPTION_KEY` later locks admins out of TOTP. |
-| `STORE_DOMAIN`, `STAFF_DOMAIN` | Your two names |
+| `STORE_DOMAIN`, `STAFF_DOMAIN`, `PARTNER_DOMAIN` | The store name; the staff names, space-separated (`admin.`, `doctors.`, `riders.`, plus `staff.` to redirect old links); the partner portal name (`partners.`) |
 | `STORE_URL` | `https://<store domain>` |
 | `STAFF_URL` | `https://<staff domain>` |
 | `PUBLIC_API_BASE` | `https://<store domain>/api` |

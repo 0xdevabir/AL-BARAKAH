@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import {
-  kioskAccountSchema, ledgerAdjustSchema, organizationSchema, payoutPaySchema, rxPhotoConfirmSchema, rxPhotoUploadSchema,
+  kioskAccountSchema, ledgerAdjustSchema, organizationFullSchema, payoutPaySchema, productImageUploadSchema, rxPhotoConfirmSchema, rxPhotoUploadSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { careArea, dhakaMonthKey, dhakaMonthRange, previousMonthKey } from '@albarakah/domain';
@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { notify } from '../notifications/notify.js';
 import { StorageService } from '../storage/storage.module.js';
 import { DoctorLedger, DOCTORS_LIVE_CHANNEL, LiveDesk } from './live-desk.module.js';
+import { addPartnerMember, removePartnerMember } from './partner.controller.js';
 
 /** A handwritten prescription is usually one or two pages; a few spare for retakes. */
 const MAX_RX_PHOTOS = 6;
@@ -166,37 +167,6 @@ export class LiveController {
     return this.rxPhotoList(id);
   }
 
-  // ---- kiosk: a partner's always-on booth -----------------------------------------------------
-
-  /** Whether this account is a partner kiosk; the store switches to kiosk mode when it is. */
-  @RequirePermission('consultation:book')
-  @Get('kiosk/me')
-  async kioskMe(@CurrentUser() u: AuthUser) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: u.id },
-      select: { kioskOrg: { select: { id: true, name: true, code: true, isActive: true } } },
-    });
-    return { kiosk: user?.kioskOrg ?? null };
-  }
-
-  /** Today's sessions at this kiosk, so the desk can see who is waiting and who has been seen. */
-  @RequirePermission('consultation:book')
-  @Get('kiosk/sessions')
-  async kioskSessions(@CurrentUser() u: AuthUser) {
-    const user = await this.prisma.user.findUnique({ where: { id: u.id }, select: { kioskOrgId: true } });
-    if (!user?.kioskOrgId) throw notFound('This account is not a kiosk');
-    const rows = await this.prisma.consultation.findMany({
-      where: { organizationId: user.kioskOrgId, createdAt: { gte: new Date(Date.now() - 24 * 3_600_000) } },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      select: {
-        id: true, code: true, status: true, createdAt: true, startsAt: true, acceptedAt: true, specialty: true, patientName: true, memberId: true,
-        doctor: { select: { user: { select: { name: true } } } },
-      },
-    });
-    return rows.map((r) => ({ ...r, areaLabel: careArea(r.specialty).label, doctor: r.doctor?.user.name ?? null }));
-  }
-
   // ---- admin: partner organisations and their kiosks ----------------------------------------
 
   @RequirePermission('staff:manage')
@@ -204,7 +174,7 @@ export class LiveController {
   async organizations() {
     const { start, end } = dhakaMonthRange(dhakaMonthKey(new Date()));
     const [orgs, sessions] = await Promise.all([
-      this.prisma.organization.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { kiosks: true } } } }),
+      this.prisma.organization.findMany({ orderBy: { name: 'asc' }, include: { _count: { select: { kiosks: { where: { role: 'PARTNER' } } } } } }),
       this.prisma.consultation.groupBy({
         by: ['organizationId'],
         where: { organizationId: { not: null }, status: 'COMPLETED', startsAt: { gte: start, lt: end } },
@@ -220,7 +190,7 @@ export class LiveController {
   async organization(@Param('id') id: string) {
     const o = await this.prisma.organization.findUnique({
       where: { id },
-      include: { kiosks: { select: { id: true, name: true, phone: true, isActive: true, createdAt: true }, orderBy: { createdAt: 'asc' } } },
+      include: { kiosks: { where: { role: 'PARTNER' }, select: { id: true, name: true, phone: true, isActive: true, createdAt: true, partnerRole: true }, orderBy: { createdAt: 'asc' } } },
     });
     if (!o) throw notFound('Organisation not found');
     return o;
@@ -228,53 +198,49 @@ export class LiveController {
 
   @RequirePermission('staff:manage')
   @Post('admin/organizations')
-  async createOrganization(@CurrentUser() actor: AuthUser, @Body(new ZodPipe(organizationSchema)) body: z.output<typeof organizationSchema>) {
-    if (await this.prisma.organization.findUnique({ where: { code: body.code } })) throw conflict('CODE_IN_USE', 'Another organisation already uses this code');
+  async createOrganization(@CurrentUser() actor: AuthUser, @Body(new ZodPipe(organizationFullSchema)) body: z.output<typeof organizationFullSchema>) {
+    await this.assertUnique(body.code, body.slug);
     const o = await this.prisma.organization.create({ data: body });
     await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.create', entity: 'Organization', entityId: o.id } });
-    return o;
+    return this.organization(o.id);
+  }
+
+  private async assertUnique(code: string, slug: string, id?: string) {
+    const not = id ? { id: { not: id } } : {};
+    if (await this.prisma.organization.findFirst({ where: { code, ...not } })) throw conflict('CODE_IN_USE', 'Another partner already uses this code');
+    if (await this.prisma.organization.findFirst({ where: { slug, ...not } })) throw conflict('SLUG_IN_USE', 'Another partner already uses this portal address');
   }
 
   @RequirePermission('staff:manage')
   @Patch('admin/organizations/:id')
-  async updateOrganization(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(organizationSchema)) body: z.output<typeof organizationSchema>) {
-    const clash = await this.prisma.organization.findFirst({ where: { code: body.code, id: { not: id } } });
-    if (clash) throw conflict('CODE_IN_USE', 'Another organisation already uses this code');
+  async updateOrganization(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(organizationFullSchema)) body: z.output<typeof organizationFullSchema>) {
+    await this.assertUnique(body.code, body.slug, id);
     const r = await this.prisma.organization.updateMany({ where: { id }, data: body });
     if (r.count === 0) throw notFound('Organisation not found');
-    await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.update', entity: 'Organization', entityId: id, data: { isActive: body.isActive, ratePoisha: body.ratePoisha } } });
+    await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.update', entity: 'Organization', entityId: id, data: { isActive: body.isActive, ratePoisha: body.ratePoisha, slug: body.slug } } });
     return this.organization(id);
   }
 
-  /**
-   * Makes a phone's account a kiosk of this organisation. A kiosk is a patient account whose bookings go on
-   * the organisation's monthly bill instead of bKash; staff accounts cannot be turned into one.
-   */
+  /** A signed upload for a partner's logo into the public images bucket. */
+  @RequirePermission('staff:manage')
+  @Post('admin/organizations/logo-upload-url')
+  logoUploadUrl(@Body(new ZodPipe(productImageUploadSchema)) body: z.output<typeof productImageUploadSchema>) {
+    return this.storage.productImageUploadUrl(body.contentType, 'partners');
+  }
+
+  /** Adds someone to a partner's team (an owner or desk staff), who then signs in at the partner portal. */
   @RequirePermission('staff:manage')
   @Post('admin/organizations/:id/kiosks')
   async addKiosk(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(kioskAccountSchema)) body: z.output<typeof kioskAccountSchema>) {
     if (!(await this.prisma.organization.count({ where: { id } }))) throw notFound('Organisation not found');
-    const existing = await this.prisma.user.findUnique({ where: { phone: body.phone } });
-    if (existing && existing.role !== 'CUSTOMER') throw conflict('PHONE_IN_USE', 'This phone number belongs to a staff account');
-    if (existing?.kioskOrgId && existing.kioskOrgId !== id) throw conflict('KIOSK_ELSEWHERE', 'This phone is already a kiosk of another organisation');
-    const user = await this.prisma.user.upsert({
-      where: { phone: body.phone },
-      update: { kioskOrgId: id, name: body.name },
-      create: { phone: body.phone, name: body.name, role: 'CUSTOMER', kioskOrgId: id },
-    });
-    await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.kiosk.add', entity: 'Organization', entityId: id, data: { userId: user.id } } });
-    // The kiosk flag is read fresh on every booking, but the store caches kiosk mode per session.
-    await this.sessions.revokeAllForUser(user.id);
+    await addPartnerMember(this.prisma, this.sessions, id, body, actor.id);
     return this.organization(id);
   }
 
   @RequirePermission('staff:manage')
   @Delete('admin/organizations/:id/kiosks/:userId')
   async removeKiosk(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Param('userId') userId: string) {
-    const r = await this.prisma.user.updateMany({ where: { id: userId, kioskOrgId: id }, data: { kioskOrgId: null } });
-    if (r.count === 0) throw notFound('Kiosk not found');
-    await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.kiosk.remove', entity: 'Organization', entityId: id, data: { userId } } });
-    await this.sessions.revokeAllForUser(userId);
+    await removePartnerMember(this.prisma, this.sessions, id, userId, actor.id);
     return this.organization(id);
   }
 

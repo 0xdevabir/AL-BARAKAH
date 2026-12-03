@@ -1,17 +1,17 @@
 {
-  "nodeCount": 4717,
-  "edgeCount": 7105,
+  "nodeCount": 4834,
+  "edgeCount": 7429,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 4717,
+  "totalCount": 4834,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-03T10:01:09.329Z",
-  "lastFile": "page.tsx"
+  "syncedAt": "2026-12-03T11:13:28.794Z",
+  "lastFile": "prod-shots.mjs"
 }

@@ -12,6 +12,14 @@ enum Role {
   ADMIN
   RIDER
   DOCTOR
+  /// Staff of a partner medical centre, signing in at the partner portal.
+  PARTNER
+}
+
+/// What a partner's staff member may do: an owner also manages the team and sees the bill.
+enum PartnerRole {
+  OWNER
+  DESK
 }
 
 enum OrderStatus {
@@ -140,9 +148,10 @@ model User {
   expenses          Expense[]
   healthProfile     PatientProfile?
   consultationFiles ConsultationFile[]
-  /// Set on a kiosk account: a shared, always-signed-in station at a partner organisation.
+  /// Set on a partner account (role PARTNER): the medical centre this person works at.
   kioskOrgId        String?
   kioskOrg          Organization?  @relation(fields: [kioskOrgId], references: [id])
+  partnerRole       PartnerRole?
 
   @@index([kioskOrgId])
 }
@@ -160,6 +169,24 @@ model Organization {
   ratePoisha   Int?
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
+
+  // Branding for the partner portal, all editable by an admin.
+  /// The portal address: partners.<domain>/<slug>.
+  slug             String   @unique
+  /// Shown in the portal header; the legal name when empty.
+  displayName      String   @default("")
+  tagline          String   @default("")
+  logoUrl          String?
+  primaryColor     String   @default("#0b7ac4")
+  accentColor      String   @default("#14a866")
+  welcomeText      String   @default("")
+  supportPhone     String   @default("")
+  /// What the centre calls the people it serves, e.g. Student, Employee, Patient.
+  patientNoun      String   @default("Student")
+  memberIdLabel    String   @default("Student ID")
+  memberIdRequired Boolean  @default(false)
+  /// Care areas offered at this desk; empty means all of them.
+  careAreas        String[] @default([])
 
   kiosks        User[]
   consultations Consultation[]

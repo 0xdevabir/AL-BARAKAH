@@ -44,6 +44,17 @@ export type OrganizationMinAggregateOutputType = {
   ratePoisha: number | null
   isActive: boolean | null
   createdAt: Date | null
+  slug: string | null
+  displayName: string | null
+  tagline: string | null
+  logoUrl: string | null
+  primaryColor: string | null
+  accentColor: string | null
+  welcomeText: string | null
+  supportPhone: string | null
+  patientNoun: string | null
+  memberIdLabel: string | null
+  memberIdRequired: boolean | null
 }
 
 export type OrganizationMaxAggregateOutputType = {
@@ -56,6 +67,17 @@ export type OrganizationMaxAggregateOutputType = {
   ratePoisha: number | null
   isActive: boolean | null
   createdAt: Date | null
+  slug: string | null
+  displayName: string | null
+  tagline: string | null
+  logoUrl: string | null
+  primaryColor: string | null
+  accentColor: string | null
+  welcomeText: string | null
+  supportPhone: string | null
+  patientNoun: string | null
+  memberIdLabel: string | null
+  memberIdRequired: boolean | null
 }
 
 export type OrganizationCountAggregateOutputType = {
@@ -68,6 +90,18 @@ export type OrganizationCountAggregateOutputType = {
   ratePoisha: number
   isActive: number
   createdAt: number
+  slug: number
+  displayName: number
+  tagline: number
+  logoUrl: number
+  primaryColor: number
+  accentColor: number
+  welcomeText: number
+  supportPhone: number
+  patientNoun: number
+  memberIdLabel: number
+  memberIdRequired: number
+  careAreas: number
   _all: number
 }
 
@@ -90,6 +124,17 @@ export type OrganizationMinAggregateInputType = {
   ratePoisha?: true
   isActive?: true
   createdAt?: true
+  slug?: true
+  displayName?: true
+  tagline?: true
+  logoUrl?: true
+  primaryColor?: true
+  accentColor?: true
+  welcomeText?: true
+  supportPhone?: true
+  patientNoun?: true
+  memberIdLabel?: true
+  memberIdRequired?: true
 }
 
 export type OrganizationMaxAggregateInputType = {
@@ -102,6 +147,17 @@ export type OrganizationMaxAggregateInputType = {
   ratePoisha?: true
   isActive?: true
   createdAt?: true
+  slug?: true
+  displayName?: true
+  tagline?: true
+  logoUrl?: true
+  primaryColor?: true
+  accentColor?: true
+  welcomeText?: true
+  supportPhone?: true
+  patientNoun?: true
+  memberIdLabel?: true
+  memberIdRequired?: true
 }
 
 export type OrganizationCountAggregateInputType = {
@@ -114,6 +170,18 @@ export type OrganizationCountAggregateInputType = {
   ratePoisha?: true
   isActive?: true
   createdAt?: true
+  slug?: true
+  displayName?: true
+  tagline?: true
+  logoUrl?: true
+  primaryColor?: true
+  accentColor?: true
+  welcomeText?: true
+  supportPhone?: true
+  patientNoun?: true
+  memberIdLabel?: true
+  memberIdRequired?: true
+  careAreas?: true
   _all?: true
 }
 
@@ -213,6 +281,18 @@ export type OrganizationGroupByOutputType = {
   ratePoisha: number | null
   isActive: boolean
   createdAt: Date
+  slug: string
+  displayName: string
+  tagline: string
+  logoUrl: string | null
+  primaryColor: string
+  accentColor: string
+  welcomeText: string
+  supportPhone: string
+  patientNoun: string
+  memberIdLabel: string
+  memberIdRequired: boolean
+  careAreas: string[]
   _count: OrganizationCountAggregateOutputType | null
   _avg: OrganizationAvgAggregateOutputType | null
   _sum: OrganizationSumAggregateOutputType | null
@@ -248,6 +328,18 @@ export type OrganizationWhereInput = {
   ratePoisha?: Prisma.IntNullableFilter<"Organization"> | number | null
   isActive?: Prisma.BoolFilter<"Organization"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Organization"> | Date | string
+  slug?: Prisma.StringFilter<"Organization"> | string
+  displayName?: Prisma.StringFilter<"Organization"> | string
+  tagline?: Prisma.StringFilter<"Organization"> | string
+  logoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
+  primaryColor?: Prisma.StringFilter<"Organization"> | string
+  accentColor?: Prisma.StringFilter<"Organization"> | string
+  welcomeText?: Prisma.StringFilter<"Organization"> | string
+  supportPhone?: Prisma.StringFilter<"Organization"> | string
+  patientNoun?: Prisma.StringFilter<"Organization"> | string
+  memberIdLabel?: Prisma.StringFilter<"Organization"> | string
+  memberIdRequired?: Prisma.BoolFilter<"Organization"> | boolean
+  careAreas?: Prisma.StringNullableListFilter<"Organization">
   kiosks?: Prisma.UserListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
 }
@@ -262,6 +354,18 @@ export type OrganizationOrderByWithRelationInput = {
   ratePoisha?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  tagline?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  primaryColor?: Prisma.SortOrder
+  accentColor?: Prisma.SortOrder
+  welcomeText?: Prisma.SortOrder
+  supportPhone?: Prisma.SortOrder
+  patientNoun?: Prisma.SortOrder
+  memberIdLabel?: Prisma.SortOrder
+  memberIdRequired?: Prisma.SortOrder
+  careAreas?: Prisma.SortOrder
   kiosks?: Prisma.UserOrderByRelationAggregateInput
   consultations?: Prisma.ConsultationOrderByRelationAggregateInput
 }
@@ -269,6 +373,7 @@ export type OrganizationOrderByWithRelationInput = {
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   code?: string
+  slug?: string
   AND?: Prisma.OrganizationWhereInput | Prisma.OrganizationWhereInput[]
   OR?: Prisma.OrganizationWhereInput[]
   NOT?: Prisma.OrganizationWhereInput | Prisma.OrganizationWhereInput[]
@@ -279,9 +384,20 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   ratePoisha?: Prisma.IntNullableFilter<"Organization"> | number | null
   isActive?: Prisma.BoolFilter<"Organization"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Organization"> | Date | string
+  displayName?: Prisma.StringFilter<"Organization"> | string
+  tagline?: Prisma.StringFilter<"Organization"> | string
+  logoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
+  primaryColor?: Prisma.StringFilter<"Organization"> | string
+  accentColor?: Prisma.StringFilter<"Organization"> | string
+  welcomeText?: Prisma.StringFilter<"Organization"> | string
+  supportPhone?: Prisma.StringFilter<"Organization"> | string
+  patientNoun?: Prisma.StringFilter<"Organization"> | string
+  memberIdLabel?: Prisma.StringFilter<"Organization"> | string
+  memberIdRequired?: Prisma.BoolFilter<"Organization"> | boolean
+  careAreas?: Prisma.StringNullableListFilter<"Organization">
   kiosks?: Prisma.UserListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
-}, "id" | "code">
+}, "id" | "code" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -293,6 +409,18 @@ export type OrganizationOrderByWithAggregationInput = {
   ratePoisha?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  tagline?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  primaryColor?: Prisma.SortOrder
+  accentColor?: Prisma.SortOrder
+  welcomeText?: Prisma.SortOrder
+  supportPhone?: Prisma.SortOrder
+  patientNoun?: Prisma.SortOrder
+  memberIdLabel?: Prisma.SortOrder
+  memberIdRequired?: Prisma.SortOrder
+  careAreas?: Prisma.SortOrder
   _count?: Prisma.OrganizationCountOrderByAggregateInput
   _avg?: Prisma.OrganizationAvgOrderByAggregateInput
   _max?: Prisma.OrganizationMaxOrderByAggregateInput
@@ -313,6 +441,18 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   ratePoisha?: Prisma.IntNullableWithAggregatesFilter<"Organization"> | number | null
   isActive?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Organization"> | Date | string
+  slug?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  displayName?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  tagline?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  logoUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
+  primaryColor?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  accentColor?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  welcomeText?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  supportPhone?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  patientNoun?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  memberIdLabel?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  memberIdRequired?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
+  careAreas?: Prisma.StringNullableListFilter<"Organization">
 }
 
 export type OrganizationCreateInput = {
@@ -325,6 +465,18 @@ export type OrganizationCreateInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
 }
@@ -339,6 +491,18 @@ export type OrganizationUncheckedCreateInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
 }
@@ -353,6 +517,18 @@ export type OrganizationUpdateInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
 }
@@ -367,6 +543,18 @@ export type OrganizationUncheckedUpdateInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
 }
@@ -381,6 +569,18 @@ export type OrganizationCreateManyInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
 }
 
 export type OrganizationUpdateManyMutationInput = {
@@ -393,6 +593,18 @@ export type OrganizationUpdateManyMutationInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
 }
 
 export type OrganizationUncheckedUpdateManyInput = {
@@ -405,11 +617,31 @@ export type OrganizationUncheckedUpdateManyInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
 }
 
 export type OrganizationNullableScalarRelationFilter = {
   is?: Prisma.OrganizationWhereInput | null
   isNot?: Prisma.OrganizationWhereInput | null
+}
+
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
 }
 
 export type OrganizationCountOrderByAggregateInput = {
@@ -422,6 +654,18 @@ export type OrganizationCountOrderByAggregateInput = {
   ratePoisha?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  tagline?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  primaryColor?: Prisma.SortOrder
+  accentColor?: Prisma.SortOrder
+  welcomeText?: Prisma.SortOrder
+  supportPhone?: Prisma.SortOrder
+  patientNoun?: Prisma.SortOrder
+  memberIdLabel?: Prisma.SortOrder
+  memberIdRequired?: Prisma.SortOrder
+  careAreas?: Prisma.SortOrder
 }
 
 export type OrganizationAvgOrderByAggregateInput = {
@@ -438,6 +682,17 @@ export type OrganizationMaxOrderByAggregateInput = {
   ratePoisha?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  tagline?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  primaryColor?: Prisma.SortOrder
+  accentColor?: Prisma.SortOrder
+  welcomeText?: Prisma.SortOrder
+  supportPhone?: Prisma.SortOrder
+  patientNoun?: Prisma.SortOrder
+  memberIdLabel?: Prisma.SortOrder
+  memberIdRequired?: Prisma.SortOrder
 }
 
 export type OrganizationMinOrderByAggregateInput = {
@@ -450,6 +705,17 @@ export type OrganizationMinOrderByAggregateInput = {
   ratePoisha?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  slug?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
+  tagline?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  primaryColor?: Prisma.SortOrder
+  accentColor?: Prisma.SortOrder
+  welcomeText?: Prisma.SortOrder
+  supportPhone?: Prisma.SortOrder
+  patientNoun?: Prisma.SortOrder
+  memberIdLabel?: Prisma.SortOrder
+  memberIdRequired?: Prisma.SortOrder
 }
 
 export type OrganizationSumOrderByAggregateInput = {
@@ -472,12 +738,21 @@ export type OrganizationUpdateOneWithoutKiosksNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutKiosksInput, Prisma.OrganizationUpdateWithoutKiosksInput>, Prisma.OrganizationUncheckedUpdateWithoutKiosksInput>
 }
 
+export type OrganizationCreatecareAreasInput = {
+  set: string[]
+}
+
 export type NullableIntFieldUpdateOperationsInput = {
   set?: number | null
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type OrganizationUpdatecareAreasInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type OrganizationCreateNestedOneWithoutConsultationsInput = {
@@ -506,6 +781,18 @@ export type OrganizationCreateWithoutKiosksInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
 }
 
@@ -519,6 +806,18 @@ export type OrganizationUncheckedCreateWithoutKiosksInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
@@ -548,6 +847,18 @@ export type OrganizationUpdateWithoutKiosksInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -561,6 +872,18 @@ export type OrganizationUncheckedUpdateWithoutKiosksInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
@@ -574,6 +897,18 @@ export type OrganizationCreateWithoutConsultationsInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
 }
 
@@ -587,6 +922,18 @@ export type OrganizationUncheckedCreateWithoutConsultationsInput = {
   ratePoisha?: number | null
   isActive?: boolean
   createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
 }
 
@@ -616,6 +963,18 @@ export type OrganizationUpdateWithoutConsultationsInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
 }
 
@@ -629,6 +988,18 @@ export type OrganizationUncheckedUpdateWithoutConsultationsInput = {
   ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
 }
 
@@ -682,6 +1053,18 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   ratePoisha?: boolean
   isActive?: boolean
   createdAt?: boolean
+  slug?: boolean
+  displayName?: boolean
+  tagline?: boolean
+  logoUrl?: boolean
+  primaryColor?: boolean
+  accentColor?: boolean
+  welcomeText?: boolean
+  supportPhone?: boolean
+  patientNoun?: boolean
+  memberIdLabel?: boolean
+  memberIdRequired?: boolean
+  careAreas?: boolean
   kiosks?: boolean | Prisma.Organization$kiosksArgs<ExtArgs>
   consultations?: boolean | Prisma.Organization$consultationsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
@@ -697,6 +1080,18 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   ratePoisha?: boolean
   isActive?: boolean
   createdAt?: boolean
+  slug?: boolean
+  displayName?: boolean
+  tagline?: boolean
+  logoUrl?: boolean
+  primaryColor?: boolean
+  accentColor?: boolean
+  welcomeText?: boolean
+  supportPhone?: boolean
+  patientNoun?: boolean
+  memberIdLabel?: boolean
+  memberIdRequired?: boolean
+  careAreas?: boolean
 }, ExtArgs["result"]["organization"]>
 
 export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -709,6 +1104,18 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   ratePoisha?: boolean
   isActive?: boolean
   createdAt?: boolean
+  slug?: boolean
+  displayName?: boolean
+  tagline?: boolean
+  logoUrl?: boolean
+  primaryColor?: boolean
+  accentColor?: boolean
+  welcomeText?: boolean
+  supportPhone?: boolean
+  patientNoun?: boolean
+  memberIdLabel?: boolean
+  memberIdRequired?: boolean
+  careAreas?: boolean
 }, ExtArgs["result"]["organization"]>
 
 export type OrganizationSelectScalar = {
@@ -721,9 +1128,21 @@ export type OrganizationSelectScalar = {
   ratePoisha?: boolean
   isActive?: boolean
   createdAt?: boolean
+  slug?: boolean
+  displayName?: boolean
+  tagline?: boolean
+  logoUrl?: boolean
+  primaryColor?: boolean
+  accentColor?: boolean
+  welcomeText?: boolean
+  supportPhone?: boolean
+  patientNoun?: boolean
+  memberIdLabel?: boolean
+  memberIdRequired?: boolean
+  careAreas?: boolean
 }
 
-export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "code" | "contactName" | "contactEmail" | "contactPhone" | "ratePoisha" | "isActive" | "createdAt", ExtArgs["result"]["organization"]>
+export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "code" | "contactName" | "contactEmail" | "contactPhone" | "ratePoisha" | "isActive" | "createdAt" | "slug" | "displayName" | "tagline" | "logoUrl" | "primaryColor" | "accentColor" | "welcomeText" | "supportPhone" | "patientNoun" | "memberIdLabel" | "memberIdRequired" | "careAreas", ExtArgs["result"]["organization"]>
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   kiosks?: boolean | Prisma.Organization$kiosksArgs<ExtArgs>
   consultations?: boolean | Prisma.Organization$consultationsArgs<ExtArgs>
@@ -754,6 +1173,30 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     ratePoisha: number | null
     isActive: boolean
     createdAt: Date
+    /**
+     * The portal address: partners.<domain>/<slug>.
+     */
+    slug: string
+    /**
+     * Shown in the portal header; the legal name when empty.
+     */
+    displayName: string
+    tagline: string
+    logoUrl: string | null
+    primaryColor: string
+    accentColor: string
+    welcomeText: string
+    supportPhone: string
+    /**
+     * What the centre calls the people it serves, e.g. Student, Employee, Patient.
+     */
+    patientNoun: string
+    memberIdLabel: string
+    memberIdRequired: boolean
+    /**
+     * Care areas offered at this desk; empty means all of them.
+     */
+    careAreas: string[]
   }, ExtArgs["result"]["organization"]>
   composites: {}
 }
@@ -1188,6 +1631,18 @@ export interface OrganizationFieldRefs {
   readonly ratePoisha: Prisma.FieldRef<"Organization", 'Int'>
   readonly isActive: Prisma.FieldRef<"Organization", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Organization", 'DateTime'>
+  readonly slug: Prisma.FieldRef<"Organization", 'String'>
+  readonly displayName: Prisma.FieldRef<"Organization", 'String'>
+  readonly tagline: Prisma.FieldRef<"Organization", 'String'>
+  readonly logoUrl: Prisma.FieldRef<"Organization", 'String'>
+  readonly primaryColor: Prisma.FieldRef<"Organization", 'String'>
+  readonly accentColor: Prisma.FieldRef<"Organization", 'String'>
+  readonly welcomeText: Prisma.FieldRef<"Organization", 'String'>
+  readonly supportPhone: Prisma.FieldRef<"Organization", 'String'>
+  readonly patientNoun: Prisma.FieldRef<"Organization", 'String'>
+  readonly memberIdLabel: Prisma.FieldRef<"Organization", 'String'>
+  readonly memberIdRequired: Prisma.FieldRef<"Organization", 'Boolean'>
+  readonly careAreas: Prisma.FieldRef<"Organization", 'String[]'>
 }
     
 
