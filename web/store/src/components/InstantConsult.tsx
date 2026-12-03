@@ -5,7 +5,7 @@ import {
 } from '@albarakah/domain';
 import { invalidate, Segmented, Sheet } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';
 
 interface Status { available: boolean; doctorsOnDuty: number; matching: number; feePoisha: number; responseMinutes: number }
@@ -25,9 +25,9 @@ const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x
  * suitable doctor who is live gets the request and the first to pick it up starts the call. At a partner's
  * kiosk (a university medical centre) there is no payment: the centre is billed monthly.
  */
-export function InstantConsult({ kiosk }: { kiosk?: Kiosk | null }) {
+export function InstantConsult({ kiosk, autoStart = false, area: presetArea = null }: { kiosk?: Kiosk | null; autoStart?: boolean; area?: CareAreaKey | null }) {
   const router = useRouter();
-  const { user } = useApi();
+  const { user, ready } = useApi();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>(() => blank(!!kiosk));
@@ -38,6 +38,19 @@ export function InstantConsult({ kiosk }: { kiosk?: Kiosk | null }) {
   const routed = d.area && d.age !== '' ? routeArea({ age, area: d.area }) : d.area;
   const { data: s } = useGet<Status>(`/consultations/instant/status${open && routed ? `?area=${routed}` : ''}`, { staleMs: 20_000, pollMs: 30_000 });
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  // "Talk now" from the home page lands here with ?now=1: open the questions straight away, once.
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!autoStart || autoDone.current || !ready || !s?.available) return;
+    autoDone.current = true;
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`);
+      return;
+    }
+    if (presetArea) setD((x) => ({ ...x, area: presetArea }));
+    setOpen(true);
+  }, [autoStart, ready, s?.available, user, presetArea, router]);
 
   const valid = [
     d.age !== '' && Number.isInteger(age) && age >= 0 && age <= 120 && (!kiosk || d.patientName.trim().length >= 2),
@@ -90,6 +103,7 @@ export function InstantConsult({ kiosk }: { kiosk?: Kiosk | null }) {
   return (
     <>
       <section className={`instant-card${s.available ? ' on' : ''}`}>
+        <span className="instant-glow" aria-hidden="true" />
         <span className="instant-badge">
           {s.available ? <><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</> : 'Offline'}
         </span>
@@ -104,7 +118,7 @@ export function InstantConsult({ kiosk }: { kiosk?: Kiosk | null }) {
           disabled={!s.available}
           onClick={() => (user ? setOpen(true) : router.push('/login?next=/doctors'))}
         >
-          {!s.available ? 'No doctor online right now' : kiosk ? 'Start a new patient' : `Start · ${fee}`}
+          {!s.available ? 'No doctor online right now' : kiosk ? 'Start a new patient' : <>Start now <span className="instant-fee">{fee}</span></>}
         </button>
       </section>
 

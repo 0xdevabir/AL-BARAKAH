@@ -10,29 +10,12 @@ import { useApi, useGet } from '@/lib/api';
 import { telHref, usePublicSettings } from '@/lib/settings';
 import { useCart } from '@/lib/useCart';
 
+/** Doctors come first; the pharmacy is one tab. `match` lists the routes that light a tab up. */
 const tabs = [
-  {
-    href: '/prescription',
-    label: 'Upload Rx',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
-        <path d="M14 3v4h4M9 12h2.5a1.5 1.5 0 0 1 0 3H9v-3Zm0 3v3m2-3 3 3" />
-      </svg>
-    ),
-  },
-  {
-    href: '/doctors',
-    label: 'Doctors',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 21s-7-4.8-7-10a4.2 4.2 0 0 1 7-3 4.2 4.2 0 0 1 7 3c0 5.2-7 10-7 10Z" />
-      </svg>
-    ),
-  },
   {
     href: '/',
     label: 'Home',
+    match: ['/'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5Z" />
@@ -40,18 +23,42 @@ const tabs = [
     ),
   },
   {
-    href: '/orders',
-    label: 'Orders',
+    href: '/doctors',
+    label: 'Doctors',
+    match: ['/doctors'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
-        <path d="M4 7.5 12 12l8-4.5M12 12v9" />
+        <path d="M6 3v5a4 4 0 0 0 8 0V3" />
+        <path d="M10 12v2.5a5 5 0 0 0 10 0V13" />
+        <circle cx="20" cy="11" r="2" />
+      </svg>
+    ),
+  },
+  {
+    href: '/doctors/bookings',
+    label: 'Consults',
+    match: ['/doctors/bookings'],
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" />
+      </svg>
+    ),
+  },
+  {
+    href: '/search',
+    label: 'Pharmacy',
+    match: ['/search', '/medicine', '/prescription', '/cart', '/orders', '/requests'],
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="8" width="16" height="13" rx="2" />
+        <path d="M8 8V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M12 11.5v6M9 14.5h6" />
       </svg>
     ),
   },
   {
     href: '/account',
     label: 'Account',
+    match: ['/account', '/notifications'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="9" r="3.5" />
@@ -60,6 +67,22 @@ const tabs = [
     ),
   },
 ];
+
+/** The tab whose route matches the path most specifically ("/doctors/bookings" beats "/doctors"). */
+function tabFor(pathname: string) {
+  let best = -1;
+  let len = -1;
+  tabs.forEach((tab, i) => {
+    for (const m of tab.match) {
+      const hit = m === '/' ? pathname === '/' : pathname === m || pathname.startsWith(`${m}/`);
+      if (hit && m.length > len) {
+        best = i;
+        len = m.length;
+      }
+    }
+  });
+  return best;
+}
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -79,7 +102,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout');
   const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart');
-  const activeIndex = tabs.findIndex((tab) => (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href)));
+  const activeIndex = tabFor(pathname);
+  // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
+  const showMedSearch = pathname !== '/' && !pathname.startsWith('/doctors') && !pathname.startsWith('/search');
 
   // Every new screen starts with the full tab bar showing.
   useEffect(() => {
@@ -95,7 +120,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Link href="/" className="topbar-brand" aria-label="BarakaBari home">
               <BrandLockup size={30} />
             </Link>
-            <div className="topbar-search">{!pathname.startsWith('/search') && <SearchBox />}</div>
+            <div className="topbar-search">{showMedSearch && <SearchBox />}</div>
             <nav className="topbar-nav" aria-label="Main">
               {hotline ? (
                 <a className="topbar-hotline" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
@@ -112,7 +137,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               {tabs
                 .filter((tab) => tab.href !== '/')
                 .map((tab) => (
-                  <Link key={tab.href} href={tab.href} aria-current={pathname.startsWith(tab.href) ? 'page' : undefined}>
+                  <Link key={tab.href} href={tab.href} aria-current={tabs[activeIndex] === tab ? 'page' : undefined}>
                     {tab.icon}
                     <span>{tab.label}</span>
                   </Link>

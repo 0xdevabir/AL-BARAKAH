@@ -33,7 +33,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await api.verifyOtp(phone, code);
-      router.replace('/account');
+      router.replace(nextPath('/account'));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not verify the code.');
     } finally {
@@ -46,7 +46,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await api.demoLogin('CUSTOMER');
-      router.replace('/');
+      router.replace(nextPath('/'));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Demo login is unavailable.');
     } finally {
@@ -102,4 +102,10 @@ export default function LoginPage() {
       </div>
     </div>
   );
+}
+
+/** Where to go after signing in: the page that sent the customer here, if it is one of ours. */
+function nextPath(fallback: string) {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
 }

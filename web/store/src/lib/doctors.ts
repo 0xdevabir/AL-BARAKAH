@@ -1,3 +1,4 @@
+import { doctorSuits } from '@albarakah/domain';
 import { type DoctorPublic, fmtTime } from '@albarakah/ui';
 
 export type Channel = 'GOOGLE_MEET' | 'WHATSAPP' | 'IN_APP';
@@ -80,3 +81,15 @@ export function calendarLink(title: string, start: string, end: string, details:
   const q = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${f(start)}/${f(end)}`, details });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
+
+/** Whether a listed doctor treats a care area (the same keyword match the instant desk uses). */
+export function doctorInArea(d: Pick<Doctor, 'specialty'>, area: string) {
+  return doctorSuits({ specialty: d.specialty, tier: '' }, area);
+}
+
+/** Free today (Dhaka time). */
+export const freeToday = (d: Pick<Doctor, 'nextSlot'>, now = Date.now()) => !!d.nextSlot && dhakaDay(d.nextSlot.start) === dhakaDay(now);
+
+/** Text a patient might type to find this doctor. */
+export const doctorHaystack = (d: Doctor) =>
+  `${d.name} ${d.specialty} ${d.bio ?? ''} ${d.qualifications ?? ''} ${d.workplace ?? ''} ${(d.languages ?? []).join(' ')}`.toLowerCase();
