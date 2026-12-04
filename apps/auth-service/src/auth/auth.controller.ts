@@ -1,6 +1,9 @@
 import { Body, Controller, Get, HttpCode, Inject, Module, Param, Post, Req, Res } from '@nestjs/common';
 import { RouteConfig } from '@nestjs/platform-fastify';
-import { doctorInviteAcceptSchema, doctorInviteOtpSchema, emailOtpRequestSchema, emailOtpVerifySchema, otpRequestSchema, otpVerifySchema, totpCodeSchema } from '@albarakah/contracts';
+import {
+  doctorInviteAcceptSchema, doctorInviteOtpSchema, emailOtpRequestSchema, emailOtpVerifySchema, loginSchema, otpRequestSchema,
+  passwordResetSchema, registerSchema, totpCodeSchema,
+} from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -21,6 +24,8 @@ const THIRTY_DAYS = 30 * 24 * 3600;
 const StrictLimit = () => RouteConfig({ rateLimit: { max: 10, timeWindow: '10 minutes' } });
 /** Higher, because Bangladeshi mobile carriers put many customers behind one shared IP. Per-phone limits still apply. */
 const OtpLimit = () => RouteConfig({ rateLimit: { max: 60, timeWindow: '10 minutes' } });
+/** Same shared-IP reasoning; guessing one account's password is stopped by the per-account lockout in AuthService. */
+const LoginLimit = () => RouteConfig({ rateLimit: { max: 30, timeWindow: '10 minutes' } });
 
 /**
  * Web keeps the refresh token in an httpOnly cookie that scripts cannot read. The Capacitor app has
@@ -55,24 +60,51 @@ export class AuthController {
   }
 
   @Public()
+  @LoginLimit()
+  @Post('login')
+  @HttpCode(200)
+  async login(
+    @Body(new ZodPipe(loginSchema)) body: z.output<typeof loginSchema>,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) res: FastifyReply,
+  ) {
+    this.assertOrigin(req);
+    return this.respond(req, res, await this.auth.login(body.phone, body.password));
+  }
+
+  /** SMS codes are only for verifying a number the first time and for resetting a forgotten password. */
+  @Public()
   @OtpLimit()
   @Post('otp/request')
   async request(@Body(new ZodPipe(otpRequestSchema)) body: z.output<typeof otpRequestSchema>) {
-    await this.auth.requestOtp(body.phone);
+    await this.auth.requestAccountOtp(body.phone, body.purpose);
     return { ok: true };
   }
 
   @Public()
   @OtpLimit()
-  @Post('otp/verify')
+  @Post('register')
   @HttpCode(200)
-  async verify(
-    @Body(new ZodPipe(otpVerifySchema)) body: z.output<typeof otpVerifySchema>,
+  async register(
+    @Body(new ZodPipe(registerSchema)) body: z.output<typeof registerSchema>,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) res: FastifyReply,
   ) {
     this.assertOrigin(req);
-    return this.respond(req, res, await this.auth.verifyOtp(body.phone, body.code, body.name));
+    return this.respond(req, res, await this.auth.register(body.phone, body.code, body.password, body.name));
+  }
+
+  @Public()
+  @OtpLimit()
+  @Post('password/reset')
+  @HttpCode(200)
+  async resetPassword(
+    @Body(new ZodPipe(passwordResetSchema)) body: z.output<typeof passwordResetSchema>,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) res: FastifyReply,
+  ) {
+    this.assertOrigin(req);
+    return this.respond(req, res, await this.auth.resetPassword(body.phone, body.code, body.password));
   }
 
   @Public()
@@ -124,7 +156,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: FastifyReply,
   ) {
     this.assertOrigin(req);
-    return this.respond(req, res, await this.auth.acceptInvite(token, body.phone, body.code));
+    return this.respond(req, res, await this.auth.acceptInvite(token, body.phone, body.code, body.password));
   }
 
   /** Empty unless DEMO_LOGIN is on, so the sign-in pages know whether to show the demo buttons. */

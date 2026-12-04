@@ -183,18 +183,31 @@ export class ApiClient {
   put = <T>(path: string, body: unknown) => this.request<T>('PUT', path, body);
   del = <T>(path: string) => this.request<T>('DELETE', path);
 
-  requestOtp(phone: string) {
-    return this.post('/auth/otp/request', { phone });
+  async login(phone: string, password: string) {
+    await this.adopt(await this.post<Session>('/auth/login', { phone, password }));
+    return this.user!;
   }
 
-  async verifyOtp(phone: string, code: string, name?: string) {
-    await this.adopt(await this.post<Session>('/auth/otp/verify', { phone, code, ...(name ? { name } : {}) }));
+  /** Texts a code: 'register' to verify a number the first time, 'reset' for a forgotten password. */
+  requestOtp(phone: string, purpose: 'register' | 'reset') {
+    return this.post('/auth/otp/request', { phone, purpose });
+  }
+
+  /** First-time sign-up (or claiming a staff account an admin added): code + new password. */
+  async register(phone: string, code: string, password: string, name?: string) {
+    await this.adopt(await this.post<Session>('/auth/register', { phone, code, password, ...(name ? { name } : {}) }));
+    return this.user!;
+  }
+
+  /** Sets a new password with the texted code and signs in; other sessions are signed out. */
+  async resetPassword(phone: string, code: string, password: string) {
+    await this.adopt(await this.post<Session>('/auth/password/reset', { phone, code, password }));
     return this.user!;
   }
 
   /** Accepts a doctor invitation; the phone code proves the number and the response signs the doctor in. */
-  async acceptDoctorInvite(token: string, phone: string, code: string) {
-    await this.adopt(await this.post<Session>(`/auth/doctor-invite/${encodeURIComponent(token)}/accept`, { phone, code }));
+  async acceptDoctorInvite(token: string, phone: string, code: string, password: string) {
+    await this.adopt(await this.post<Session>(`/auth/doctor-invite/${encodeURIComponent(token)}/accept`, { phone, code, password }));
     return this.user!;
   }
 

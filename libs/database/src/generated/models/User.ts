@@ -20,8 +20,18 @@ export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayloa
 
 export type AggregateUser = {
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
+}
+
+export type UserAvgAggregateOutputType = {
+  failedLogins: number | null
+}
+
+export type UserSumAggregateOutputType = {
+  failedLogins: number | null
 }
 
 export type UserMinAggregateOutputType = {
@@ -33,6 +43,9 @@ export type UserMinAggregateOutputType = {
   isActive: boolean | null
   totpSecret: string | null
   totpEnabled: boolean | null
+  passwordHash: string | null
+  failedLogins: number | null
+  lockedUntil: Date | null
   createdAt: Date | null
   kioskOrgId: string | null
   partnerRole: $Enums.PartnerRole | null
@@ -47,6 +60,9 @@ export type UserMaxAggregateOutputType = {
   isActive: boolean | null
   totpSecret: string | null
   totpEnabled: boolean | null
+  passwordHash: string | null
+  failedLogins: number | null
+  lockedUntil: Date | null
   createdAt: Date | null
   kioskOrgId: string | null
   partnerRole: $Enums.PartnerRole | null
@@ -61,12 +77,23 @@ export type UserCountAggregateOutputType = {
   isActive: number
   totpSecret: number
   totpEnabled: number
+  passwordHash: number
+  failedLogins: number
+  lockedUntil: number
   createdAt: number
   kioskOrgId: number
   partnerRole: number
   _all: number
 }
 
+
+export type UserAvgAggregateInputType = {
+  failedLogins?: true
+}
+
+export type UserSumAggregateInputType = {
+  failedLogins?: true
+}
 
 export type UserMinAggregateInputType = {
   id?: true
@@ -77,6 +104,9 @@ export type UserMinAggregateInputType = {
   isActive?: true
   totpSecret?: true
   totpEnabled?: true
+  passwordHash?: true
+  failedLogins?: true
+  lockedUntil?: true
   createdAt?: true
   kioskOrgId?: true
   partnerRole?: true
@@ -91,6 +121,9 @@ export type UserMaxAggregateInputType = {
   isActive?: true
   totpSecret?: true
   totpEnabled?: true
+  passwordHash?: true
+  failedLogins?: true
+  lockedUntil?: true
   createdAt?: true
   kioskOrgId?: true
   partnerRole?: true
@@ -105,6 +138,9 @@ export type UserCountAggregateInputType = {
   isActive?: true
   totpSecret?: true
   totpEnabled?: true
+  passwordHash?: true
+  failedLogins?: true
+  lockedUntil?: true
   createdAt?: true
   kioskOrgId?: true
   partnerRole?: true
@@ -149,6 +185,18 @@ export type UserAggregateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: UserAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: UserSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: UserMinAggregateInputType
@@ -179,6 +227,8 @@ export type UserGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArg
   take?: number
   skip?: number
   _count?: UserCountAggregateInputType | true
+  _avg?: UserAvgAggregateInputType
+  _sum?: UserSumAggregateInputType
   _min?: UserMinAggregateInputType
   _max?: UserMaxAggregateInputType
 }
@@ -192,10 +242,15 @@ export type UserGroupByOutputType = {
   isActive: boolean
   totpSecret: string | null
   totpEnabled: boolean
+  passwordHash: string | null
+  failedLogins: number
+  lockedUntil: Date | null
   createdAt: Date
   kioskOrgId: string | null
   partnerRole: $Enums.PartnerRole | null
   _count: UserCountAggregateOutputType | null
+  _avg: UserAvgAggregateOutputType | null
+  _sum: UserSumAggregateOutputType | null
   _min: UserMinAggregateOutputType | null
   _max: UserMaxAggregateOutputType | null
 }
@@ -227,6 +282,9 @@ export type UserWhereInput = {
   isActive?: Prisma.BoolFilter<"User"> | boolean
   totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  failedLogins?: Prisma.IntFilter<"User"> | number
+  lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
   partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
@@ -256,6 +314,9 @@ export type UserOrderByWithRelationInput = {
   isActive?: Prisma.SortOrder
   totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
   totpEnabled?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  failedLogins?: Prisma.SortOrder
+  lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrderInput | Prisma.SortOrder
   partnerRole?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -288,6 +349,9 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   isActive?: Prisma.BoolFilter<"User"> | boolean
   totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  failedLogins?: Prisma.IntFilter<"User"> | number
+  lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
   partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
@@ -317,12 +381,17 @@ export type UserOrderByWithAggregationInput = {
   isActive?: Prisma.SortOrder
   totpSecret?: Prisma.SortOrderInput | Prisma.SortOrder
   totpEnabled?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  failedLogins?: Prisma.SortOrder
+  lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrderInput | Prisma.SortOrder
   partnerRole?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
+  _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
   _min?: Prisma.UserMinOrderByAggregateInput
+  _sum?: Prisma.UserSumOrderByAggregateInput
 }
 
 export type UserScalarWhereWithAggregatesInput = {
@@ -337,6 +406,9 @@ export type UserScalarWhereWithAggregatesInput = {
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   totpSecret?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   totpEnabled?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  passwordHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  failedLogins?: Prisma.IntWithAggregatesFilter<"User"> | number
+  lockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   partnerRole?: Prisma.EnumPartnerRoleNullableWithAggregatesFilter<"User"> | $Enums.PartnerRole | null
@@ -351,6 +423,9 @@ export type UserCreateInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -379,6 +454,9 @@ export type UserUncheckedCreateInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -407,6 +485,9 @@ export type UserUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -435,6 +516,9 @@ export type UserUncheckedUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -463,6 +547,9 @@ export type UserCreateManyInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -477,6 +564,9 @@ export type UserUpdateManyMutationInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
 }
@@ -490,6 +580,9 @@ export type UserUncheckedUpdateManyInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -504,9 +597,16 @@ export type UserCountOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   totpSecret?: Prisma.SortOrder
   totpEnabled?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  failedLogins?: Prisma.SortOrder
+  lockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
   partnerRole?: Prisma.SortOrder
+}
+
+export type UserAvgOrderByAggregateInput = {
+  failedLogins?: Prisma.SortOrder
 }
 
 export type UserMaxOrderByAggregateInput = {
@@ -518,6 +618,9 @@ export type UserMaxOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   totpSecret?: Prisma.SortOrder
   totpEnabled?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  failedLogins?: Prisma.SortOrder
+  lockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
   partnerRole?: Prisma.SortOrder
@@ -532,9 +635,16 @@ export type UserMinOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   totpSecret?: Prisma.SortOrder
   totpEnabled?: Prisma.SortOrder
+  passwordHash?: Prisma.SortOrder
+  failedLogins?: Prisma.SortOrder
+  lockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   kioskOrgId?: Prisma.SortOrder
   partnerRole?: Prisma.SortOrder
+}
+
+export type UserSumOrderByAggregateInput = {
+  failedLogins?: Prisma.SortOrder
 }
 
 export type UserListRelationFilter = {
@@ -571,6 +681,18 @@ export type EnumRoleFieldUpdateOperationsInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type DateTimeFieldUpdateOperationsInput = {
@@ -832,6 +954,9 @@ export type UserCreateWithoutKioskOrgInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -859,6 +984,9 @@ export type UserUncheckedCreateWithoutKioskOrgInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
@@ -915,6 +1043,9 @@ export type UserScalarWhereInput = {
   isActive?: Prisma.BoolFilter<"User"> | boolean
   totpSecret?: Prisma.StringNullableFilter<"User"> | string | null
   totpEnabled?: Prisma.BoolFilter<"User"> | boolean
+  passwordHash?: Prisma.StringNullableFilter<"User"> | string | null
+  failedLogins?: Prisma.IntFilter<"User"> | number
+  lockedUntil?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   kioskOrgId?: Prisma.StringNullableFilter<"User"> | string | null
   partnerRole?: Prisma.EnumPartnerRoleNullableFilter<"User"> | $Enums.PartnerRole | null
@@ -929,6 +1060,9 @@ export type UserCreateWithoutRefreshTokensInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
@@ -956,6 +1090,9 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -999,6 +1136,9 @@ export type UserUpdateWithoutRefreshTokensInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
@@ -1026,6 +1166,9 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1053,6 +1196,9 @@ export type UserCreateWithoutAddressesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1080,6 +1226,9 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1123,6 +1272,9 @@ export type UserUpdateWithoutAddressesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1150,6 +1302,9 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1177,6 +1332,9 @@ export type UserCreateWithoutOrdersInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1204,6 +1362,9 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1236,6 +1397,9 @@ export type UserCreateWithoutDeliveriesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1263,6 +1427,9 @@ export type UserUncheckedCreateWithoutDeliveriesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1306,6 +1473,9 @@ export type UserUpdateWithoutOrdersInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1333,6 +1503,9 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1371,6 +1544,9 @@ export type UserUpdateWithoutDeliveriesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1398,6 +1574,9 @@ export type UserUncheckedUpdateWithoutDeliveriesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1425,6 +1604,9 @@ export type UserCreateWithoutDoctorInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1452,6 +1634,9 @@ export type UserUncheckedCreateWithoutDoctorInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1495,6 +1680,9 @@ export type UserUpdateWithoutDoctorInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1522,6 +1710,9 @@ export type UserUncheckedUpdateWithoutDoctorInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1549,6 +1740,9 @@ export type UserCreateWithoutDoctorInvitesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1576,6 +1770,9 @@ export type UserUncheckedCreateWithoutDoctorInvitesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1619,6 +1816,9 @@ export type UserUpdateWithoutDoctorInvitesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1646,6 +1846,9 @@ export type UserUncheckedUpdateWithoutDoctorInvitesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1673,6 +1876,9 @@ export type UserCreateWithoutConsultationsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1700,6 +1906,9 @@ export type UserUncheckedCreateWithoutConsultationsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1743,6 +1952,9 @@ export type UserUpdateWithoutConsultationsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1770,6 +1982,9 @@ export type UserUncheckedUpdateWithoutConsultationsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1797,6 +2012,9 @@ export type UserCreateWithoutLedgerInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1824,6 +2042,9 @@ export type UserUncheckedCreateWithoutLedgerInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1867,6 +2088,9 @@ export type UserUpdateWithoutLedgerInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -1894,6 +2118,9 @@ export type UserUncheckedUpdateWithoutLedgerInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -1921,6 +2148,9 @@ export type UserCreateWithoutAuditLogsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -1948,6 +2178,9 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -1991,6 +2224,9 @@ export type UserUpdateWithoutAuditLogsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2018,6 +2254,9 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2045,6 +2284,9 @@ export type UserCreateWithoutMedicineRequestsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -2072,6 +2314,9 @@ export type UserUncheckedCreateWithoutMedicineRequestsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -2115,6 +2360,9 @@ export type UserUpdateWithoutMedicineRequestsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2142,6 +2390,9 @@ export type UserUncheckedUpdateWithoutMedicineRequestsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2169,6 +2420,9 @@ export type UserCreateWithoutExpensesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -2196,6 +2450,9 @@ export type UserUncheckedCreateWithoutExpensesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -2239,6 +2496,9 @@ export type UserUpdateWithoutExpensesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2266,6 +2526,9 @@ export type UserUncheckedUpdateWithoutExpensesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2293,6 +2556,9 @@ export type UserCreateWithoutNotificationsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -2320,6 +2586,9 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -2363,6 +2632,9 @@ export type UserUpdateWithoutNotificationsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2390,6 +2662,9 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2417,6 +2692,9 @@ export type UserCreateWithoutHealthProfileInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -2444,6 +2722,9 @@ export type UserUncheckedCreateWithoutHealthProfileInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -2487,6 +2768,9 @@ export type UserUpdateWithoutHealthProfileInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2514,6 +2798,9 @@ export type UserUncheckedUpdateWithoutHealthProfileInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2541,6 +2828,9 @@ export type UserCreateWithoutConsultationFilesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
@@ -2568,6 +2858,9 @@ export type UserUncheckedCreateWithoutConsultationFilesInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   kioskOrgId?: string | null
   partnerRole?: $Enums.PartnerRole | null
@@ -2611,6 +2904,9 @@ export type UserUpdateWithoutConsultationFilesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2638,6 +2934,9 @@ export type UserUncheckedUpdateWithoutConsultationFilesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
@@ -2665,6 +2964,9 @@ export type UserCreateManyKioskOrgInput = {
   isActive?: boolean
   totpSecret?: string | null
   totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
   createdAt?: Date | string
   partnerRole?: $Enums.PartnerRole | null
 }
@@ -2678,6 +2980,9 @@ export type UserUpdateWithoutKioskOrgInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
@@ -2705,6 +3010,9 @@ export type UserUncheckedUpdateWithoutKioskOrgInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
   refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
@@ -2732,6 +3040,9 @@ export type UserUncheckedUpdateManyWithoutKioskOrgInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
 }
@@ -2875,6 +3186,9 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   isActive?: boolean
   totpSecret?: boolean
   totpEnabled?: boolean
+  passwordHash?: boolean
+  failedLogins?: boolean
+  lockedUntil?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
   partnerRole?: boolean
@@ -2905,6 +3219,9 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isActive?: boolean
   totpSecret?: boolean
   totpEnabled?: boolean
+  passwordHash?: boolean
+  failedLogins?: boolean
+  lockedUntil?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
   partnerRole?: boolean
@@ -2920,6 +3237,9 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   isActive?: boolean
   totpSecret?: boolean
   totpEnabled?: boolean
+  passwordHash?: boolean
+  failedLogins?: boolean
+  lockedUntil?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
   partnerRole?: boolean
@@ -2935,12 +3255,15 @@ export type UserSelectScalar = {
   isActive?: boolean
   totpSecret?: boolean
   totpEnabled?: boolean
+  passwordHash?: boolean
+  failedLogins?: boolean
+  lockedUntil?: boolean
   createdAt?: boolean
   kioskOrgId?: boolean
   partnerRole?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "name" | "role" | "isActive" | "totpSecret" | "totpEnabled" | "createdAt" | "kioskOrgId" | "partnerRole", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "phone" | "email" | "name" | "role" | "isActive" | "totpSecret" | "totpEnabled" | "passwordHash" | "failedLogins" | "lockedUntil" | "createdAt" | "kioskOrgId" | "partnerRole", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   refreshTokens?: boolean | Prisma.User$refreshTokensArgs<ExtArgs>
   addresses?: boolean | Prisma.User$addressesArgs<ExtArgs>
@@ -3000,6 +3323,15 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      */
     totpSecret: string | null
     totpEnabled: boolean
+    /**
+     * scrypt hash. Null until the number is verified by SMS and a password is chosen.
+     */
+    passwordHash: string | null
+    /**
+     * Wrong passwords in a row; reaching the limit locks password sign-in until lockedUntil.
+     */
+    failedLogins: number
+    lockedUntil: Date | null
     createdAt: Date
     /**
      * Set on a partner account (role PARTNER): the medical centre this person works at.
@@ -3452,6 +3784,9 @@ export interface UserFieldRefs {
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly totpSecret: Prisma.FieldRef<"User", 'String'>
   readonly totpEnabled: Prisma.FieldRef<"User", 'Boolean'>
+  readonly passwordHash: Prisma.FieldRef<"User", 'String'>
+  readonly failedLogins: Prisma.FieldRef<"User", 'Int'>
+  readonly lockedUntil: Prisma.FieldRef<"User", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly kioskOrgId: Prisma.FieldRef<"User", 'String'>
   readonly partnerRole: Prisma.FieldRef<"User", 'PartnerRole'>

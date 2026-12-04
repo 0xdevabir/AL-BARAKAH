@@ -33,6 +33,7 @@ export default function JoinPage() {
   const [problem, setProblem] = useState<{ title: string; body: string } | null>(null);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
@@ -92,7 +93,7 @@ export default function JoinPage() {
   });
 
   const accept = () => run(async () => {
-    await api.acceptDoctorInvite(token, phone, code);
+    await api.acceptDoctorInvite(token, phone, code, password);
     haptic('success');
     // Drop the token from history so Back doesn't reopen a used link.
     window.history.replaceState(null, '', '/join');
@@ -150,7 +151,7 @@ export default function JoinPage() {
             <p className="muted small login-sub">
               {step === 'phone'
                 ? 'You’ll sign in to BarakaBari with this mobile number. We’ll text it a code.'
-                : <>We sent a 6-digit code to <strong className="mono">{phone}</strong>.</>}
+                : <>We sent a 6-digit code to <strong className="mono">{phone}</strong>. Enter it and choose your password.</>}
             </p>
             {step === 'phone' ? (
               <label className="field">
@@ -158,19 +159,33 @@ export default function JoinPage() {
                 <input className="input" inputMode="tel" autoComplete="tel" placeholder="01712 345678" value={phone} onChange={(e) => setPhone(e.target.value)} autoFocus />
               </label>
             ) : (
-              <input
-                ref={codeRef}
-                className="input otp-input"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                aria-label="6-digit code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              />
+              <>
+                <input
+                  ref={codeRef}
+                  className="input otp-input"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  aria-label="6-digit code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                />
+                <label className="field">
+                  <span>Password</span>
+                  <input
+                    className="input"
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={128}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <span className="muted small">At least 8 characters. You’ll sign in with your number and this password.</span>
+                </label>
+              </>
             )}
             {error ? <p className="error" role="alert">{error}</p> : null}
-            <button className="btn primary block" disabled={busy || (step === 'code' && code.length !== 6)}>
+            <button className="btn primary block" disabled={busy || (step === 'code' && (code.length !== 6 || password.length < 8))}>
               {busy ? 'Please wait…' : step === 'phone' ? 'Send code' : 'Create my account'}
             </button>
             <div className="row between">

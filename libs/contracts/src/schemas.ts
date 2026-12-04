@@ -7,11 +7,27 @@ export const phoneSchema = z.string().trim()
   .pipe(z.string().regex(/^(\+?88)?01[3-9]\d{8}$/, 'Enter a valid Bangladeshi mobile number'))
   .transform((v) => `+88${v.slice(-11)}`);
 
-export const otpRequestSchema = z.object({ phone: phoneSchema });
-export const otpVerifySchema = z.object({
+/** Not trimmed: spaces are allowed in a password and must not be silently dropped. */
+export const passwordSchema = z.string()
+  .min(8, 'Use at least 8 characters')
+  .max(128, 'Use at most 128 characters');
+
+/** A code is texted only to verify a number the first time, or to reset a forgotten password. */
+export const otpRequestSchema = z.object({
+  phone: phoneSchema,
+  purpose: z.enum(['register', 'reset']),
+});
+export const loginSchema = z.object({ phone: phoneSchema, password: z.string().min(1).max(128) });
+export const registerSchema = z.object({
   phone: phoneSchema,
   code: z.string().regex(/^\d{6}$/),
+  password: passwordSchema,
   name: z.string().trim().min(1).max(80).optional(),
+});
+export const passwordResetSchema = z.object({
+  phone: phoneSchema,
+  code: z.string().regex(/^\d{6}$/),
+  password: passwordSchema,
 });
 
 /** Lower-case email used for the optional email OTP login path. */
@@ -281,7 +297,7 @@ export const doctorInviteSchema = z.object({
   channels: z.array(consultationChannelSchema).min(1),
 });
 export const doctorInviteOtpSchema = z.object({ phone: phoneSchema });
-export const doctorInviteAcceptSchema = z.object({ phone: phoneSchema, code: z.string().regex(/^\d{6}$/) });
+export const doctorInviteAcceptSchema = z.object({ phone: phoneSchema, code: z.string().regex(/^\d{6}$/), password: passwordSchema });
 /** Admin edits to a doctor's listing. */
 export const doctorAdminUpdateSchema = z.object({
   specialty: z.string().trim().min(1).max(80).optional(),

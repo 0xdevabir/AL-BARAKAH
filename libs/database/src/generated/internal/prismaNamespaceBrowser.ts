@@ -106,6 +106,9 @@ export const UserScalarFieldEnum = {
   isActive: 'isActive',
   totpSecret: 'totpSecret',
   totpEnabled: 'totpEnabled',
+  passwordHash: 'passwordHash',
+  failedLogins: 'failedLogins',
+  lockedUntil: 'lockedUntil',
   createdAt: 'createdAt',
   kioskOrgId: 'kioskOrgId',
   partnerRole: 'partnerRole'

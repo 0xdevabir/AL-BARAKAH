@@ -1,4 +1,5 @@
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 import type { PrismaClient } from '@albarakah/database';
 import type { Role } from '@albarakah/contracts';
@@ -26,6 +27,33 @@ export const DEMO_PHONES = {
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
+const LOGIN_MAX_FAILURES = 5;
+const LOGIN_LOCK_MS = 15 * 60_000;
+
+// scrypt N=2^15, r=8, p=1: about 32 MiB and tens of milliseconds per hash.
+const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, len: number, opts: typeof SCRYPT) => Promise<Buffer>;
+
+/** Stored as scrypt$N$r$p$salt$hash so the cost can be raised later without breaking old hashes. */
+async function hashPassword(password: string): Promise<string> {
+  const salt = randomBytes(16);
+  const hash = await scryptAsync(password.normalize('NFKC'), salt, 32, SCRYPT);
+  return ['scrypt', SCRYPT.N, SCRYPT.r, SCRYPT.p, salt.toString('base64'), hash.toString('base64')].join('$');
+}
+
+async function checkPassword(password: string, stored: string): Promise<boolean> {
+  const [kind, n, r, p, salt, hash] = stored.split('$');
+  if (kind !== 'scrypt' || !salt || !hash) return false;
+  const want = Buffer.from(hash, 'base64');
+  const got = await scryptAsync(password.normalize('NFKC'), Buffer.from(salt, 'base64'), want.length, {
+    N: Number(n), r: Number(r), p: Number(p), maxmem: SCRYPT.maxmem,
+  });
+  return timingSafeEqual(got, want);
+}
+
+/** Checked against when the phone has no password, so a miss takes as long as a hit. */
+const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
+
 export interface Session {
   accessToken: string;
   refreshToken: string;
@@ -49,6 +77,22 @@ export class AuthService {
 
   private hashOtp(phone: string, code: string) {
     return createHmac('sha256', this.env.OTP_PEPPER).update(`${phone}:${code}`).digest('hex');
+  }
+
+  /**
+   * 'register': the number must not already have a password (new customers, and staff an admin added).
+   * 'reset': the number must belong to an account.
+   */
+  async requestAccountOtp(phone: string, purpose: 'register' | 'reset'): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { phone }, select: { passwordHash: true, isActive: true } });
+    if (purpose === 'register' && user?.passwordHash) {
+      throw conflict('ALREADY_REGISTERED', 'This number already has an account. Sign in, or use Forgot password.');
+    }
+    if (purpose === 'reset' && !user) {
+      throw new AppError(404, 'NO_ACCOUNT', 'No account uses this number. Create an account instead.');
+    }
+    if (user && !user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
+    await this.requestOtp(phone);
   }
 
   async requestOtp(phone: string): Promise<void> {
@@ -84,16 +128,71 @@ export class AuthService {
     if (consumed.count === 0) throw invalid();
   }
 
-  async verifyOtp(phone: string, code: string, name?: string): Promise<Session> {
-    await this.consumeOtp(phone, code);
+  /** Phone + password. A run of wrong passwords locks password sign-in for a while; Forgot password still works. */
+  async login(phone: string, password: string): Promise<Session> {
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    const wrong = () => badRequest('INVALID_CREDENTIALS', 'Wrong mobile number or password');
+    if (!user?.passwordHash) {
+      await checkPassword(password, await DUMMY_HASH);
+      if (user) throw badRequest('NO_PASSWORD', 'This number has no password yet. Tap “First time here?” to verify it and set one.');
+      throw wrong();
+    }
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      throw new AppError(429, 'LOGIN_LOCKED', 'Too many wrong passwords. Try again in 15 minutes, or reset your password.');
+    }
+    if (!(await checkPassword(password, user.passwordHash))) {
+      const failed = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { failedLogins: { increment: 1 } },
+        select: { failedLogins: true },
+      });
+      if (failed.failedLogins >= LOGIN_MAX_FAILURES) {
+        await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOGIN_LOCK_MS) } });
+      }
+      throw wrong();
+    }
+    if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
+    if (user.failedLogins || user.lockedUntil) {
+      await this.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } });
+    }
+    return this.issue(user.id, false, randomBytes(16).toString('hex'));
+  }
 
+  /**
+   * First-time verification: the SMS code proves the number, then the password is set.
+   * Also how staff an admin added (who have no password yet) claim their account.
+   */
+  async register(phone: string, code: string, password: string, name?: string): Promise<Session> {
+    const existing = await this.prisma.user.findUnique({ where: { phone }, select: { passwordHash: true } });
+    if (existing?.passwordHash) throw conflict('ALREADY_REGISTERED', 'This number already has an account. Sign in, or use Forgot password.');
+    await this.consumeOtp(phone, code);
+    const passwordHash = await hashPassword(password);
     const user = await this.prisma.user.upsert({
       where: { phone },
       update: {},
-      create: { phone, name: name ?? '', role: 'CUSTOMER' },
+      create: { phone, name: name ?? '', role: 'CUSTOMER', passwordHash },
     });
     if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
-    if (name && !user.name) await this.prisma.user.update({ where: { id: user.id }, data: { name } });
+    // Only set when still empty, so two racing sign-ups cannot overwrite each other's password.
+    const claimed = await this.prisma.user.updateMany({
+      where: { id: user.id, OR: [{ passwordHash: null }, { passwordHash }] },
+      data: { passwordHash, ...(name && !user.name ? { name } : {}) },
+    });
+    if (claimed.count === 0) throw conflict('ALREADY_REGISTERED', 'This number already has an account. Sign in, or use Forgot password.');
+    return this.issue(user.id, false, randomBytes(16).toString('hex'));
+  }
+
+  /** Forgot password: the SMS code proves the number. Every other session is signed out. */
+  async resetPassword(phone: string, code: string, password: string): Promise<Session> {
+    const user = await this.prisma.user.findUnique({ where: { phone } });
+    if (!user) throw new AppError(404, 'NO_ACCOUNT', 'No account uses this number. Create an account instead.');
+    await this.consumeOtp(phone, code);
+    if (!user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null },
+    });
+    await this.sessions.revokeAllForUser(user.id);
     return this.issue(user.id, false, randomBytes(16).toString('hex'));
   }
 
@@ -197,10 +296,12 @@ export class AuthService {
     await this.requestOtp(phone);
   }
 
-  async acceptInvite(token: string, phone: string, code: string): Promise<Session> {
+  async acceptInvite(token: string, phone: string, code: string, password: string): Promise<Session> {
     const inv = await this.liveInvite(token);
     await this.assertPhoneFreeForDoctor(phone);
     await this.consumeOtp(phone, code);
+    // The SMS code just proved the number, so the doctor's chosen password replaces any old customer one.
+    const passwordHash = await hashPassword(password);
     const emailOwner = await this.prisma.user.findUnique({ where: { email: inv.email } });
 
     const userId = await this.prisma.$transaction(async (tx) => {
@@ -213,8 +314,8 @@ export class AuthService {
       // The invite email becomes the account email unless another account already owns it.
       const email = !emailOwner || emailOwner.phone === phone ? inv.email : undefined;
       const user = existing
-        ? await tx.user.update({ where: { id: existing.id }, data: { role: 'DOCTOR', name: inv.name, ...(email && !existing.email ? { email } : {}) } })
-        : await tx.user.create({ data: { phone, name: inv.name, role: 'DOCTOR', ...(email ? { email } : {}) } });
+        ? await tx.user.update({ where: { id: existing.id }, data: { role: 'DOCTOR', name: inv.name, passwordHash, failedLogins: 0, lockedUntil: null, ...(email && !existing.email ? { email } : {}) } })
+        : await tx.user.create({ data: { phone, name: inv.name, role: 'DOCTOR', passwordHash, ...(email ? { email } : {}) } });
       const doctor = await tx.doctor.create({
         data: {
           userId: user.id, bmdcNo: inv.bmdcNo, specialty: inv.specialty, feePoisha: inv.feePoisha, channels: inv.channels, tier: inv.tier,

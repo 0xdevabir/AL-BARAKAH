@@ -7,7 +7,13 @@ import { api, useApi } from '@/lib/api';
 import { homeFor, message } from '@/lib/app';
 import { PORTALS, portalForHost, portalUrlForRole, rolesForHost } from '@/lib/portal';
 
-type Step = 'phone' | 'code' | 'totp-setup' | 'totp';
+/**
+ * login: phone + password.
+ * phone → code: the SMS code is only used to verify a number the first time (purpose 'register',
+ * which is also how staff an admin added set their password) or to reset a forgotten password.
+ */
+type Step = 'login' | 'phone' | 'code' | 'totp-setup' | 'totp';
+type Purpose = 'register' | 'reset';
 
 const DEMO_LABEL: Record<string, string> = { ADMIN: 'Admin', RIDER: 'Rider', DOCTOR: 'Doctor' };
 
@@ -21,8 +27,10 @@ function normalisePhone(raw: string) {
 export default function StaffLoginPage() {
   const { user, ready } = useApi();
   const router = useRouter();
-  const [step, setStep] = useState<Step>('phone');
+  const [step, setStep] = useState<Step>('login');
+  const [purpose, setPurpose] = useState<Purpose>('register');
   const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +79,7 @@ export default function StaffLoginPage() {
   }, [resendIn]);
 
   useEffect(() => {
-    if (step !== 'phone') setTimeout(() => codeRef.current?.focus(), 60);
+    if (step === 'code' || step === 'totp' || step === 'totp-setup') setTimeout(() => codeRef.current?.focus(), 60);
   }, [step]);
 
   async function run(fn: () => Promise<void>) {
@@ -101,23 +109,52 @@ export default function StaffLoginPage() {
     }
   }
 
+  function startVerify(p: Purpose) {
+    setPurpose(p);
+    setPassword('');
+    setCode('');
+    setError(null);
+    setStep('phone');
+  }
+
+  function backToLogin() {
+    setPassword('');
+    setCode('');
+    setError(null);
+    setStep('login');
+  }
+
+  /** After any sign-in: wrong portal → point elsewhere; admin → second factor; else home. */
+  async function signedIn(u: { role: string; mfa?: boolean; totpEnabled?: boolean }) {
+    if (!STAFF.has(u.role)) await elsewhere(u.role);
+    if (u.role === 'ADMIN' && !u.mfa) await toTotp(u.totpEnabled);
+    else router.replace(homeFor(u.role));
+  }
+
+  const signIn = () =>
+    run(async () => {
+      const p = normalisePhone(phone);
+      if (!p) throw new Error('Enter a Bangladeshi mobile number, like 01712 345678.');
+      setPhone(p);
+      await signedIn(await api.login(p, password));
+    });
+
   const sendOtp = () =>
     run(async () => {
       const p = normalisePhone(phone);
       if (!p) throw new Error('Enter a Bangladeshi mobile number, like 01712 345678.');
-      await api.requestOtp(p);
+      await api.requestOtp(p, purpose);
       setPhone(p);
       setCode('');
       setStep('code');
       setResendIn(45);
     });
 
-  const verifyOtp = () =>
+  const verifyCode = () =>
     run(async () => {
-      const u = await api.verifyOtp(phone, code);
-      if (!STAFF.has(u.role)) await elsewhere(u.role);
-      if (u.role === 'ADMIN' && !u.mfa) await toTotp(u.totpEnabled);
-      else router.replace(homeFor(u.role));
+      const u = purpose === 'register' ? await api.register(phone, code, password) : await api.resetPassword(phone, code, password);
+      toast(purpose === 'register' ? 'Password set' : 'Password changed');
+      await signedIn(u);
     });
 
   const verifyTotp = () =>
@@ -136,17 +173,28 @@ export default function StaffLoginPage() {
     });
 
   const codeLen = 6;
+  const title =
+    step === 'login' ? (copy?.title ?? 'Staff sign in')
+    : step === 'phone' ? (purpose === 'register' ? 'First-time setup' : 'Reset password')
+    : step === 'code' ? 'Enter the code'
+    : step === 'totp-setup' ? 'Set up two-factor'
+    : 'Authenticator code';
+  const canSubmit =
+    step === 'login' ? phone.trim() !== '' && password !== ''
+    : step === 'phone' ? phone.trim() !== ''
+    : step === 'code' ? code.length === codeLen && password.length >= 8
+    : code.length === codeLen;
 
   return (
     <div className="login">
       <div className="login-card screen">
         <div className="login-mark" aria-hidden="true">+</div>
-        <h1 className="login-title">
-          {step === 'phone' ? (copy?.title ?? 'Staff sign in') : step === 'code' ? 'Enter the code' : step === 'totp-setup' ? 'Set up two-factor' : 'Authenticator code'}
-        </h1>
+        <h1 className="login-title">{title}</h1>
         <p className="muted small login-sub">
-          {step === 'phone' && (copy?.blurb ?? 'Admins, riders and doctors sign in with their registered phone.')}
-          {step === 'code' && <>We sent a 6-digit code to <strong className="mono">{phone}</strong>.</>}
+          {step === 'login' && (copy?.blurb ?? 'Admins, riders and doctors sign in with their registered phone and password.')}
+          {step === 'phone' && purpose === 'register' && 'Signing in for the first time? We’ll text your registered number a code once, then you choose a password.'}
+          {step === 'phone' && purpose === 'reset' && 'We’ll text your number a code so you can choose a new password.'}
+          {step === 'code' && <>We sent a 6-digit code to <strong className="mono">{phone}</strong>. Enter it and choose a password.</>}
           {step === 'totp-setup' && 'Admin accounts need an authenticator app. Add this key, then enter the 6-digit code it shows.'}
           {step === 'totp' && 'Open your authenticator app and enter the current code for BarakaBari.'}
         </p>
@@ -155,13 +203,14 @@ export default function StaffLoginPage() {
           className="stack"
           onSubmit={(e) => {
             e.preventDefault();
-            if (busy) return;
-            if (step === 'phone') void sendOtp();
-            else if (step === 'code') void verifyOtp();
+            if (busy || !canSubmit) return;
+            if (step === 'login') void signIn();
+            else if (step === 'phone') void sendOtp();
+            else if (step === 'code') void verifyCode();
             else void verifyTotp();
           }}
         >
-          {step === 'phone' ? (
+          {step === 'login' || step === 'phone' ? (
             <label className="field">
               Mobile number
               <input
@@ -215,12 +264,42 @@ export default function StaffLoginPage() {
             </>
           )}
 
+          {step === 'login' || step === 'code' ? (
+            <label className="field">
+              {step === 'login' ? 'Password' : 'New password'}
+              <input
+                className="input"
+                type="password"
+                autoComplete={step === 'login' ? 'current-password' : 'new-password'}
+                maxLength={128}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              {step === 'code' ? <span className="muted small">At least 8 characters.</span> : null}
+            </label>
+          ) : null}
+
           {error ? <p className="error" role="alert">{error}</p> : null}
 
-          <button className="btn primary block" disabled={busy || (step !== 'phone' && code.length !== codeLen)}>
-            {busy ? 'Please wait…' : step === 'phone' ? 'Send code' : 'Continue'}
+          <button className="btn primary block" disabled={busy || !canSubmit}>
+            {busy ? 'Please wait…' : step === 'login' ? 'Sign in' : step === 'phone' ? 'Send code' : step === 'code' ? 'Save password' : 'Continue'}
           </button>
 
+          {step === 'login' ? (
+            <div className="row between">
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => startVerify('register')}>
+                First time here?
+              </button>
+              <button type="button" className="btn ghost small" disabled={busy} onClick={() => startVerify('reset')}>
+                Forgot password?
+              </button>
+            </div>
+          ) : null}
+          {step === 'phone' ? (
+            <button type="button" className="btn ghost small" disabled={busy} onClick={backToLogin}>
+              Back to sign in
+            </button>
+          ) : null}
           {step === 'code' ? (
             <div className="row between">
               <button type="button" className="btn ghost small" onClick={() => setStep('phone')}>
@@ -238,7 +317,7 @@ export default function StaffLoginPage() {
           ) : null}
         </form>
 
-        {step === 'phone' && demoRoles.length ? (
+        {step === 'login' && demoRoles.length ? (
           <div className="stack demo">
             <p className="group-label" style={{ margin: '8px 0 0' }}>Demo accounts</p>
             <div className="row wrap" style={{ gap: 8 }}>

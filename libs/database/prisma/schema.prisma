@@ -132,6 +132,11 @@ model User {
   /// AES-GCM encrypted; never stored in plain text.
   totpSecret  String?
   totpEnabled Boolean  @default(false)
+  /// scrypt hash. Null until the number is verified by SMS and a password is chosen.
+  passwordHash   String?
+  /// Wrong passwords in a row; reaching the limit locks password sign-in until lockedUntil.
+  failedLogins   Int       @default(0)
+  lockedUntil    DateTime?
   createdAt   DateTime @default(now())
 
   refreshTokens     RefreshToken[]
