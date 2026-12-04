@@ -1,8 +1,8 @@
 'use client';
 
-import { ApiError } from '@albarakah/ui';
+import { ApiError, Segmented } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { useApi } from '@/lib/api';
 
@@ -10,28 +10,64 @@ import { useApi } from '@/lib/api';
 type Mode = 'login' | 'register' | 'reset';
 
 const COPY: Record<Mode, { title: string; blurb: string }> = {
-  login: { title: 'Sign in', blurb: 'Use your mobile number and password.' },
-  register: { title: 'Create account', blurb: 'We text a code once to verify your number, then you choose a password.' },
+  login: { title: 'Welcome back', blurb: 'Sign in with your mobile number and password.' },
+  register: { title: 'Create your account', blurb: 'We text a code once to verify your number, then you choose a password.' },
   reset: { title: 'Reset password', blurb: 'We text a code to your number so you can choose a new password.' },
 };
+
+/** Server errors that mean "you are on the wrong form": offer the right one in a tap. */
+const REDIRECTS: Record<string, { mode: Mode; label: string }> = {
+  ALREADY_REGISTERED: { mode: 'login', label: 'Sign in instead' },
+  NO_ACCOUNT: { mode: 'register', label: 'Create an account' },
+  NO_PASSWORD: { mode: 'register', label: 'Verify number and set a password' },
+  LOGIN_LOCKED: { mode: 'reset', label: 'Reset password' },
+};
+
+const RESEND_AFTER = 30;
+
+/** Same rule as the server's phoneSchema: 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX. */
+function normalizePhone(raw: string): string | null {
+  const v = raw.replace(/[\s-]/g, '');
+  return /^(\+?88)?01[3-9]\d{8}$/.test(v) ? `+88${v.slice(-11)}` : null;
+}
 
 export default function LoginPage() {
   const { api } = useApi();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('login');
-  const [phone, setPhone] = useState('+880');
+  const [phone, setPhone] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const normalized = normalizePhone(phone);
+  const phoneInvalid = phoneTouched && phone.trim() !== '' && !normalized;
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (sent) codeRef.current?.focus();
+  }, [sent]);
 
   function switchTo(next: Mode) {
     setMode(next);
     setSent(false);
     setCode('');
     setPassword('');
+    setShowPassword(false);
+    setCooldown(0);
     setError(null);
   }
 
@@ -41,7 +77,7 @@ export default function LoginPage() {
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : fallback);
+      setError(err instanceof ApiError ? { message: err.message, code: err.code } : { message: fallback });
     } finally {
       setBusy(false);
     }
@@ -49,20 +85,21 @@ export default function LoginPage() {
 
   const signIn = () =>
     run(async () => {
-      await api.login(phone, password);
+      await api.login(normalized!, password);
       router.replace(nextPath('/account'));
-    }, 'Could not sign in.');
+    }, 'Could not sign in. Check your connection and try again.');
 
   const sendCode = () =>
     run(async () => {
-      await api.requestOtp(phone, mode === 'reset' ? 'reset' : 'register');
+      await api.requestOtp(normalized!, mode === 'reset' ? 'reset' : 'register');
       setSent(true);
-    }, 'Could not send the code.');
+      setCooldown(RESEND_AFTER);
+    }, 'Could not send the code. Try again in a moment.');
 
   const finish = () =>
     run(async () => {
-      if (mode === 'register') await api.register(phone, code, password, name.trim() || undefined);
-      else await api.resetPassword(phone, code, password);
+      if (mode === 'register') await api.register(normalized!, code, password, name.trim() || undefined);
+      else await api.resetPassword(normalized!, code, password);
       router.replace(nextPath('/account'));
     }, 'Could not verify the code.');
 
@@ -72,115 +109,193 @@ export default function LoginPage() {
       router.replace(nextPath('/'));
     }, 'Demo login is unavailable.');
 
+  const ready =
+    !!normalized &&
+    (mode === 'login' ? password.length > 0 : !sent || (code.length === 6 && password.length >= 8));
+
   function submit() {
-    if (busy) return;
+    setPhoneTouched(true);
+    if (busy || !ready) return;
     if (mode === 'login') void signIn();
     else if (!sent) void sendCode();
     else void finish();
   }
 
   const needsPassword = mode === 'login' || sent;
-  const ready = mode === 'login' ? password.length > 0 : !sent || (code.length === 6 && password.length >= 8);
+  const redirect = error?.code ? REDIRECTS[error.code] : undefined;
+  const submitLabel = busy
+    ? 'Please wait…'
+    : mode === 'login'
+      ? 'Sign in'
+      : !sent
+        ? 'Send code'
+        : mode === 'register'
+          ? 'Create account'
+          : 'Save new password';
 
   return (
     <div className="login-screen">
-      <div>
+      <header className="login-head">
         <BrandLockup size={30} />
         <h1 className="title">{COPY[mode].title}</h1>
-        <p className="muted">{sent ? <>We sent a 6-digit code to <strong>{phone}</strong>.</> : COPY[mode].blurb}</p>
-      </div>
+        <p className="muted">
+          {sent ? (
+            <>
+              We sent a 6-digit code to <strong>{normalized}</strong>.
+            </>
+          ) : (
+            COPY[mode].blurb
+          )}
+        </p>
+      </header>
 
       <form
         className="login-panel"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
+        {mode !== 'reset' && !sent && (
+          <Segmented
+            label="Sign in or create an account"
+            value={mode}
+            onChange={switchTo}
+            options={[
+              { value: 'login', label: 'Sign in' },
+              { value: 'register', label: 'Create account' },
+            ]}
+          />
+        )}
+
         <label className="field">
-          Phone
+          Mobile number
           <input
             className="input"
+            type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            placeholder="01XXXXXXXXX"
+            onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
+            onBlur={() => setPhoneTouched(true)}
             inputMode="tel"
             autoComplete="tel"
             autoFocus
+            maxLength={16}
             disabled={sent}
+            aria-invalid={phoneInvalid || undefined}
           />
+          {phoneInvalid && <span className="field-hint bad">Enter a Bangladeshi mobile number, like 01712345678.</span>}
         </label>
+
         {sent && (
           <label className="field">
-            Code
+            6-digit code
             <input
-              className="input"
+              ref={codeRef}
+              className="input code-input"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onChange={(e) => {
+                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+                setCode(v);
+                if (v.length === 6) passwordRef.current?.focus();
+              }}
               inputMode="numeric"
               autoComplete="one-time-code"
+              placeholder="••••••"
               maxLength={6}
             />
           </label>
         )}
+
         {sent && mode === 'register' && (
           <label className="field">
-            Your name
+            Your name <span className="field-opt">optional</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
           </label>
         )}
-        {needsPassword && (
-          <label className="field">
-            {mode === 'login' ? 'Password' : 'New password'}
-            <input
-              className="input"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              minLength={mode === 'login' ? undefined : 8}
-              maxLength={128}
-            />
-            {mode !== 'login' && <span className="muted small">At least 8 characters.</span>}
-          </label>
-        )}
-        {error && <p className="error">{error}</p>}
-        <button type="submit" className="btn primary block" disabled={busy || !ready}>
-          {busy
-            ? 'Please wait…'
-            : mode === 'login'
-              ? 'Sign in'
-              : !sent
-                ? 'Send code'
-                : mode === 'register'
-                  ? 'Create account'
-                  : 'Save new password'}
-        </button>
 
-        {mode === 'login' ? (
-          <>
-            <button type="button" className="btn ghost block" disabled={busy} onClick={() => switchTo('reset')}>
-              Forgot password?
-            </button>
-            <button type="button" className="btn ghost block" disabled={busy} onClick={() => switchTo('register')}>
-              First time here? Create an account
-            </button>
-          </>
-        ) : (
-          <>
-            {sent && (
-              <button type="button" className="btn ghost block" disabled={busy} onClick={() => switchTo(mode)}>
-                Change number
+        {needsPassword && (
+          <div className="field">
+            <div className="field-row">
+              <label htmlFor="login-password">{mode === 'login' ? 'Password' : 'New password'}</label>
+              {mode === 'login' && (
+                <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('reset')}>
+                  Forgot password?
+                </button>
+              )}
+            </div>
+            <div className="pw-wrap">
+              <input
+                ref={passwordRef}
+                id="login-password"
+                className="input"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                maxLength={128}
+              />
+              <button
+                type="button"
+                className="pw-toggle"
+                onClick={() => setShowPassword((s) => !s)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+            {mode !== 'login' && (
+              <span className={`field-hint${password.length >= 8 ? ' ok' : ''}`}>
+                {password.length >= 8 ? '✓ ' : ''}At least 8 characters.
+              </span>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <div className="login-error" role="alert">
+            <p>{error.message}</p>
+            {redirect && redirect.mode !== mode && (
+              <button type="button" className="link-btn" onClick={() => switchTo(redirect.mode)}>
+                {redirect.label} →
               </button>
             )}
-            <button type="button" className="btn ghost block" disabled={busy} onClick={() => switchTo('login')}>
-              Back to sign in
-            </button>
-          </>
+          </div>
         )}
-        <button type="button" className="btn ghost block" disabled={busy} onClick={() => void demo()}>
-          Continue as demo customer
+
+        <button type="submit" className="btn primary block" disabled={busy || !ready}>
+          {submitLabel}
         </button>
+
+        {sent && (
+          <div className="login-links">
+            <button type="button" className="link-btn" disabled={busy || cooldown > 0} onClick={() => void sendCode()}>
+              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+            </button>
+            <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}>
+              Change number
+            </button>
+          </div>
+        )}
+
+        {mode === 'reset' && !sent && (
+          <div className="login-links">
+            <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('login')}>
+              ← Back to sign in
+            </button>
+          </div>
+        )}
       </form>
+
+      {mode === 'login' && (
+        <div className="login-demo">
+          <span className="login-or">or</span>
+          <button type="button" className="btn block" disabled={busy} onClick={() => void demo()}>
+            Continue as demo customer
+          </button>
+        </div>
+      )}
     </div>
   );
 }
