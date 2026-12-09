@@ -80,7 +80,9 @@ export const ModelName = {
   PatientProfile: 'PatientProfile',
   ConsultationFile: 'ConsultationFile',
   Meeting: 'Meeting',
-  ConsultationMessage: 'ConsultationMessage'
+  ConsultationMessage: 'ConsultationMessage',
+  EmailMessage: 'EmailMessage',
+  EmailRecipient: 'EmailRecipient'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -610,6 +612,40 @@ export const ConsultationMessageScalarFieldEnum = {
 } as const
 
 export type ConsultationMessageScalarFieldEnum = (typeof ConsultationMessageScalarFieldEnum)[keyof typeof ConsultationMessageScalarFieldEnum]
+
+
+export const EmailMessageScalarFieldEnum = {
+  id: 'id',
+  senderId: 'senderId',
+  subject: 'subject',
+  body: 'body',
+  audience: 'audience',
+  status: 'status',
+  total: 'total',
+  sent: 'sent',
+  failed: 'failed',
+  createdAt: 'createdAt',
+  finishedAt: 'finishedAt'
+} as const
+
+export type EmailMessageScalarFieldEnum = (typeof EmailMessageScalarFieldEnum)[keyof typeof EmailMessageScalarFieldEnum]
+
+
+export const EmailRecipientScalarFieldEnum = {
+  id: 'id',
+  messageId: 'messageId',
+  userId: 'userId',
+  email: 'email',
+  name: 'name',
+  status: 'status',
+  attempts: 'attempts',
+  providerId: 'providerId',
+  error: 'error',
+  sentAt: 'sentAt',
+  createdAt: 'createdAt'
+} as const
+
+export type EmailRecipientScalarFieldEnum = (typeof EmailRecipientScalarFieldEnum)[keyof typeof EmailRecipientScalarFieldEnum]
 
 
 export const SortOrder = {

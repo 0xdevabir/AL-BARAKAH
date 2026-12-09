@@ -20,6 +20,7 @@ Clone the repo, `cp .env.example .env`, and change these:
 | `PUBLIC_API_BASE` | `https://<store domain>/api` |
 | `CORS_ORIGINS` | `https://<store domain>,capacitor://localhost,https://localhost` |
 | `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_SENDER_ID` | `bulksmsbd`, plus your API key and approved sender ID from bulksmsbd.net |
+| `EMAIL_PROVIDER`, `BREVO_API_KEY`, `EMAIL_FROM` | `brevo`, an API key from Brevo (SMTP & API → API keys), and a sender address verified in Brevo (Senders, domains → authenticate the domain for best delivery). Optional `EMAIL_FROM_NAME`, `EMAIL_REPLY_TO`. Powers login codes, invites and Admin → Mail. |
 | `BKASH_MODE` and `BKASH_*` | `sandbox` while testing, `live` with your merchant account |
 | `FIRST_ADMIN_PHONE` | Your phone, as `+8801XXXXXXXXX` |
 

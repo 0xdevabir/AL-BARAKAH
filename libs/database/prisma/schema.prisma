@@ -159,6 +159,8 @@ model User {
   kioskOrgId        String?
   kioskOrg          Organization?  @relation(fields: [kioskOrgId], references: [id])
   partnerRole       PartnerRole?
+  emailsSent        EmailMessage[]   @relation("EmailSender")
+  emailsReceived    EmailRecipient[] @relation("EmailReceived")
 
   @@index([kioskOrgId])
 }
@@ -794,4 +796,60 @@ model ConsultationMessage {
   createdAt      DateTime     @default(now())
 
   @@index([consultationId, createdAt])
+}
+
+enum EmailStatus {
+  QUEUED
+  SENDING
+  SENT
+  PARTIAL
+  FAILED
+}
+
+enum EmailRecipientStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+/// An email an admin wrote in the admin panel. The worker sends it to each recipient separately (Brevo).
+model EmailMessage {
+  id         String      @id @default(cuid())
+  senderId   String?
+  sender     User?       @relation("EmailSender", fields: [senderId], references: [id], onDelete: SetNull)
+  subject    String
+  /// Plain text as written; {{name}} becomes each recipient's name.
+  body       String
+  /// Who it went to, for the history list: "All customers", "3 people", "a@b.com".
+  audience   String
+  status     EmailStatus @default(QUEUED)
+  total      Int         @default(0)
+  sent       Int         @default(0)
+  failed     Int         @default(0)
+  createdAt  DateTime    @default(now())
+  finishedAt DateTime?
+  recipients EmailRecipient[]
+
+  @@index([createdAt])
+}
+
+model EmailRecipient {
+  id         String               @id @default(cuid())
+  messageId  String
+  message    EmailMessage         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?                @relation("EmailReceived", fields: [userId], references: [id], onDelete: SetNull)
+  email      String
+  name       String               @default("")
+  status     EmailRecipientStatus @default(PENDING)
+  attempts   Int                  @default(0)
+  /// The provider's message id, for looking a delivery up in Brevo's logs.
+  providerId String?
+  error      String?
+  sentAt     DateTime?
+  createdAt  DateTime             @default(now())
+
+  @@index([status, createdAt])
+  @@index([messageId, status])
+  @@index([userId])
 }

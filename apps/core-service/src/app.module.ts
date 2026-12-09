@@ -12,6 +12,7 @@ import {
 } from '@albarakah/nest-common';
 import { AdminModule } from './admin/admin.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { MailModule } from './mail/mail.module.js';
 import { ConsultationsModule } from './consultations/consultations.module.js';
 import { CareModule } from './consultations/care.controller.js';
 import { OrdersModule } from './orders/orders.module.js';
@@ -47,6 +48,7 @@ export class AppModule {
         ConsultationsModule,
         CareModule,
         AdminModule,
+        MailModule,
         PortalModule,
         ...(role === 'api' ? [] : [WorkerModule]),
       ],

@@ -19,6 +19,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/inbox', label: 'Inbox', icon: 'list', badge: unread },
     { href: '/admin/people', label: 'Team', icon: 'users' },
     { href: '/admin/customers', label: 'Customers', icon: 'person' },
+    { href: '/admin/mail', label: 'Mail', icon: 'mail' },
     { href: '/admin/consultations', label: 'Consultations', icon: 'stetho' },
     { href: '/admin/prescriptions', label: 'Prescriptions', icon: 'doc' },
     { href: '/admin/partners', label: 'Partners', icon: 'users' },

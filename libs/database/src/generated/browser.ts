@@ -167,3 +167,13 @@ export type Meeting = Prisma.MeetingModel
  * A chat message between the patient and the doctor about one consultation, optionally with a file.
  */
 export type ConsultationMessage = Prisma.ConsultationMessageModel
+/**
+ * Model EmailMessage
+ * An email an admin wrote in the admin panel. The worker sends it to each recipient separately (Brevo).
+ */
+export type EmailMessage = Prisma.EmailMessageModel
+/**
+ * Model EmailRecipient
+ * 
+ */
+export type EmailRecipient = Prisma.EmailRecipientModel

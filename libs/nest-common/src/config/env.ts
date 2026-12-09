@@ -43,8 +43,15 @@ const schema = z.object({
   SMS_API_KEY: z.string().optional(),
   /** The sender ID approved on the BulkSMSBD account. */
   SMS_SENDER_ID: z.string().optional(),
-  EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
+  /** console logs emails (local); brevo sends through Brevo's transactional API; smtp through any mail server. */
+  EMAIL_PROVIDER: z.enum(['console', 'brevo', 'smtp']).default('console'),
+  /** Sender address. With Brevo it must be a sender or domain verified in the Brevo account. */
   EMAIL_FROM: z.email().optional(),
+  EMAIL_FROM_NAME: z.string().min(1).default('BarakaBari'),
+  /** Where replies go; defaults to EMAIL_FROM. */
+  EMAIL_REPLY_TO: z.email().optional(),
+  /** Brevo → SMTP & API → API keys (starts with xkeysib-). */
+  BREVO_API_KEY: z.string().min(1).optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().optional(),
   SMTP_USER: z.string().optional(),
@@ -81,6 +88,9 @@ const schema = z.object({
   if (e.SMS_PROVIDER === 'bulksmsbd' &&!(e.SMS_API_KEY && e.SMS_SENDER_ID)) fail('SMS_API_KEY and SMS_SENDER_ID are required when SMS_PROVIDER=bulksmsbd');
   if (e.EMAIL_PROVIDER === 'smtp' && !(e.SMTP_HOST && e.SMTP_PORT && e.EMAIL_FROM)) {
     fail('SMTP_HOST, SMTP_PORT and EMAIL_FROM are required when EMAIL_PROVIDER=smtp');
+  }
+  if (e.EMAIL_PROVIDER === 'brevo' && !(e.BREVO_API_KEY && e.EMAIL_FROM)) {
+    fail('BREVO_API_KEY and EMAIL_FROM are required when EMAIL_PROVIDER=brevo');
   }
 });
 

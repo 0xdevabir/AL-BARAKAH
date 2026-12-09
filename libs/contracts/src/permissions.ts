@@ -21,6 +21,8 @@ export const PERMISSIONS = {
   'customer:read': ['ADMIN'],
   'audit:read': ['ADMIN'],
   'expense:manage': ['ADMIN'],
+  /** Write and send emails to users from the admin panel. */
+  'mail:send': ['ADMIN'],
   'delivery:work': ['RIDER'],
   'doctor:work': ['DOCTOR'],
   /** Staff of a partner medical centre: send patients to a doctor and follow their sessions. */
