@@ -1,17 +1,17 @@
 {
-  "nodeCount": 5338,
-  "edgeCount": 8363,
+  "nodeCount": 5627,
+  "edgeCount": 8703,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 5338,
+  "totalCount": 5627,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-09T16:52:16.957Z",
-  "lastFile": "page.tsx"
+  "syncedAt": "2026-12-09T17:35:06.184Z",
+  "lastFile": "mail.test.ts"
 }
