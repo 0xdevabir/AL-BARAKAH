@@ -5,7 +5,7 @@ The first production deploy has not happened yet. Every step below ran on one ma
 **Default stack is lite:** Postgres + Redis + auth + core (API+jobs) + gateway + store + staff + edge = **8 containers**. Files go to Cloudflare R2 (no SeaweedFS, no PgBouncer, no dedicated worker). Use `infra/compose.full.yml` only when load requires the heavy split.
 
 ## 1. Prepare the server
-You need an Ubuntu VPS (about **2 vCPU and 4 GB** is enough for lite; 4/8 if you expect heavy traffic) with Docker, and DNS for the store and staff domains. Open only ports 22, 80 and 443. Point an images hostname at Cloudflare for the public R2 bucket (or use the r2.dev URL).
+You need an Ubuntu VPS (about **2 vCPU and 4 GB** is enough for lite; 4/8 if you expect heavy traffic) with Docker, and DNS for the one site domain. Open only ports 22, 80 and 443. Point an images hostname at Cloudflare for the public R2 bucket (or use the r2.dev URL).
 
 ## 2. Configure
 Clone the repo, `cp .env.example .env`, and change these:
@@ -14,11 +14,11 @@ Clone the repo, `cp .env.example .env`, and change these:
 |---|---|
 | `POSTGRES_PASSWORD` | New random value (letters/digits only — it goes inside a URL) |
 | `JWT_SECRET`, `OTP_PEPPER`, `TOTP_ENCRYPTION_KEY` | Each `openssl rand -hex 32`. Changing `TOTP_ENCRYPTION_KEY` later locks admins out of TOTP. |
-| `STORE_DOMAIN`, `STAFF_DOMAIN`, `PARTNER_DOMAIN` | The store name; the staff names, space-separated (`admin.`, `doctors.`, `riders.`, plus `staff.` to redirect old links); the partner portal name (`partners.`) |
+| `STORE_DOMAIN`, `LEGACY_DOMAINS` | The one site name (store, `/admin`, `/doctor`, `/delivery` and `/partner` all live on it; everyone signs in at `/login`); optional old names (`admin.`, `doctors.`, `riders.`, `staff.`, `partners.`), space-separated, which 301 to the same page there |
 | `STORE_URL` | `https://<store domain>` |
-| `STAFF_URL` | `https://<staff domain>` |
+| `STAFF_URL` | `https://<store domain>` (doctor invite links open `/join` on the one site) |
 | `PUBLIC_API_BASE` | `https://<store domain>/api` |
-| `CORS_ORIGINS` | `https://<store domain>,https://<staff domain>,capacitor://localhost,https://localhost` |
+| `CORS_ORIGINS` | `https://<store domain>,capacitor://localhost,https://localhost` |
 | `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_SENDER_ID` | `bulksmsbd`, plus your API key and approved sender ID from bulksmsbd.net |
 | `BKASH_MODE` and `BKASH_*` | `sandbox` while testing, `live` with your merchant account |
 | `FIRST_ADMIN_PHONE` | Your phone, as `+8801XXXXXXXXX` |
@@ -28,7 +28,7 @@ Clone the repo, `cp .env.example .env`, and change these:
 2. On `albarakah-images`, Settings > Public access: connect a custom domain (such as `images.<your domain>`) or enable the r2.dev URL.
 3. On **both** buckets, Settings > CORS policy, allow the browser uploads:
    ```json
-   [{ "AllowedOrigins": ["https://<store domain>", "https://<staff domain>", "capacitor://localhost", "https://localhost"],
+   [{ "AllowedOrigins": ["https://<store domain>", "capacitor://localhost", "https://localhost"],
       "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
    ```
 4. R2 > Manage API tokens > Create API token: permission **Object Read & Write**, applied to those two buckets. Copy the Access Key ID and Secret Access Key (shown once).
@@ -51,7 +51,7 @@ To test bKash with `BKASH_MODE=sandbox`, pay on bKash's page with wallet `017706
 Get one certificate covering store + staff, stored under the store domain's name, before starting nginx in TLS mode:
 
 ```sh
-sudo certbot certonly --standalone -d <store> -d <staff>
+sudo certbot certonly --standalone -d <store> [-d <each legacy name>]
 ```
 
 For renewals, switch certbot to webroot `/var/www/acme` and add a deploy hook: `docker exec albarakah-edge-1 nginx -s reload`.
@@ -71,7 +71,7 @@ Then give the host nginx one server block for the two names. Certbot's nginx plu
 server {
   listen 443 ssl;
   http2 on;
-  server_name <store> <staff>;
+  server_name <store> <legacy names>;
   # ssl_certificate lines from certbot
 
   client_max_body_size 11m;
@@ -88,7 +88,7 @@ server {
 }
 server {
   listen 80;
-  server_name <store> <staff>;
+  server_name <store> <legacy names>;
   return 301 https://$host$request_uri;
 }
 ```

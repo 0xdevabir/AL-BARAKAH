@@ -1,4 +1,5 @@
 map $scheme $fwd_proto { default $scheme; }
+map $host $canonical_host { default ${STORE_DOMAIN}; }
 include /etc/nginx/shared/upstreams.conf;
 
 server {
@@ -13,21 +14,17 @@ ssl_protocols TLSv1.2 TLSv1.3;
 ssl_session_cache shared:SSL:10m;
 add_header Strict-Transport-Security "max-age=31536000" always;
 
+# One site for every account: the store, the staff portals and the partner desk, by path.
 server {
   listen 443 ssl default_server;
   http2 on;
   server_name ${STORE_DOMAIN};
-  include /etc/nginx/shared/store-site.conf;
+  include /etc/nginx/shared/site.conf;
 }
+# The old per-portal names redirect to the same page on the one site.
 server {
   listen 443 ssl;
   http2 on;
-  server_name ${STAFF_DOMAIN};
-  include /etc/nginx/shared/staff-site.conf;
-}
-server {
-  listen 443 ssl;
-  http2 on;
-  server_name ${PARTNER_DOMAIN};
-  include /etc/nginx/shared/partner-site.conf;
+  server_name ${LEGACY_DOMAINS};
+  include /etc/nginx/shared/legacy.conf;
 }

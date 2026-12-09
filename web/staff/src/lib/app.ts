@@ -6,7 +6,8 @@ export function tkToPoisha(value: string): number | null {
 
 export const poishaToTk = (p: number) => (p % 100 === 0 ? String(p / 100) : (p / 100).toFixed(2));
 export { statusLabel, statusTone } from '@albarakah/ui';
-export const homeFor = (role: string) => (role === 'ADMIN' ? '/admin' : role === 'RIDER' ? '/delivery' : role === 'DOCTOR' ? '/doctor' : '/login');
+export const homeFor = (role: string) => (role === 'ADMIN' ? '/admin' : role === 'RIDER' ? '/delivery' : '/doctor');
+export const isStaffRole = (role: string) => role === 'ADMIN' || role === 'RIDER' || role === 'DOCTOR';
 export const message = (err: unknown) => (err instanceof Error ? err.message : 'Something went wrong.');
 
 export const minutesToHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

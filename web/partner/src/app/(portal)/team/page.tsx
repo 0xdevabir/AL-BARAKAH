@@ -48,7 +48,7 @@ export default function TeamPage() {
     <div className="page stack">
       <div>
         <h1 className="h1">Team</h1>
-        <p className="muted">Everyone signs in with their own phone at <span className="mono">partners/{me.org.slug}</span>.</p>
+        <p className="muted">Everyone signs in with their own phone at <span className="mono">barakabari.com/partner/{me.org.slug}</span>.</p>
       </div>
       {pending && !team ? <SkeletonList rows={3} /> : null}
       {team ? (

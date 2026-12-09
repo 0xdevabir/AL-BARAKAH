@@ -5,6 +5,7 @@ import { ApiError, haptic, Skeleton } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
+import { toSignIn } from '@/lib/portal';
 import { message } from '@/lib/app';
 import { CHANNEL, type Channel } from '@/lib/doctor';
 
@@ -118,7 +119,7 @@ export default function JoinPage() {
           <div className="stack">
             <h1 className="login-title">{problem.title}</h1>
             <p className="muted">{problem.body}</p>
-            <button type="button" className="btn primary block" onClick={() => router.replace('/login')}>Go to sign in</button>
+            <button type="button" className="btn primary block" onClick={() => toSignIn()}>Go to sign in</button>
           </div>
         ) : null}
 

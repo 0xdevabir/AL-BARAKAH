@@ -1,47 +1,22 @@
 /**
- * One staff app, served on three domains: admin.<domain>, doctors.<domain> and riders.<domain>. Each domain opens
- * only its own portal, so a doctor's bookmark never lands on admin screens and an admin session stays on its own
- * host (sign-in cookies are per domain). Any other host (localhost, the old staff.<domain>) opens every portal.
+ * Every portal lives on the one site: the store at /, admins at /admin, doctors at /doctor, riders at /delivery
+ * and partners at /partner. Everyone signs in at the store's /login, which sends each account to its portal.
+ * This app keeps only /signin, the admin's authenticator step.
  */
-export type PortalKey = 'admin' | 'doctor' | 'rider';
+const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-export const PORTALS: Record<PortalKey, { sub: string; role: string; title: string; blurb: string; paths: string[] }> = {
-  admin: { sub: 'admin', role: 'ADMIN', title: 'Admin sign in', blurb: 'Sign in with your admin phone, then your authenticator code.', paths: ['/admin'] },
-  doctor: { sub: 'doctors', role: 'DOCTOR', title: 'Doctor sign in', blurb: 'Sign in with the phone number registered with BarakaBari.', paths: ['/doctor', '/join', '/onboarding'] },
-  rider: { sub: 'riders', role: 'RIDER', title: 'Rider sign in', blurb: 'Sign in with your rider phone number to see today’s deliveries.', paths: ['/delivery'] },
-};
-
-const ROLE_PORTAL: Record<string, PortalKey> = { ADMIN: 'admin', DOCTOR: 'doctor', RIDER: 'rider' };
-
-/** The portal a host is locked to, or null when it serves all of them. */
-export function portalForHost(host: string | null | undefined): PortalKey | null {
-  const sub = (host ?? '').toLowerCase().split(':')[0].split('.')[0];
-  return (Object.keys(PORTALS) as PortalKey[]).find((k) => PORTALS[k].sub === sub) ?? null;
+/** Another app's page on this site; on a dev machine, that app's dev server (they share the localhost cookie). */
+export function siteUrl(path: string, devPort: number) {
+  if (base.startsWith('/') || typeof window === 'undefined') return path;
+  return `${window.location.protocol}//${window.location.hostname}:${devPort}${path}`;
 }
 
-/** The portal a path belongs to, for sending old staff.<domain> links to the right new domain. */
-export function portalForPath(path: string): PortalKey {
-  return (Object.keys(PORTALS) as PortalKey[]).find((k) => PORTALS[k].paths.some((p) => path === p || path.startsWith(`${p}/`))) ?? 'admin';
+/** Leave for the one sign-in page, coming back to `next` afterwards. */
+export function toSignIn(next?: string) {
+  window.location.replace(siteUrl(next ? `/login?next=${encodeURIComponent(next)}` : '/login', 3000));
 }
 
-/** The registrable domain: barakabari.com from admin.barakabari.com. */
-export function baseDomain(host: string) {
-  const name = host.toLowerCase().split(':')[0];
-  const parts = name.split('.');
-  return parts.length > 2 ? parts.slice(1).join('.') : name;
-}
-
-/** Where a role signs in, from the host the visitor is on now; null when this host already serves it. */
-export function portalUrlForRole(role: string, host: string): string | null {
-  const key = ROLE_PORTAL[role];
-  if (!key) return null;
-  const here = portalForHost(host);
-  if (!here || here === key) return null;
-  return `https://${PORTALS[key].sub}.${baseDomain(host)}`;
-}
-
-/** Roles this host signs in. */
-export function rolesForHost(host: string): Set<string> {
-  const here = portalForHost(host);
-  return new Set(here ? [PORTALS[here].role] : ['ADMIN', 'RIDER', 'DOCTOR']);
+/** Leave this app for the store (customers) or the partner desk (partners). */
+export function toOwnSite(role: string) {
+  window.location.replace(role === 'PARTNER' ? siteUrl('/partner/desk', 3002) : siteUrl('/', 3000));
 }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { useApi } from '@/lib/api';
+import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
 
 /** login: phone + password. register / reset: the SMS code proves the number, then a password is set. */
 type Mode = 'login' | 'register' | 'reset';
@@ -31,9 +32,37 @@ function normalizePhone(raw: string): string | null {
   return /^(\+?88)?01[3-9]\d{8}$/.test(v) ? `+88${v.slice(-11)}` : null;
 }
 
+const DEMO_LABEL: Record<string, string> = { ADMIN: 'Admin', DOCTOR: 'Doctor', RIDER: 'Rider', PARTNER: 'Partner' };
+
 export default function LoginPage() {
-  const { api } = useApi();
+  const { api, user, ready: sessionReady } = useApi();
   const router = useRouter();
+  const leaving = useRef(false);
+  const [demoRoles, setDemoRoles] = useState<string[]>([]);
+
+  /** The one sign-in for everyone: customers go back to the store, staff and partners to their own portal. */
+  function goOn(u: { role: string; mfa?: boolean }, fallback: string) {
+    leaving.current = true;
+    const next = nextParam();
+    const portal = portalPath(u, next);
+    if (!portal) return router.replace(next && !isPortalPath(next) ? next : fallback);
+    const to = portalHref(portal);
+    if (to.go) window.location.replace(to.href);
+    else router.replace('/');
+  }
+
+  // Already signed in: skip the form.
+  useEffect(() => {
+    if (sessionReady && user && !leaving.current) goOn(user, '/account');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionReady, user]);
+
+  useEffect(() => {
+    api
+      .get<{ roles: string[] }>('/auth/demo-accounts')
+      .then((r) => setDemoRoles((r.roles ?? []).filter((x) => x in DEMO_LABEL)))
+      .catch(() => setDemoRoles([]));
+  }, [api]);
   const [mode, setMode] = useState<Mode>('login');
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
@@ -85,8 +114,7 @@ export default function LoginPage() {
 
   const signIn = () =>
     run(async () => {
-      await api.login(normalized!, password);
-      router.replace(nextPath('/account'));
+      goOn(await api.login(normalized!, password), '/account');
     }, 'Could not sign in. Check your connection and try again.');
 
   const sendCode = () =>
@@ -98,15 +126,17 @@ export default function LoginPage() {
 
   const finish = () =>
     run(async () => {
-      if (mode === 'register') await api.register(normalized!, code, password, name.trim() || undefined);
-      else await api.resetPassword(normalized!, code, password);
-      router.replace(nextPath('/account'));
+      const u =
+        mode === 'register'
+          ? await api.register(normalized!, code, password, name.trim() || undefined)
+          : await api.resetPassword(normalized!, code, password);
+      goOn(u, '/account');
     }, 'Could not verify the code.');
 
-  const demo = () =>
+  const demo = (role = 'CUSTOMER') =>
     run(async () => {
-      await api.demoLogin('CUSTOMER');
-      router.replace(nextPath('/'));
+      await api.demoLogin(role);
+      goOn(api.user!, '/');
     }, 'Demo login is unavailable.');
 
   const ready =
@@ -294,14 +324,23 @@ export default function LoginPage() {
           <button type="button" className="btn block" disabled={busy} onClick={() => void demo()}>
             Continue as demo customer
           </button>
+          {demoRoles.length ? (
+            <div className="login-links">
+              {demoRoles.map((r) => (
+                <button key={r} type="button" className="link-btn" disabled={busy} onClick={() => void demo(r)}>
+                  Demo {DEMO_LABEL[r]}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
       )}
     </div>
   );
 }
 
-/** Where to go after signing in: the page that sent the customer here, if it is one of ours. */
-function nextPath(fallback: string) {
+/** The page that sent the visitor here, if it is one of ours. */
+function nextParam() {
   const next = new URLSearchParams(window.location.search).get('next');
-  return next && /^\/(?![/\\])/.test(next) ? next : fallback;
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
 }

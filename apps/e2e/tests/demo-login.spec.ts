@@ -3,25 +3,23 @@ import { expect, test } from '@playwright/test';
 const STORE = 'http://localhost:3000';
 const STAFF = 'http://localhost:3001';
 
-test('store offers only the customer demo button, and it signs in', async ({ page }) => {
+// One sign-in page for every account; each lands in its own system.
+test('demo customer signs in and stays in the store', async ({ page }) => {
   await page.goto(`${STORE}/login?next=/account`);
-  const buttons = page.getByRole('region', { name: 'Demo sign-in' }).getByRole('button');
-  await expect(buttons).toHaveText(['Continue as Customer']);
-  await buttons.first().click();
+  await page.getByRole('button', { name: 'Continue as demo customer' }).click();
   await expect(page).toHaveURL(`${STORE}/account`);
   await expect(page.getByText('+8801700000004')).toBeVisible();
 });
 
-for (const [role, path] of [['Admin', '/admin'], ['Rider', '/delivery'], ['Doctor', '/doctor']]) {
-  test(`staff ${role} demo button opens that portal`, async ({ page }) => {
-    await page.goto(`${STAFF}/`);
-    await page.getByRole('button', { name: `Continue as ${role}` }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}(/|$)`));
+for (const [role, path] of [['Rider', '/delivery'], ['Doctor', '/doctor']]) {
+  test(`demo ${role} signs in at /login and lands in that portal`, async ({ page }) => {
+    await page.goto(`${STORE}/login`);
+    await page.getByRole('button', { name: `Demo ${role}` }).click();
+    await expect(page).toHaveURL(new RegExp(`^${STAFF}${path}(/|$)`));
   });
 }
 
-test('staff page does not offer a customer demo button', async ({ page }) => {
-  await page.goto(`${STAFF}/`);
-  await expect(page.getByRole('button', { name: 'Continue as Admin' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continue as Customer' })).toHaveCount(0);
+test('signed-out portal visit goes to the one sign-in page', async ({ page }) => {
+  await page.goto(`${STAFF}/admin`);
+  await expect(page).toHaveURL(new RegExp(`^${STORE}/login\\?next=%2Fadmin`));
 });

@@ -7,6 +7,7 @@ import {
   AboutFields, bodyFrom, CallFields, formFrom, meetLinkBad, phoneBad, PhotoPicker, previewOf, type ProfileForm,
 } from '@/components/DoctorProfileFields';
 import { api, useApi, useGet } from '@/lib/api';
+import { toSignIn } from '@/lib/portal';
 import { message } from '@/lib/app';
 import { CHANNEL, type DoctorMe, type Window, WEEKDAYS } from '@/lib/doctor';
 
@@ -41,7 +42,7 @@ export default function DoctorOnboarding() {
   const [view, setView] = useState<'card' | 'profile'>('card');
 
   useEffect(() => {
-    if (ready && !isDoctor) router.replace('/login');
+    if (ready && !isDoctor) toSignIn('/onboarding');
   }, [ready, isDoctor, router]);
 
   // Resume where the doctor left off.

@@ -14,21 +14,19 @@ map $http_x_forwarded_proto $fwd_proto {
   default $http_x_forwarded_proto;
   "" $scheme;
 }
+map $host $canonical_host { default ${STORE_DOMAIN}; }
 
 include /etc/nginx/shared/upstreams.conf;
 
+# One site for every account: the store, the staff portals and the partner desk, by path.
 server {
   listen 80 default_server;
   server_name ${STORE_DOMAIN};
-  include /etc/nginx/shared/store-site.conf;
+  include /etc/nginx/shared/site.conf;
 }
+# The old per-portal names redirect to the same page on the one site.
 server {
   listen 80;
-  server_name ${STAFF_DOMAIN};
-  include /etc/nginx/shared/staff-site.conf;
-}
-server {
-  listen 80;
-  server_name ${PARTNER_DOMAIN};
-  include /etc/nginx/shared/partner-site.conf;
+  server_name ${LEGACY_DOMAINS};
+  include /etc/nginx/shared/legacy.conf;
 }

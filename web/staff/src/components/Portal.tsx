@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useApi } from '@/lib/api';
-import { homeFor } from '@/lib/app';
+import { homeFor, isStaffRole } from '@/lib/app';
+import { toOwnSite, toSignIn } from '@/lib/portal';
 import { Icon } from './Icon';
 
 export interface Tab {
@@ -35,8 +36,12 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
 
   useEffect(() => {
     if (!ready || allowed) return;
-    router.replace(user && !(user.role === 'ADMIN' && !user.mfa) ? homeFor(user.role) : '/login');
-  }, [ready, allowed, router, user]);
+    // Signed out → the one sign-in page; admin without the second factor → /signin; wrong role → its own home.
+    if (!user) toSignIn(pathname);
+    else if (user.role === 'ADMIN' && !user.mfa) router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+    else if (!isStaffRole(user.role)) toOwnSite(user.role);
+    else router.replace(homeFor(user.role));
+  }, [ready, allowed, router, user, pathname]);
 
   // Warm the next screens so tab switches feel instant.
   useEffect(() => {
@@ -61,7 +66,7 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
     if (!(await confirmAction({ title: 'Sign out?', message: 'You will need your phone to sign in again.', confirm: 'Sign out', destructive: true }))) return;
     await api.logout();
     clearQueries();
-    router.replace('/login');
+    toSignIn();
   }
 
   async function more() {

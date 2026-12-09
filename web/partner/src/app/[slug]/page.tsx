@@ -7,7 +7,7 @@ import { BrandMark } from '@/components/BrandMark';
 import { api, useApi, useGet } from '@/lib/api';
 import { applyBrand, type Brand, brandName, normalisePhone, rememberSlug } from '@/lib/brand';
 
-/** The partner's own sign-in page, in its colours and with its logo: partners.<domain>/<slug>. */
+/** The partner's own sign-in page, in its colours and with its logo: <site>/partner/<slug>. */
 export default function PartnerSignIn() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
@@ -116,7 +116,7 @@ export default function PartnerSignIn() {
         <section className="auth-card rise">
           <span className="auth-mark" aria-hidden="true">?</span>
           <h1>Portal not found</h1>
-          <p className="muted">There is no medical partner at <span className="mono">partners/{slug}</span>. Check the address in your welcome message.</p>
+          <p className="muted">There is no medical partner at <span className="mono">partner/{slug}</span>. Check the address in your welcome message.</p>
           <button type="button" className="btn block" onClick={() => { try { localStorage.removeItem('partner:last-slug'); } catch { /* */ } router.replace('/'); }}>Try another address</button>
         </section>
       </main>

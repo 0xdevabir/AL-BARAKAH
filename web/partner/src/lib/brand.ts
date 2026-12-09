@@ -65,10 +65,10 @@ export function since(from: string | number, now = Date.now()) {
   return `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
-/** partners.<domain>/<slug> → the store's address, for links back to BarakaBari. */
+/** The store, for links back to BarakaBari: the same site in production, its dev server locally. */
 export function mainSite() {
   if (typeof window === 'undefined') return '/';
   const { protocol, hostname } = window.location;
   if (hostname === 'localhost' || /^[\d.]+$/.test(hostname)) return `${protocol}//${hostname}:3000`;
-  return `${protocol}//${hostname.replace(/^partners\./, '')}`;
+  return '/';
 }

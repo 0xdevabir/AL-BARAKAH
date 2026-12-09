@@ -3,15 +3,21 @@
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useApi } from '@/lib/api';
-import { homeFor } from '@/lib/app';
+import { homeFor, isStaffRole } from '@/lib/app';
+import { toOwnSite, toSignIn } from '@/lib/portal';
 
-/** Staff land straight in their own portal; there is nothing to browse here. */
+/**
+ * In production / is the store's (the edge sends it there), so this page only opens on a dev server:
+ * staff land in their own portal, everyone else goes to the one sign-in page or their own site.
+ */
 export default function StaffHome() {
   const { user, ready } = useApi();
   const router = useRouter();
   useEffect(() => {
     if (!ready) return;
-    router.replace(user && !(user.role === 'ADMIN' && !user.mfa) ? homeFor(user.role) : '/login');
+    if (!user) toSignIn();
+    else if (!isStaffRole(user.role)) toOwnSite(user.role);
+    else router.replace(user.role === 'ADMIN' && !user.mfa ? '/signin' : homeFor(user.role));
   }, [ready, user, router]);
   return (
     <div className="boot" aria-busy="true">

@@ -2,17 +2,16 @@
 
 import { formatTk } from '@albarakah/domain';
 import { confirmAction, DoctorCard, DoctorProfileView, haptic, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, toast } from '@albarakah/ui';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import {
   AboutFields, bodyFrom, CallFields, formFrom, meetLinkBad, phoneBad, PhotoPicker, previewOf, type ProfileForm, sameForm,
 } from '@/components/DoctorProfileFields';
 import { api, useGet } from '@/lib/api';
+import { toSignIn } from '@/lib/portal';
 import { message } from '@/lib/app';
 import { CHANNEL, type DoctorMe, type DoctorSummary } from '@/lib/doctor';
 
 export default function DoctorProfile() {
-  const router = useRouter();
   const { data: me, pending } = useGet<DoctorMe>('/doctor/me');
   const { data: s } = useGet<DoctorSummary>('/doctor/summary');
   const [f, setF] = useState<ProfileForm | null>(null);
@@ -83,7 +82,7 @@ export default function DoctorProfile() {
               onClick={async () => {
                 if (!(await confirmAction({ title: 'Sign out?', confirm: 'Sign out', destructive: true }))) return;
                 await api.logout();
-                router.replace('/login');
+                toSignIn();
               }}
             >
               <span className="cell-main"><strong className="error">Sign out</strong></span>

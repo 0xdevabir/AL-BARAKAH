@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { SearchBox } from '@/components/SearchBox';
 import { useApi, useGet } from '@/lib/api';
+import { portalHref, portalPath } from '@/lib/portal';
 import { telHref, usePublicSettings } from '@/lib/settings';
 import { useCart } from '@/lib/useCart';
 
@@ -88,6 +89,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useApi();
   useScrollChrome();
+  // Staff and partners have their own portal on this site; the login page sends them itself (it honours ?next).
+  const portal = portalPath(user);
+  useEffect(() => {
+    if (!portal || pathname === '/login') return;
+    const to = portalHref(portal);
+    if (to.go) window.location.replace(to.href);
+  }, [portal, pathname]);
   const { count } = useCart();
   const hotline = usePublicSettings()?.hotlines?.[0];
   const unread = useGet<{ unread: number }>(user ? '/notifications' : null, { staleMs: 30_000, pollMs: 60_000 }).data?.unread ?? 0;
@@ -111,8 +119,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.compact = '0';
   }, [pathname]);
 
-  // Partner medical-centre staff work in their own portal, not the patient app.
-  if (user?.role === 'PARTNER') return <PartnerElsewhere />;
+  // Staff and partner accounts work in their own portal, not the patient app.
+  if (portal && pathname !== '/login') return <PortalElsewhere path={portal} />;
 
   return (
     <div className={`shell${hideBar ? ' bare' : ''}`}>
@@ -239,21 +247,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** partners.<this domain>, so the same build works on any domain. */
-function partnerPortalUrl() {
-  if (typeof window === 'undefined') return '/';
-  const { protocol, hostname, port } = window.location;
-  if (hostname === 'localhost' || /^[\d.]+$/.test(hostname)) return `${protocol}//${hostname}:3002`;
-  return `${protocol}//partners.${hostname.replace(/^www\./, '')}${port ? `:${port}` : ''}`;
-}
-
-function PartnerElsewhere() {
+/** Shown while a staff or partner account moves to its portal; the Android app links out to the website instead. */
+function PortalElsewhere({ path }: { path: string }) {
+  const to = portalHref(path);
+  if (to.go) {
+    return (
+      <div className="page stack screen" aria-busy="true" style={{ minHeight: '100dvh', justifyContent: 'center', alignItems: 'center' }}>
+        <BrandLockup size={34} />
+      </div>
+    );
+  }
   return (
     <div className="page stack screen" style={{ minHeight: '100dvh', justifyContent: 'center', textAlign: 'center', alignItems: 'center' }}>
       <BrandLockup size={34} />
-      <h1 className="title" style={{ margin: '12px 0 0' }}>Your desk has moved</h1>
-      <p className="muted" style={{ maxWidth: '38ch' }}>This phone number belongs to a medical partner&rsquo;s team. Sign in at your partner portal to send patients to a doctor.</p>
-      <a className="btn primary" href={partnerPortalUrl()}>Open the partner portal</a>
+      <h1 className="title" style={{ margin: '12px 0 0' }}>Your portal is on the website</h1>
+      <p className="muted" style={{ maxWidth: '38ch' }}>This number belongs to a BarakaBari team or partner account. Open the website to continue to your portal.</p>
+      <a className="btn primary" href={to.href}>Open my portal</a>
       <button type="button" className="btn ghost small" onClick={() => void signOutHere()}>Sign out here</button>
     </div>
   );

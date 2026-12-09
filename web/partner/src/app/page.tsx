@@ -6,7 +6,7 @@ import { useApi } from '@/lib/api';
 import { lastSlug, mainSite } from '@/lib/brand';
 
 /**
- * partners.<domain>: signed-in staff go to their desk; a device that has signed in before goes to its centre's
+ * <site>/partner: signed-in staff go to their desk; a device that has signed in before goes to its centre's
  * branded sign-in; anyone else types their centre's portal address.
  */
 export default function PartnerHome() {
@@ -46,7 +46,7 @@ export default function PartnerHome() {
           <label className="field">
             Portal address
             <span className="slug-input">
-              <span>partners/</span>
+              <span>partner/</span>
               <input className="input mono" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="diu" autoFocus autoCapitalize="none" autoCorrect="off" />
             </span>
           </label>

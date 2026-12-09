@@ -3,9 +3,9 @@
 # Lite production (default): R2 for files, no pgbouncer, core runs API + jobs.
 #   edge ─┬─ /api/*  → gateway:4000 ─┬─ /auth, /admin/sms → auth:4010
 #         │                           └─ everything else  → core:4020 (SERVICE_ROLE=all)
-#         ├─ store domain → store:3000 (Next)
-#         ├─ staff domains (admin., doctors., riders.) → staff:3001 (Next)
-#         └─ partner domain → partner:3002 (Next)
+#         ├─ /admin /doctor /delivery /join /onboarding /signin /_staff → staff:3001 (Next)
+#         ├─ /partner/* → partner:3002 (Next, basePath /partner)
+#         └─ everything else → store:3000 (Next). One domain; old subdomains 301 here.
 #
 # Heavy split (pgbouncer + dedicated worker + SeaweedFS) lives in compose.full.yml
 # if you outgrow a small VPS.
@@ -141,7 +141,7 @@ services:
       PORT: "3002"
     healthcheck:
       <<: *health
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3002/favicon.svg"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3002/partner/favicon.svg"]
     depends_on:
       gateway: { condition: service_healthy }
 
@@ -158,9 +158,8 @@ services:
     mem_limit: 64m
     environment:
       STORE_DOMAIN: ${STORE_DOMAIN:?set in .env}
-      # Space-separated names are fine, e.g. "admin.example.com doctors.example.com riders.example.com".
-      STAFF_DOMAIN: ${STAFF_DOMAIN:?set in .env}
-      PARTNER_DOMAIN: ${PARTNER_DOMAIN:?set in .env}
+      # Old per-portal names, space-separated; they 301 to the same page on STORE_DOMAIN.
+      LEGACY_DOMAINS: ${LEGACY_DOMAINS:-legacy.invalid}
     volumes:
       - ./nginx/shared:/etc/nginx/shared:ro
       - ./nginx/${EDGE_MODE:-tls}:/etc/nginx/templates:ro
