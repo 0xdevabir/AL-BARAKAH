@@ -356,6 +356,8 @@ export const rxPhotoUploadSchema = z.object({
 export const rxPhotoConfirmSchema = z.object({
   key: z.string().min(1).max(200),
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
+  /** e.g. "Scanned prescription · 2 pages"; defaults to "Prescription page N". */
+  name: z.string().trim().min(1).max(120).optional(),
 });
 /** A partner such as a university medical centre, whose kiosks book on its account. */
 export const organizationSchema = z.object({
@@ -405,4 +407,49 @@ export const payoutPaySchema = z.object({
 export const ledgerAdjustSchema = z.object({
   amountPoisha: z.number().int().min(-10_000_000).max(10_000_000).refine((v) => v !== 0, 'Amount cannot be zero'),
   note: z.string().trim().min(3).max(200),
+});
+
+// ---- scheduled video calls, chat and the floating note taker ----
+
+/** The doctor schedules a video call with the patient: the visit itself or a follow-up. */
+export const meetingScheduleSchema = z.object({
+  startsAt: z.iso.datetime({ offset: true }),
+  durationMinutes: z.number().int().min(5).max(120).default(20),
+  agenda: z.string().trim().max(500).default(''),
+  /** GOOGLE_MEET needs the doctor's Google account connected; LINK uses their own Meet room or a private room. */
+  provider: z.enum(['GOOGLE_MEET', 'LINK']).optional(),
+});
+export const meetingRescheduleSchema = z.object({
+  startsAt: z.iso.datetime({ offset: true }),
+  durationMinutes: z.number().int().min(5).max(120).optional(),
+});
+
+export const CHAT_FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const;
+export const chatUploadSchema = z.object({ contentType: z.enum(CHAT_FILE_TYPES) });
+export const chatMessageSchema = z.object({
+  body: z.string().trim().max(2000).default(''),
+  file: z.object({
+    key: z.string().min(1).max(200),
+    name: z.string().trim().min(1).max(120),
+    contentType: z.enum(CHAT_FILE_TYPES),
+  }).optional(),
+}).refine((m) => m.body.length > 0 || !!m.file, { message: 'Write a message or attach a file' });
+
+/** What the floating note taker saves while the doctor works; never shown to the patient. Lines may be half-typed. */
+const draftItemSchema = z.object({
+  medicine: z.string().max(160).default(''),
+  medicineId: z.string().max(40).optional(),
+  dose: z.string().max(60).default(''),
+  frequency: z.string().max(40).default(''),
+  days: z.number().int().min(0).max(365).default(0),
+  instructions: z.string().max(200).default(''),
+});
+export const rxDraftSchema = z.object({
+  notes: z.string().max(5000).default(''),
+  rx: z.object({
+    diagnosis: z.string().max(300).default(''),
+    items: z.array(draftItemSchema).max(20).default([]),
+    advice: z.string().max(1000).default(''),
+    followUpDays: z.number().int().min(0).max(365).default(0),
+  }).optional(),
 });

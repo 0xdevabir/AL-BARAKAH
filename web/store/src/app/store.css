@@ -1640,3 +1640,67 @@ html[data-scrolled='1'] .doc-filters { background: var(--glass-strong); -webkit-
   .dh-float-a { right: auto; left: 50%; bottom: -22px; margin-left: -105px; }
   .dh-float-b { left: 50%; top: -18px; margin-left: -100px; }
 }
+
+/* ======================================================================
+   Clinical calm (v2) for patients: deeper blues, a care teal for health, and the prescription pad.
+   ====================================================================== */
+body { background: var(--bg); }
+.home-banner {
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 70% at 100% 0%, rgb(79 209 192 / 0.28), transparent 60%),
+    linear-gradient(155deg, #0f2236 0%, #0b4f9c 55%, #0b63c1 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 50px -24px rgb(15 34 54 / 0.7);
+}
+.dh-hero {
+  background:
+    radial-gradient(80% 70% at 100% 0%, rgb(79 209 192 / 0.3), transparent 60%),
+    radial-gradient(70% 60% at 0% 100%, rgb(11 99 193 / 0.45), transparent 60%),
+    linear-gradient(155deg, #0f2236 0%, #0b4b8f 55%, #0b63c1 100%);
+}
+.dh-orb-a { background: #4fd1c0; }
+.dh-orb-b { background: #2b7fd6; }
+.dh-step-ico { background: linear-gradient(150deg, #2b7fd6, var(--care)); border-radius: 13px; }
+.instant-card { background: linear-gradient(150deg, #0b4f9c 0%, #0b63c1 60%, #0f8a7e 130%); }
+.instant-card.on { background: linear-gradient(140deg, #0f2236 0%, #0b4f9c 60%, #0f8a7e 120%); }
+.consult-hero { border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+.consult-hero.live { box-shadow: 0 0 0 2px var(--care), 0 16px 40px -16px rgb(15 138 126 / 0.55); }
+.tabbar a[data-active='true'] { color: var(--accent); }
+.rx-card { border-top: 4px solid var(--care); }
+
+/* The shared prescription a kiosk patient opens from the QR code. */
+.shared-rx { max-width: 620px; padding-top: calc(20px + env(safe-area-inset-top)); }
+.shared-head { display: flex; align-items: center; gap: 12px; }
+.shared-head strong { display: block; font-size: 1.05rem; letter-spacing: -0.01em; }
+.shared-head small { display: block; color: var(--muted); font-size: 0.85rem; }
+
+/* The prescription pad: the one place the product looks like paper, because a prescription is a document. */
+.rx-pad {
+  position: relative; display: flex; flex-direction: column; gap: 16px;
+  padding: 24px 22px 20px; border-radius: 6px; background: #fffefb;
+  box-shadow: 0 0 0 1px rgb(15 34 54 / 0.08), 0 1px 2px rgb(15 34 54 / 0.06), 0 22px 44px -24px rgb(15 34 54 / 0.35);
+  border-top: 5px solid var(--brand, var(--care));
+  font-family: Georgia, 'Noto Serif Bengali', 'Times New Roman', serif;
+}
+.rx-pad small, .rx-pad dt, .rx-pad .muted { font-family: var(--font); }
+.rx-pad-top { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid rgb(15 34 54 / 0.12); }
+.rx-pad-doc { display: block; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; color: #0f2236; }
+.rx-pad-top small { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+.rx-pad-date { flex: none; font-family: var(--font); font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.rx-pad-meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.rx-pad-meta dt { font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+.rx-pad-meta dd { margin: 2px 0 0; font-size: 1.02rem; color: #0f2236; }
+.rx-pad-dx { margin: 0; font-size: 1.02rem; line-height: 1.55; color: #0f2236; }
+.rx-pad-dx small { display: block; font-size: 0.76rem; font-weight: 600; color: var(--muted); }
+.rx-pad-symbol { font-size: 2.4rem; line-height: 1; font-style: italic; color: var(--brand, var(--care-ink)); }
+.rx-pad-items { margin: -6px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 12px; }
+.rx-pad-items li { padding-left: 4px; }
+.rx-pad-items strong { display: block; font-size: 1.08rem; color: #0f2236; }
+.rx-pad-items span { display: block; margin-top: 2px; font-family: var(--font); font-size: 0.9rem; color: var(--muted); }
+.rx-pad-foot { display: flex; flex-wrap: wrap; gap: 10px 28px; padding-top: 14px; border-top: 1px dashed rgb(15 34 54 / 0.18); font-family: var(--font); }
+.rx-pad-foot small { display: block; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+.rx-pad-foot b { font-size: 0.95rem; }
+@media print {
+  .shared-rx > :not(.rx-pad) { display: none !important; }
+  .rx-pad { box-shadow: none; border-radius: 0; }
+}

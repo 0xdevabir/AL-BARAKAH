@@ -1,12 +1,12 @@
 'use client';
 
-import { haptic, useScrollChrome } from '@albarakah/ui';
+import { CallAlerts, haptic, useScrollChrome } from '@albarakah/ui';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { SearchBox } from '@/components/SearchBox';
-import { useApi, useGet } from '@/lib/api';
+import { api, useApi, useGet } from '@/lib/api';
 import { portalHref, portalPath } from '@/lib/portal';
 import { telHref, usePublicSettings } from '@/lib/settings';
 import { useCart } from '@/lib/useCart';
@@ -87,6 +87,7 @@ function tabFor(pathname: string) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { user } = useApi();
   useScrollChrome();
   // Staff and partners have their own portal on this site; the login page sends them itself (it honours ?next).
@@ -108,7 +109,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout');
+  // /r is the prescription a kiosk patient opens from a QR code: just the page, no app chrome.
+  const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout') || pathname === '/r';
   const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart');
   const activeIndex = tabFor(pathname);
   // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
@@ -174,6 +176,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+      {/* Rings when a doctor starts a video call, and drops a banner 10 minutes before. */}
+      <CallAlerts api={api} enabled={!!user && !portal} onOpenChat={(id) => router.push(`/doctors/bookings/${id}?chat=1`)} />
       {!hideBar && (
         <div className="fabs">
           {farDown ? (

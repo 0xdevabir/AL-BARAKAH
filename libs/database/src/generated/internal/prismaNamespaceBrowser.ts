@@ -78,7 +78,9 @@ export const ModelName = {
   Expense: 'Expense',
   Notification: 'Notification',
   PatientProfile: 'PatientProfile',
-  ConsultationFile: 'ConsultationFile'
+  ConsultationFile: 'ConsultationFile',
+  Meeting: 'Meeting',
+  ConsultationMessage: 'ConsultationMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -352,6 +354,9 @@ export const DoctorScalarFieldEnum = {
   workplace: 'workplace',
   languages: 'languages',
   isActive: 'isActive',
+  googleEmail: 'googleEmail',
+  googleToken: 'googleToken',
+  googleConnectedAt: 'googleConnectedAt',
   onboardedAt: 'onboardedAt',
   createdAt: 'createdAt'
 } as const
@@ -413,6 +418,7 @@ export const ConsultationScalarFieldEnum = {
   notes: 'notes',
   prescription: 'prescription',
   prescribedAt: 'prescribedAt',
+  rxDraft: 'rxDraft',
   rescheduledCount: 'rescheduledCount',
   cancelledBy: 'cancelledBy',
   cancelReason: 'cancelReason',
@@ -567,6 +573,43 @@ export const ConsultationFileScalarFieldEnum = {
 } as const
 
 export type ConsultationFileScalarFieldEnum = (typeof ConsultationFileScalarFieldEnum)[keyof typeof ConsultationFileScalarFieldEnum]
+
+
+export const MeetingScalarFieldEnum = {
+  id: 'id',
+  consultationId: 'consultationId',
+  doctorId: 'doctorId',
+  customerId: 'customerId',
+  title: 'title',
+  agenda: 'agenda',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  provider: 'provider',
+  joinUrl: 'joinUrl',
+  calendarEventId: 'calendarEventId',
+  status: 'status',
+  remindedAt: 'remindedAt',
+  startedAt: 'startedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MeetingScalarFieldEnum = (typeof MeetingScalarFieldEnum)[keyof typeof MeetingScalarFieldEnum]
+
+
+export const ConsultationMessageScalarFieldEnum = {
+  id: 'id',
+  consultationId: 'consultationId',
+  senderId: 'senderId',
+  body: 'body',
+  fileKey: 'fileKey',
+  fileName: 'fileName',
+  contentType: 'contentType',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ConsultationMessageScalarFieldEnum = (typeof ConsultationMessageScalarFieldEnum)[keyof typeof ConsultationMessageScalarFieldEnum]
 
 
 export const SortOrder = {

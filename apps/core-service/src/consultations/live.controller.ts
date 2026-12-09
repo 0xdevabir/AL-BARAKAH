@@ -141,7 +141,7 @@ export class LiveController {
     if (count >= MAX_RX_PHOTOS) throw conflict('TOO_MANY_FILES', `Up to ${MAX_RX_PHOTOS} prescription pages`);
     await this.prisma.consultationFile.upsert({
       where: { key: body.key }, update: {},
-      create: { consultationId: id, uploadedById: u.id, key: body.key, kind: 'RX', name: `Prescription page ${count + 1}`, contentType: body.contentType },
+      create: { consultationId: id, uploadedById: u.id, key: body.key, kind: 'RX', name: body.name ?? `Prescription page ${count + 1}`, contentType: body.contentType },
     });
     await this.prisma.auditLog.create({ data: { actorId: u.id, action: 'rx.photo.add', entity: 'Consultation', entityId: id } });
     // Added after the session was closed: tell the patient now, since closing could not.

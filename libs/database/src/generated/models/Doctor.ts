@@ -51,6 +51,9 @@ export type DoctorMinAggregateOutputType = {
   experienceYears: number | null
   workplace: string | null
   isActive: boolean | null
+  googleEmail: string | null
+  googleToken: string | null
+  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date | null
 }
@@ -70,6 +73,9 @@ export type DoctorMaxAggregateOutputType = {
   experienceYears: number | null
   workplace: string | null
   isActive: boolean | null
+  googleEmail: string | null
+  googleToken: string | null
+  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date | null
 }
@@ -91,6 +97,9 @@ export type DoctorCountAggregateOutputType = {
   workplace: number
   languages: number
   isActive: number
+  googleEmail: number
+  googleToken: number
+  googleConnectedAt: number
   onboardedAt: number
   createdAt: number
   _all: number
@@ -122,6 +131,9 @@ export type DoctorMinAggregateInputType = {
   experienceYears?: true
   workplace?: true
   isActive?: true
+  googleEmail?: true
+  googleToken?: true
+  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
 }
@@ -141,6 +153,9 @@ export type DoctorMaxAggregateInputType = {
   experienceYears?: true
   workplace?: true
   isActive?: true
+  googleEmail?: true
+  googleToken?: true
+  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
 }
@@ -162,6 +177,9 @@ export type DoctorCountAggregateInputType = {
   workplace?: true
   languages?: true
   isActive?: true
+  googleEmail?: true
+  googleToken?: true
+  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
   _all?: true
@@ -270,6 +288,9 @@ export type DoctorGroupByOutputType = {
   workplace: string
   languages: string[]
   isActive: boolean
+  googleEmail: string | null
+  googleToken: string | null
+  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date
   _count: DoctorCountAggregateOutputType | null
@@ -314,6 +335,9 @@ export type DoctorWhereInput = {
   workplace?: Prisma.StringFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolFilter<"Doctor"> | boolean
+  googleEmail?: Prisma.StringNullableFilter<"Doctor"> | string | null
+  googleToken?: Prisma.StringNullableFilter<"Doctor"> | string | null
+  googleConnectedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Doctor"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -322,6 +346,7 @@ export type DoctorWhereInput = {
   invite?: Prisma.XOR<Prisma.DoctorInviteNullableScalarRelationFilter, Prisma.DoctorInviteWhereInput> | null
   ledger?: Prisma.DoctorLedgerEntryListRelationFilter
   payouts?: Prisma.DoctorPayoutListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
 }
 
 export type DoctorOrderByWithRelationInput = {
@@ -341,6 +366,9 @@ export type DoctorOrderByWithRelationInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  googleEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleConnectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -349,6 +377,7 @@ export type DoctorOrderByWithRelationInput = {
   invite?: Prisma.DoctorInviteOrderByWithRelationInput
   ledger?: Prisma.DoctorLedgerEntryOrderByRelationAggregateInput
   payouts?: Prisma.DoctorPayoutOrderByRelationAggregateInput
+  meetings?: Prisma.MeetingOrderByRelationAggregateInput
 }
 
 export type DoctorWhereUniqueInput = Prisma.AtLeast<{
@@ -371,6 +400,9 @@ export type DoctorWhereUniqueInput = Prisma.AtLeast<{
   workplace?: Prisma.StringFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolFilter<"Doctor"> | boolean
+  googleEmail?: Prisma.StringNullableFilter<"Doctor"> | string | null
+  googleToken?: Prisma.StringNullableFilter<"Doctor"> | string | null
+  googleConnectedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Doctor"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -379,6 +411,7 @@ export type DoctorWhereUniqueInput = Prisma.AtLeast<{
   invite?: Prisma.XOR<Prisma.DoctorInviteNullableScalarRelationFilter, Prisma.DoctorInviteWhereInput> | null
   ledger?: Prisma.DoctorLedgerEntryListRelationFilter
   payouts?: Prisma.DoctorPayoutListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
 }, "id" | "userId" | "bmdcNo">
 
 export type DoctorOrderByWithAggregationInput = {
@@ -398,6 +431,9 @@ export type DoctorOrderByWithAggregationInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  googleEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleConnectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.DoctorCountOrderByAggregateInput
@@ -427,6 +463,9 @@ export type DoctorScalarWhereWithAggregatesInput = {
   workplace?: Prisma.StringWithAggregatesFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolWithAggregatesFilter<"Doctor"> | boolean
+  googleEmail?: Prisma.StringNullableWithAggregatesFilter<"Doctor"> | string | null
+  googleToken?: Prisma.StringNullableWithAggregatesFilter<"Doctor"> | string | null
+  googleConnectedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Doctor"> | Date | string
 }
@@ -447,6 +486,9 @@ export type DoctorCreateInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -455,6 +497,7 @@ export type DoctorCreateInput = {
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateInput = {
@@ -474,6 +517,9 @@ export type DoctorUncheckedCreateInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -481,6 +527,7 @@ export type DoctorUncheckedCreateInput = {
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUpdateInput = {
@@ -499,6 +546,9 @@ export type DoctorUpdateInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -507,6 +557,7 @@ export type DoctorUpdateInput = {
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateInput = {
@@ -526,6 +577,9 @@ export type DoctorUncheckedUpdateInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -533,6 +587,7 @@ export type DoctorUncheckedUpdateInput = {
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateManyInput = {
@@ -552,6 +607,9 @@ export type DoctorCreateManyInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -572,6 +630,9 @@ export type DoctorUpdateManyMutationInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -593,6 +654,9 @@ export type DoctorUncheckedUpdateManyInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -627,6 +691,9 @@ export type DoctorCountOrderByAggregateInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  googleEmail?: Prisma.SortOrder
+  googleToken?: Prisma.SortOrder
+  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -651,6 +718,9 @@ export type DoctorMaxOrderByAggregateInput = {
   experienceYears?: Prisma.SortOrder
   workplace?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  googleEmail?: Prisma.SortOrder
+  googleToken?: Prisma.SortOrder
+  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -670,6 +740,9 @@ export type DoctorMinOrderByAggregateInput = {
   experienceYears?: Prisma.SortOrder
   workplace?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  googleEmail?: Prisma.SortOrder
+  googleToken?: Prisma.SortOrder
+  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -812,6 +885,20 @@ export type DoctorUpdateOneRequiredWithoutPayoutsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorUpdateToOneWithWhereWithoutPayoutsInput, Prisma.DoctorUpdateWithoutPayoutsInput>, Prisma.DoctorUncheckedUpdateWithoutPayoutsInput>
 }
 
+export type DoctorCreateNestedOneWithoutMeetingsInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutMeetingsInput, Prisma.DoctorUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutMeetingsInput
+  connect?: Prisma.DoctorWhereUniqueInput
+}
+
+export type DoctorUpdateOneRequiredWithoutMeetingsNestedInput = {
+  create?: Prisma.XOR<Prisma.DoctorCreateWithoutMeetingsInput, Prisma.DoctorUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.DoctorCreateOrConnectWithoutMeetingsInput
+  upsert?: Prisma.DoctorUpsertWithoutMeetingsInput
+  connect?: Prisma.DoctorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorUpdateToOneWithWhereWithoutMeetingsInput, Prisma.DoctorUpdateWithoutMeetingsInput>, Prisma.DoctorUncheckedUpdateWithoutMeetingsInput>
+}
+
 export type DoctorCreateWithoutUserInput = {
   id?: string
   bmdcNo: string
@@ -828,6 +915,9 @@ export type DoctorCreateWithoutUserInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
@@ -835,6 +925,7 @@ export type DoctorCreateWithoutUserInput = {
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutUserInput = {
@@ -853,6 +944,9 @@ export type DoctorUncheckedCreateWithoutUserInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -860,6 +954,7 @@ export type DoctorUncheckedCreateWithoutUserInput = {
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutUserInput = {
@@ -894,6 +989,9 @@ export type DoctorUpdateWithoutUserInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
@@ -901,6 +999,7 @@ export type DoctorUpdateWithoutUserInput = {
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutUserInput = {
@@ -919,6 +1018,9 @@ export type DoctorUncheckedUpdateWithoutUserInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -926,6 +1028,7 @@ export type DoctorUncheckedUpdateWithoutUserInput = {
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutInviteInput = {
@@ -944,6 +1047,9 @@ export type DoctorCreateWithoutInviteInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -951,6 +1057,7 @@ export type DoctorCreateWithoutInviteInput = {
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutInviteInput = {
@@ -970,12 +1077,16 @@ export type DoctorUncheckedCreateWithoutInviteInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutInviteInput = {
@@ -1010,6 +1121,9 @@ export type DoctorUpdateWithoutInviteInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1017,6 +1131,7 @@ export type DoctorUpdateWithoutInviteInput = {
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutInviteInput = {
@@ -1036,12 +1151,16 @@ export type DoctorUncheckedUpdateWithoutInviteInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutAvailabilityInput = {
@@ -1060,6 +1179,9 @@ export type DoctorCreateWithoutAvailabilityInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1067,6 +1189,7 @@ export type DoctorCreateWithoutAvailabilityInput = {
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutAvailabilityInput = {
@@ -1086,12 +1209,16 @@ export type DoctorUncheckedCreateWithoutAvailabilityInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutAvailabilityInput = {
@@ -1126,6 +1253,9 @@ export type DoctorUpdateWithoutAvailabilityInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1133,6 +1263,7 @@ export type DoctorUpdateWithoutAvailabilityInput = {
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutAvailabilityInput = {
@@ -1152,12 +1283,16 @@ export type DoctorUncheckedUpdateWithoutAvailabilityInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutConsultationsInput = {
@@ -1176,6 +1311,9 @@ export type DoctorCreateWithoutConsultationsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1183,6 +1321,7 @@ export type DoctorCreateWithoutConsultationsInput = {
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutConsultationsInput = {
@@ -1202,12 +1341,16 @@ export type DoctorUncheckedCreateWithoutConsultationsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutConsultationsInput = {
@@ -1242,6 +1385,9 @@ export type DoctorUpdateWithoutConsultationsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1249,6 +1395,7 @@ export type DoctorUpdateWithoutConsultationsInput = {
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutConsultationsInput = {
@@ -1268,12 +1415,16 @@ export type DoctorUncheckedUpdateWithoutConsultationsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutLedgerInput = {
@@ -1292,6 +1443,9 @@ export type DoctorCreateWithoutLedgerInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1299,6 +1453,7 @@ export type DoctorCreateWithoutLedgerInput = {
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutLedgerInput = {
@@ -1318,12 +1473,16 @@ export type DoctorUncheckedCreateWithoutLedgerInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutLedgerInput = {
@@ -1358,6 +1517,9 @@ export type DoctorUpdateWithoutLedgerInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1365,6 +1527,7 @@ export type DoctorUpdateWithoutLedgerInput = {
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutLedgerInput = {
@@ -1384,12 +1547,16 @@ export type DoctorUncheckedUpdateWithoutLedgerInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorCreateWithoutPayoutsInput = {
@@ -1408,6 +1575,9 @@ export type DoctorCreateWithoutPayoutsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1415,6 +1585,7 @@ export type DoctorCreateWithoutPayoutsInput = {
   consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorUncheckedCreateWithoutPayoutsInput = {
@@ -1434,12 +1605,16 @@ export type DoctorUncheckedCreateWithoutPayoutsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
   invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutDoctorInput
 }
 
 export type DoctorCreateOrConnectWithoutPayoutsInput = {
@@ -1474,6 +1649,9 @@ export type DoctorUpdateWithoutPayoutsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1481,6 +1659,7 @@ export type DoctorUpdateWithoutPayoutsInput = {
   consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutDoctorNestedInput
 }
 
 export type DoctorUncheckedUpdateWithoutPayoutsInput = {
@@ -1500,12 +1679,148 @@ export type DoctorUncheckedUpdateWithoutPayoutsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
   invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
   ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorCreateWithoutMeetingsInput = {
+  id?: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutDoctorInput
+  availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorUncheckedCreateWithoutMeetingsInput = {
+  id?: string
+  userId: string
+  bmdcNo: string
+  specialty: string
+  tier?: $Enums.DoctorTier
+  bio?: string
+  feePoisha?: number | null
+  channels?: Prisma.DoctorCreatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: string | null
+  whatsapp?: string | null
+  photoUrl?: string
+  qualifications?: string
+  experienceYears?: number
+  workplace?: string
+  languages?: Prisma.DoctorCreatelanguagesInput | string[]
+  isActive?: boolean
+  googleEmail?: string | null
+  googleToken?: string | null
+  googleConnectedAt?: Date | string | null
+  onboardedAt?: Date | string | null
+  createdAt?: Date | string
+  availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
+  invite?: Prisma.DoctorInviteUncheckedCreateNestedOneWithoutDoctorInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedCreateNestedManyWithoutDoctorInput
+  payouts?: Prisma.DoctorPayoutUncheckedCreateNestedManyWithoutDoctorInput
+}
+
+export type DoctorCreateOrConnectWithoutMeetingsInput = {
+  where: Prisma.DoctorWhereUniqueInput
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutMeetingsInput, Prisma.DoctorUncheckedCreateWithoutMeetingsInput>
+}
+
+export type DoctorUpsertWithoutMeetingsInput = {
+  update: Prisma.XOR<Prisma.DoctorUpdateWithoutMeetingsInput, Prisma.DoctorUncheckedUpdateWithoutMeetingsInput>
+  create: Prisma.XOR<Prisma.DoctorCreateWithoutMeetingsInput, Prisma.DoctorUncheckedCreateWithoutMeetingsInput>
+  where?: Prisma.DoctorWhereInput
+}
+
+export type DoctorUpdateToOneWithWhereWithoutMeetingsInput = {
+  where?: Prisma.DoctorWhereInput
+  data: Prisma.XOR<Prisma.DoctorUpdateWithoutMeetingsInput, Prisma.DoctorUncheckedUpdateWithoutMeetingsInput>
+}
+
+export type DoctorUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
+  availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUpdateManyWithoutDoctorNestedInput
+}
+
+export type DoctorUncheckedUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  bmdcNo?: Prisma.StringFieldUpdateOperationsInput | string
+  specialty?: Prisma.StringFieldUpdateOperationsInput | string
+  tier?: Prisma.EnumDoctorTierFieldUpdateOperationsInput | $Enums.DoctorTier
+  bio?: Prisma.StringFieldUpdateOperationsInput | string
+  feePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  channels?: Prisma.DoctorUpdatechannelsInput | $Enums.ConsultationChannel[]
+  meetLink?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  whatsapp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  qualifications?: Prisma.StringFieldUpdateOperationsInput | string
+  experienceYears?: Prisma.IntFieldUpdateOperationsInput | number
+  workplace?: Prisma.StringFieldUpdateOperationsInput | string
+  languages?: Prisma.DoctorUpdatelanguagesInput | string[]
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
+  invite?: Prisma.DoctorInviteUncheckedUpdateOneWithoutDoctorNestedInput
+  ledger?: Prisma.DoctorLedgerEntryUncheckedUpdateManyWithoutDoctorNestedInput
+  payouts?: Prisma.DoctorPayoutUncheckedUpdateManyWithoutDoctorNestedInput
 }
 
 
@@ -1518,6 +1833,7 @@ export type DoctorCountOutputType = {
   consultations: number
   ledger: number
   payouts: number
+  meetings: number
 }
 
 export type DoctorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1525,6 +1841,7 @@ export type DoctorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   consultations?: boolean | DoctorCountOutputTypeCountConsultationsArgs
   ledger?: boolean | DoctorCountOutputTypeCountLedgerArgs
   payouts?: boolean | DoctorCountOutputTypeCountPayoutsArgs
+  meetings?: boolean | DoctorCountOutputTypeCountMeetingsArgs
 }
 
 /**
@@ -1565,6 +1882,13 @@ export type DoctorCountOutputTypeCountPayoutsArgs<ExtArgs extends runtime.Types.
   where?: Prisma.DoctorPayoutWhereInput
 }
 
+/**
+ * DoctorCountOutputType without action
+ */
+export type DoctorCountOutputTypeCountMeetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MeetingWhereInput
+}
+
 
 export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1583,6 +1907,9 @@ export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
+  googleEmail?: boolean
+  googleToken?: boolean
+  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1591,6 +1918,7 @@ export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   invite?: boolean | Prisma.Doctor$inviteArgs<ExtArgs>
   ledger?: boolean | Prisma.Doctor$ledgerArgs<ExtArgs>
   payouts?: boolean | Prisma.Doctor$payoutsArgs<ExtArgs>
+  meetings?: boolean | Prisma.Doctor$meetingsArgs<ExtArgs>
   _count?: boolean | Prisma.DoctorCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["doctor"]>
 
@@ -1611,6 +1939,9 @@ export type DoctorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
+  googleEmail?: boolean
+  googleToken?: boolean
+  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1633,6 +1964,9 @@ export type DoctorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
+  googleEmail?: boolean
+  googleToken?: boolean
+  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1655,11 +1989,14 @@ export type DoctorSelectScalar = {
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
+  googleEmail?: boolean
+  googleToken?: boolean
+  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
 }
 
-export type DoctorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bmdcNo" | "specialty" | "tier" | "bio" | "feePoisha" | "channels" | "meetLink" | "whatsapp" | "photoUrl" | "qualifications" | "experienceYears" | "workplace" | "languages" | "isActive" | "onboardedAt" | "createdAt", ExtArgs["result"]["doctor"]>
+export type DoctorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bmdcNo" | "specialty" | "tier" | "bio" | "feePoisha" | "channels" | "meetLink" | "whatsapp" | "photoUrl" | "qualifications" | "experienceYears" | "workplace" | "languages" | "isActive" | "googleEmail" | "googleToken" | "googleConnectedAt" | "onboardedAt" | "createdAt", ExtArgs["result"]["doctor"]>
 export type DoctorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   availability?: boolean | Prisma.Doctor$availabilityArgs<ExtArgs>
@@ -1667,6 +2004,7 @@ export type DoctorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   invite?: boolean | Prisma.Doctor$inviteArgs<ExtArgs>
   ledger?: boolean | Prisma.Doctor$ledgerArgs<ExtArgs>
   payouts?: boolean | Prisma.Doctor$payoutsArgs<ExtArgs>
+  meetings?: boolean | Prisma.Doctor$meetingsArgs<ExtArgs>
   _count?: boolean | Prisma.DoctorCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DoctorIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1685,6 +2023,7 @@ export type $DoctorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     invite: Prisma.$DoctorInvitePayload<ExtArgs> | null
     ledger: Prisma.$DoctorLedgerEntryPayload<ExtArgs>[]
     payouts: Prisma.$DoctorPayoutPayload<ExtArgs>[]
+    meetings: Prisma.$MeetingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1715,6 +2054,15 @@ export type $DoctorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     workplace: string
     languages: string[]
     isActive: boolean
+    /**
+     * The Google account the doctor connected, so each visit gets its own Calendar event and Meet link.
+     */
+    googleEmail: string | null
+    /**
+     * AES-GCM encrypted OAuth refresh token; never stored in plain text.
+     */
+    googleToken: string | null
+    googleConnectedAt: Date | null
     /**
      * Set when the doctor finishes the setup wizard. Until then they are not listed or bookable.
      */
@@ -2120,6 +2468,7 @@ export interface Prisma__DoctorClient<T, Null = never, ExtArgs extends runtime.T
   invite<T extends Prisma.Doctor$inviteArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$inviteArgs<ExtArgs>>): Prisma.Prisma__DoctorInviteClient<runtime.Types.Result.GetResult<Prisma.$DoctorInvitePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   ledger<T extends Prisma.Doctor$ledgerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$ledgerArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorLedgerEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   payouts<T extends Prisma.Doctor$payoutsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$payoutsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DoctorPayoutPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  meetings<T extends Prisma.Doctor$meetingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Doctor$meetingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2165,6 +2514,9 @@ export interface DoctorFieldRefs {
   readonly workplace: Prisma.FieldRef<"Doctor", 'String'>
   readonly languages: Prisma.FieldRef<"Doctor", 'String[]'>
   readonly isActive: Prisma.FieldRef<"Doctor", 'Boolean'>
+  readonly googleEmail: Prisma.FieldRef<"Doctor", 'String'>
+  readonly googleToken: Prisma.FieldRef<"Doctor", 'String'>
+  readonly googleConnectedAt: Prisma.FieldRef<"Doctor", 'DateTime'>
   readonly onboardedAt: Prisma.FieldRef<"Doctor", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Doctor", 'DateTime'>
 }
@@ -2680,6 +3032,30 @@ export type Doctor$payoutsArgs<ExtArgs extends runtime.Types.Extensions.Internal
   take?: number
   skip?: number
   distinct?: Prisma.DoctorPayoutScalarFieldEnum | Prisma.DoctorPayoutScalarFieldEnum[]
+}
+
+/**
+ * Doctor.meetings
+ */
+export type Doctor$meetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Meeting
+   */
+  select?: Prisma.MeetingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Meeting
+   */
+  omit?: Prisma.MeetingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MeetingInclude<ExtArgs> | null
+  where?: Prisma.MeetingWhereInput
+  orderBy?: Prisma.MeetingOrderByWithRelationInput | Prisma.MeetingOrderByWithRelationInput[]
+  cursor?: Prisma.MeetingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MeetingScalarFieldEnum | Prisma.MeetingScalarFieldEnum[]
 }
 
 /**

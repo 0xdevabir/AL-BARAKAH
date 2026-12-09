@@ -164,3 +164,21 @@ export const LedgerType = {
 } as const
 
 export type LedgerType = (typeof LedgerType)[keyof typeof LedgerType]
+
+
+export const MeetingProvider = {
+  GOOGLE_MEET: 'GOOGLE_MEET',
+  LINK: 'LINK'
+} as const
+
+export type MeetingProvider = (typeof MeetingProvider)[keyof typeof MeetingProvider]
+
+
+export const MeetingStatus = {
+  SCHEDULED: 'SCHEDULED',
+  LIVE: 'LIVE',
+  ENDED: 'ENDED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type MeetingStatus = (typeof MeetingStatus)[keyof typeof MeetingStatus]

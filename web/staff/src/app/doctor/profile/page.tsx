@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import {
   AboutFields, bodyFrom, CallFields, formFrom, meetLinkBad, phoneBad, PhotoPicker, previewOf, type ProfileForm, sameForm,
 } from '@/components/DoctorProfileFields';
+import { GoogleConnect } from '@/components/Calls';
 import { api, useGet } from '@/lib/api';
 import { toSignIn } from '@/lib/portal';
 import { message } from '@/lib/app';
@@ -64,6 +65,7 @@ export default function DoctorProfile() {
           <AboutFields f={f} set={set} />
 
           <p className="group-label">Calls</p>
+          <GoogleConnect />
           <CallFields me={me} f={f} set={set} />
 
           <p className="group-label">Set by BarakaBari</p>

@@ -1,7 +1,7 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { confirmAction, fmtDay, fmtTime, haptic, invalidate, SkeletonList, toast } from '@albarakah/ui';
+import { confirmAction, DocPages, fmtDay, fmtTime, haptic, invalidate, QrCard, SkeletonList, toast } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ interface Session {
   prescription: { diagnosis: string; items: RxItem[]; advice: string; followUpDays: number } | null;
   rxPhotos: { id: string; contentType: string; url: string }[];
   rxValidUntil: string | null;
+  nextCall: { joinUrl: string; startsAt: string; status: string; title: string } | null;
   doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string | null; workplace: string | null; photoUrl: string | null } | null;
 }
 
@@ -37,6 +38,7 @@ export default function SessionPage() {
     return () => clearInterval(t);
   }, []);
   const stage = s ? stageOf(s) : null;
+  const { data: share } = useGet<{ url: string; qrSvg: string }>(stage === 'done' ? `/partner/sessions/${id}/share` : null, { staleMs: 3_600_000 });
   useEffect(() => {
     if (stage) setFinal(!['waiting', 'live'].includes(stage));
   }, [stage]);
@@ -128,6 +130,19 @@ export default function SessionPage() {
 
       {stage === 'done' ? (
         <>
+          <div className="no-print">
+            <QrCard
+              api={api}
+              path={`/partner/sessions/${id}/share`}
+              title={`Hand the ${noun.toLowerCase()} their prescription`}
+              text={`They scan this with their phone camera to keep the prescription, scanned pages and ${s.nextCall ? 'their follow-up call' : 'any follow-up call'} on their own phone. No app or sign-in needed. It is printed on the slip too.`}
+            />
+          </div>
+          {s.nextCall ? (
+            <p className="notice no-print" style={{ margin: 0 }}>
+              Follow-up call booked for {fmtDay(s.nextCall.startsAt)}, {fmtTime(s.nextCall.startsAt)}. The {noun.toLowerCase()} joins from the QR page{s.patientPhone ? ' and gets an SMS' : ''}.
+            </p>
+          ) : null}
           <div className="row between no-print">
             <h2 className="h2">Prescription</h2>
             <button type="button" className="btn primary small brand-btn" onClick={() => window.print()}>Print</button>
@@ -169,14 +184,20 @@ export default function SessionPage() {
             {s.rxPhotos.length ? (
               <div className="rx-photos">
                 {s.rxPhotos.map((p) => (
-                  <a key={p.id} href={p.url} target="_blank" rel="noreferrer">
-                    {p.contentType === 'application/pdf' ? <span>PDF prescription</span> : <img src={p.url} alt="Handwritten prescription" />}
-                  </a>
+                  p.contentType === 'application/pdf'
+                    ? <DocPages key={p.id} url={p.url} name="Scanned prescription" />
+                    : <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Handwritten prescription" /></a>
                 ))}
               </div>
             ) : null}
             {!rx?.items.length && !s.rxPhotos.length ? <p className="muted">The doctor did not prescribe medicine for this call.</p> : null}
             <footer className="rx-foot">
+              {share ? (
+                <span className="rx-qr" aria-label="Scan to keep this prescription">
+                  <span dangerouslySetInnerHTML={{ __html: share.qrSvg }} />
+                  <small>Scan to keep it on your phone</small>
+                </span>
+              ) : null}
               {s.doctor ? (
                 <span className="rx-sign">
                   <b>{s.doctor.name}</b>

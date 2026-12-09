@@ -121,6 +121,7 @@ export type ConsultationCountAggregateOutputType = {
   notes: number
   prescription: number
   prescribedAt: number
+  rxDraft: number
   rescheduledCount: number
   cancelledBy: number
   cancelReason: number
@@ -234,6 +235,7 @@ export type ConsultationCountAggregateInputType = {
   notes?: true
   prescription?: true
   prescribedAt?: true
+  rxDraft?: true
   rescheduledCount?: true
   cancelledBy?: true
   cancelReason?: true
@@ -356,6 +358,7 @@ export type ConsultationGroupByOutputType = {
   notes: string | null
   prescription: runtime.JsonValue | null
   prescribedAt: Date | null
+  rxDraft: runtime.JsonValue | null
   rescheduledCount: number
   cancelledBy: string | null
   cancelReason: string | null
@@ -414,6 +417,7 @@ export type ConsultationWhereInput = {
   notes?: Prisma.StringNullableFilter<"Consultation"> | string | null
   prescription?: Prisma.JsonNullableFilter<"Consultation">
   prescribedAt?: Prisma.DateTimeNullableFilter<"Consultation"> | Date | string | null
+  rxDraft?: Prisma.JsonNullableFilter<"Consultation">
   rescheduledCount?: Prisma.IntFilter<"Consultation"> | number
   cancelledBy?: Prisma.StringNullableFilter<"Consultation"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Consultation"> | string | null
@@ -434,6 +438,8 @@ export type ConsultationWhereInput = {
   payments?: Prisma.PaymentListRelationFilter
   orders?: Prisma.OrderListRelationFilter
   files?: Prisma.ConsultationFileListRelationFilter
+  messages?: Prisma.ConsultationMessageListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
 }
 
 export type ConsultationOrderByWithRelationInput = {
@@ -455,6 +461,7 @@ export type ConsultationOrderByWithRelationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   prescription?: Prisma.SortOrderInput | Prisma.SortOrder
   prescribedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  rxDraft?: Prisma.SortOrderInput | Prisma.SortOrder
   rescheduledCount?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -475,6 +482,8 @@ export type ConsultationOrderByWithRelationInput = {
   payments?: Prisma.PaymentOrderByRelationAggregateInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
   files?: Prisma.ConsultationFileOrderByRelationAggregateInput
+  messages?: Prisma.ConsultationMessageOrderByRelationAggregateInput
+  meetings?: Prisma.MeetingOrderByRelationAggregateInput
 }
 
 export type ConsultationWhereUniqueInput = Prisma.AtLeast<{
@@ -499,6 +508,7 @@ export type ConsultationWhereUniqueInput = Prisma.AtLeast<{
   notes?: Prisma.StringNullableFilter<"Consultation"> | string | null
   prescription?: Prisma.JsonNullableFilter<"Consultation">
   prescribedAt?: Prisma.DateTimeNullableFilter<"Consultation"> | Date | string | null
+  rxDraft?: Prisma.JsonNullableFilter<"Consultation">
   rescheduledCount?: Prisma.IntFilter<"Consultation"> | number
   cancelledBy?: Prisma.StringNullableFilter<"Consultation"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Consultation"> | string | null
@@ -519,6 +529,8 @@ export type ConsultationWhereUniqueInput = Prisma.AtLeast<{
   payments?: Prisma.PaymentListRelationFilter
   orders?: Prisma.OrderListRelationFilter
   files?: Prisma.ConsultationFileListRelationFilter
+  messages?: Prisma.ConsultationMessageListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
 }, "id" | "code">
 
 export type ConsultationOrderByWithAggregationInput = {
@@ -540,6 +552,7 @@ export type ConsultationOrderByWithAggregationInput = {
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
   prescription?: Prisma.SortOrderInput | Prisma.SortOrder
   prescribedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  rxDraft?: Prisma.SortOrderInput | Prisma.SortOrder
   rescheduledCount?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -583,6 +596,7 @@ export type ConsultationScalarWhereWithAggregatesInput = {
   notes?: Prisma.StringNullableWithAggregatesFilter<"Consultation"> | string | null
   prescription?: Prisma.JsonNullableWithAggregatesFilter<"Consultation">
   prescribedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Consultation"> | Date | string | null
+  rxDraft?: Prisma.JsonNullableWithAggregatesFilter<"Consultation">
   rescheduledCount?: Prisma.IntWithAggregatesFilter<"Consultation"> | number
   cancelledBy?: Prisma.StringNullableWithAggregatesFilter<"Consultation"> | string | null
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"Consultation"> | string | null
@@ -616,6 +630,7 @@ export type ConsultationCreateInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -635,6 +650,8 @@ export type ConsultationCreateInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateInput = {
@@ -656,6 +673,7 @@ export type ConsultationUncheckedCreateInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -673,6 +691,8 @@ export type ConsultationUncheckedCreateInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUpdateInput = {
@@ -692,6 +712,7 @@ export type ConsultationUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -711,6 +732,8 @@ export type ConsultationUpdateInput = {
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateInput = {
@@ -732,6 +755,7 @@ export type ConsultationUncheckedUpdateInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -749,6 +773,8 @@ export type ConsultationUncheckedUpdateInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationCreateManyInput = {
@@ -770,6 +796,7 @@ export type ConsultationCreateManyInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -803,6 +830,7 @@ export type ConsultationUpdateManyMutationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -837,6 +865,7 @@ export type ConsultationUncheckedUpdateManyInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -887,6 +916,7 @@ export type ConsultationCountOrderByAggregateInput = {
   notes?: Prisma.SortOrder
   prescription?: Prisma.SortOrder
   prescribedAt?: Prisma.SortOrder
+  rxDraft?: Prisma.SortOrder
   rescheduledCount?: Prisma.SortOrder
   cancelledBy?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -1177,6 +1207,34 @@ export type ConsultationUpdateOneRequiredWithoutFilesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ConsultationUpdateToOneWithWhereWithoutFilesInput, Prisma.ConsultationUpdateWithoutFilesInput>, Prisma.ConsultationUncheckedUpdateWithoutFilesInput>
 }
 
+export type ConsultationCreateNestedOneWithoutMeetingsInput = {
+  create?: Prisma.XOR<Prisma.ConsultationCreateWithoutMeetingsInput, Prisma.ConsultationUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.ConsultationCreateOrConnectWithoutMeetingsInput
+  connect?: Prisma.ConsultationWhereUniqueInput
+}
+
+export type ConsultationUpdateOneRequiredWithoutMeetingsNestedInput = {
+  create?: Prisma.XOR<Prisma.ConsultationCreateWithoutMeetingsInput, Prisma.ConsultationUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.ConsultationCreateOrConnectWithoutMeetingsInput
+  upsert?: Prisma.ConsultationUpsertWithoutMeetingsInput
+  connect?: Prisma.ConsultationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ConsultationUpdateToOneWithWhereWithoutMeetingsInput, Prisma.ConsultationUpdateWithoutMeetingsInput>, Prisma.ConsultationUncheckedUpdateWithoutMeetingsInput>
+}
+
+export type ConsultationCreateNestedOneWithoutMessagesInput = {
+  create?: Prisma.XOR<Prisma.ConsultationCreateWithoutMessagesInput, Prisma.ConsultationUncheckedCreateWithoutMessagesInput>
+  connectOrCreate?: Prisma.ConsultationCreateOrConnectWithoutMessagesInput
+  connect?: Prisma.ConsultationWhereUniqueInput
+}
+
+export type ConsultationUpdateOneRequiredWithoutMessagesNestedInput = {
+  create?: Prisma.XOR<Prisma.ConsultationCreateWithoutMessagesInput, Prisma.ConsultationUncheckedCreateWithoutMessagesInput>
+  connectOrCreate?: Prisma.ConsultationCreateOrConnectWithoutMessagesInput
+  upsert?: Prisma.ConsultationUpsertWithoutMessagesInput
+  connect?: Prisma.ConsultationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ConsultationUpdateToOneWithWhereWithoutMessagesInput, Prisma.ConsultationUpdateWithoutMessagesInput>, Prisma.ConsultationUncheckedUpdateWithoutMessagesInput>
+}
+
 export type ConsultationCreateWithoutCustomerInput = {
   id?: string
   code: string
@@ -1194,6 +1252,7 @@ export type ConsultationCreateWithoutCustomerInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1212,6 +1271,8 @@ export type ConsultationCreateWithoutCustomerInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutCustomerInput = {
@@ -1232,6 +1293,7 @@ export type ConsultationUncheckedCreateWithoutCustomerInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1249,6 +1311,8 @@ export type ConsultationUncheckedCreateWithoutCustomerInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutCustomerInput = {
@@ -1299,6 +1363,7 @@ export type ConsultationScalarWhereInput = {
   notes?: Prisma.StringNullableFilter<"Consultation"> | string | null
   prescription?: Prisma.JsonNullableFilter<"Consultation">
   prescribedAt?: Prisma.DateTimeNullableFilter<"Consultation"> | Date | string | null
+  rxDraft?: Prisma.JsonNullableFilter<"Consultation">
   rescheduledCount?: Prisma.IntFilter<"Consultation"> | number
   cancelledBy?: Prisma.StringNullableFilter<"Consultation"> | string | null
   cancelReason?: Prisma.StringNullableFilter<"Consultation"> | string | null
@@ -1332,6 +1397,7 @@ export type ConsultationCreateWithoutOrganizationInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1350,6 +1416,8 @@ export type ConsultationCreateWithoutOrganizationInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutOrganizationInput = {
@@ -1371,6 +1439,7 @@ export type ConsultationUncheckedCreateWithoutOrganizationInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1387,6 +1456,8 @@ export type ConsultationUncheckedCreateWithoutOrganizationInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutOrganizationInput = {
@@ -1432,6 +1503,7 @@ export type ConsultationCreateWithoutOrdersInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1450,6 +1522,8 @@ export type ConsultationCreateWithoutOrdersInput = {
   organization?: Prisma.OrganizationCreateNestedOneWithoutConsultationsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutOrdersInput = {
@@ -1471,6 +1545,7 @@ export type ConsultationUncheckedCreateWithoutOrdersInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1487,6 +1562,8 @@ export type ConsultationUncheckedCreateWithoutOrdersInput = {
   updatedAt?: Date | string
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutOrdersInput = {
@@ -1522,6 +1599,7 @@ export type ConsultationUpdateWithoutOrdersInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1540,6 +1618,8 @@ export type ConsultationUpdateWithoutOrdersInput = {
   organization?: Prisma.OrganizationUpdateOneWithoutConsultationsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutOrdersInput = {
@@ -1561,6 +1641,7 @@ export type ConsultationUncheckedUpdateWithoutOrdersInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1577,6 +1658,8 @@ export type ConsultationUncheckedUpdateWithoutOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationCreateWithoutPaymentsInput = {
@@ -1596,6 +1679,7 @@ export type ConsultationCreateWithoutPaymentsInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1614,6 +1698,8 @@ export type ConsultationCreateWithoutPaymentsInput = {
   organization?: Prisma.OrganizationCreateNestedOneWithoutConsultationsInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutPaymentsInput = {
@@ -1635,6 +1721,7 @@ export type ConsultationUncheckedCreateWithoutPaymentsInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1651,6 +1738,8 @@ export type ConsultationUncheckedCreateWithoutPaymentsInput = {
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutPaymentsInput = {
@@ -1686,6 +1775,7 @@ export type ConsultationUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1704,6 +1794,8 @@ export type ConsultationUpdateWithoutPaymentsInput = {
   organization?: Prisma.OrganizationUpdateOneWithoutConsultationsNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutPaymentsInput = {
@@ -1725,6 +1817,7 @@ export type ConsultationUncheckedUpdateWithoutPaymentsInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1741,6 +1834,8 @@ export type ConsultationUncheckedUpdateWithoutPaymentsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationCreateWithoutDoctorInput = {
@@ -1760,6 +1855,7 @@ export type ConsultationCreateWithoutDoctorInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1778,6 +1874,8 @@ export type ConsultationCreateWithoutDoctorInput = {
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutDoctorInput = {
@@ -1798,6 +1896,7 @@ export type ConsultationUncheckedCreateWithoutDoctorInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1815,6 +1914,8 @@ export type ConsultationUncheckedCreateWithoutDoctorInput = {
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
   files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutDoctorInput = {
@@ -1860,6 +1961,7 @@ export type ConsultationCreateWithoutFilesInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1878,6 +1980,8 @@ export type ConsultationCreateWithoutFilesInput = {
   organization?: Prisma.OrganizationCreateNestedOneWithoutConsultationsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationUncheckedCreateWithoutFilesInput = {
@@ -1899,6 +2003,7 @@ export type ConsultationUncheckedCreateWithoutFilesInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -1915,6 +2020,8 @@ export type ConsultationUncheckedCreateWithoutFilesInput = {
   updatedAt?: Date | string
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
 }
 
 export type ConsultationCreateOrConnectWithoutFilesInput = {
@@ -1950,6 +2057,7 @@ export type ConsultationUpdateWithoutFilesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1968,6 +2076,8 @@ export type ConsultationUpdateWithoutFilesInput = {
   organization?: Prisma.OrganizationUpdateOneWithoutConsultationsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutFilesInput = {
@@ -1989,6 +2099,7 @@ export type ConsultationUncheckedUpdateWithoutFilesInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2005,6 +2116,360 @@ export type ConsultationUncheckedUpdateWithoutFilesInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
+}
+
+export type ConsultationCreateWithoutMeetingsInput = {
+  id?: string
+  code: string
+  startsAt: Date | string
+  endsAt: Date | string
+  status?: $Enums.ConsultationStatus
+  kind?: $Enums.ConsultationKind
+  channel: $Enums.ConsultationChannel
+  acceptedAt?: Date | string | null
+  rejectedBy?: Prisma.ConsultationCreaterejectedByInput | string[]
+  feePoisha: number
+  holdExpiresAt?: Date | string | null
+  reason?: string | null
+  patientPhone: string
+  notes?: string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: number
+  cancelledBy?: string | null
+  cancelReason?: string | null
+  rating?: number | null
+  review?: string | null
+  ratedAt?: Date | string | null
+  specialty?: string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Date | string | null
+  patientName?: string | null
+  memberId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctor?: Prisma.DoctorCreateNestedOneWithoutConsultationsInput
+  customer: Prisma.UserCreateNestedOneWithoutConsultationsInput
+  organization?: Prisma.OrganizationCreateNestedOneWithoutConsultationsInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
+  orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
+  files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageCreateNestedManyWithoutConsultationInput
+}
+
+export type ConsultationUncheckedCreateWithoutMeetingsInput = {
+  id?: string
+  code: string
+  doctorId?: string | null
+  customerId: string
+  startsAt: Date | string
+  endsAt: Date | string
+  status?: $Enums.ConsultationStatus
+  kind?: $Enums.ConsultationKind
+  channel: $Enums.ConsultationChannel
+  acceptedAt?: Date | string | null
+  rejectedBy?: Prisma.ConsultationCreaterejectedByInput | string[]
+  feePoisha: number
+  holdExpiresAt?: Date | string | null
+  reason?: string | null
+  patientPhone: string
+  notes?: string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: number
+  cancelledBy?: string | null
+  cancelReason?: string | null
+  rating?: number | null
+  review?: string | null
+  ratedAt?: Date | string | null
+  specialty?: string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Date | string | null
+  organizationId?: string | null
+  patientName?: string | null
+  memberId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
+  files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  messages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutConsultationInput
+}
+
+export type ConsultationCreateOrConnectWithoutMeetingsInput = {
+  where: Prisma.ConsultationWhereUniqueInput
+  create: Prisma.XOR<Prisma.ConsultationCreateWithoutMeetingsInput, Prisma.ConsultationUncheckedCreateWithoutMeetingsInput>
+}
+
+export type ConsultationUpsertWithoutMeetingsInput = {
+  update: Prisma.XOR<Prisma.ConsultationUpdateWithoutMeetingsInput, Prisma.ConsultationUncheckedUpdateWithoutMeetingsInput>
+  create: Prisma.XOR<Prisma.ConsultationCreateWithoutMeetingsInput, Prisma.ConsultationUncheckedCreateWithoutMeetingsInput>
+  where?: Prisma.ConsultationWhereInput
+}
+
+export type ConsultationUpdateToOneWithWhereWithoutMeetingsInput = {
+  where?: Prisma.ConsultationWhereInput
+  data: Prisma.XOR<Prisma.ConsultationUpdateWithoutMeetingsInput, Prisma.ConsultationUncheckedUpdateWithoutMeetingsInput>
+}
+
+export type ConsultationUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumConsultationStatusFieldUpdateOperationsInput | $Enums.ConsultationStatus
+  kind?: Prisma.EnumConsultationKindFieldUpdateOperationsInput | $Enums.ConsultationKind
+  channel?: Prisma.EnumConsultationChannelFieldUpdateOperationsInput | $Enums.ConsultationChannel
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedBy?: Prisma.ConsultationUpdaterejectedByInput | string[]
+  feePoisha?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
+  cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  specialty?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  patientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  memberId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctor?: Prisma.DoctorUpdateOneWithoutConsultationsNestedInput
+  customer?: Prisma.UserUpdateOneRequiredWithoutConsultationsNestedInput
+  organization?: Prisma.OrganizationUpdateOneWithoutConsultationsNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
+  files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+}
+
+export type ConsultationUncheckedUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumConsultationStatusFieldUpdateOperationsInput | $Enums.ConsultationStatus
+  kind?: Prisma.EnumConsultationKindFieldUpdateOperationsInput | $Enums.ConsultationKind
+  channel?: Prisma.EnumConsultationChannelFieldUpdateOperationsInput | $Enums.ConsultationChannel
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedBy?: Prisma.ConsultationUpdaterejectedByInput | string[]
+  feePoisha?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
+  cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  specialty?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  memberId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
+  files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+}
+
+export type ConsultationCreateWithoutMessagesInput = {
+  id?: string
+  code: string
+  startsAt: Date | string
+  endsAt: Date | string
+  status?: $Enums.ConsultationStatus
+  kind?: $Enums.ConsultationKind
+  channel: $Enums.ConsultationChannel
+  acceptedAt?: Date | string | null
+  rejectedBy?: Prisma.ConsultationCreaterejectedByInput | string[]
+  feePoisha: number
+  holdExpiresAt?: Date | string | null
+  reason?: string | null
+  patientPhone: string
+  notes?: string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: number
+  cancelledBy?: string | null
+  cancelReason?: string | null
+  rating?: number | null
+  review?: string | null
+  ratedAt?: Date | string | null
+  specialty?: string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Date | string | null
+  patientName?: string | null
+  memberId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  doctor?: Prisma.DoctorCreateNestedOneWithoutConsultationsInput
+  customer: Prisma.UserCreateNestedOneWithoutConsultationsInput
+  organization?: Prisma.OrganizationCreateNestedOneWithoutConsultationsInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutConsultationInput
+  orders?: Prisma.OrderCreateNestedManyWithoutConsultationInput
+  files?: Prisma.ConsultationFileCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutConsultationInput
+}
+
+export type ConsultationUncheckedCreateWithoutMessagesInput = {
+  id?: string
+  code: string
+  doctorId?: string | null
+  customerId: string
+  startsAt: Date | string
+  endsAt: Date | string
+  status?: $Enums.ConsultationStatus
+  kind?: $Enums.ConsultationKind
+  channel: $Enums.ConsultationChannel
+  acceptedAt?: Date | string | null
+  rejectedBy?: Prisma.ConsultationCreaterejectedByInput | string[]
+  feePoisha: number
+  holdExpiresAt?: Date | string | null
+  reason?: string | null
+  patientPhone: string
+  notes?: string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: number
+  cancelledBy?: string | null
+  cancelReason?: string | null
+  rating?: number | null
+  review?: string | null
+  ratedAt?: Date | string | null
+  specialty?: string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Date | string | null
+  organizationId?: string | null
+  patientName?: string | null
+  memberId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutConsultationInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutConsultationInput
+  files?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutConsultationInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutConsultationInput
+}
+
+export type ConsultationCreateOrConnectWithoutMessagesInput = {
+  where: Prisma.ConsultationWhereUniqueInput
+  create: Prisma.XOR<Prisma.ConsultationCreateWithoutMessagesInput, Prisma.ConsultationUncheckedCreateWithoutMessagesInput>
+}
+
+export type ConsultationUpsertWithoutMessagesInput = {
+  update: Prisma.XOR<Prisma.ConsultationUpdateWithoutMessagesInput, Prisma.ConsultationUncheckedUpdateWithoutMessagesInput>
+  create: Prisma.XOR<Prisma.ConsultationCreateWithoutMessagesInput, Prisma.ConsultationUncheckedCreateWithoutMessagesInput>
+  where?: Prisma.ConsultationWhereInput
+}
+
+export type ConsultationUpdateToOneWithWhereWithoutMessagesInput = {
+  where?: Prisma.ConsultationWhereInput
+  data: Prisma.XOR<Prisma.ConsultationUpdateWithoutMessagesInput, Prisma.ConsultationUncheckedUpdateWithoutMessagesInput>
+}
+
+export type ConsultationUpdateWithoutMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumConsultationStatusFieldUpdateOperationsInput | $Enums.ConsultationStatus
+  kind?: Prisma.EnumConsultationKindFieldUpdateOperationsInput | $Enums.ConsultationKind
+  channel?: Prisma.EnumConsultationChannelFieldUpdateOperationsInput | $Enums.ConsultationChannel
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedBy?: Prisma.ConsultationUpdaterejectedByInput | string[]
+  feePoisha?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
+  cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  specialty?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  patientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  memberId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  doctor?: Prisma.DoctorUpdateOneWithoutConsultationsNestedInput
+  customer?: Prisma.UserUpdateOneRequiredWithoutConsultationsNestedInput
+  organization?: Prisma.OrganizationUpdateOneWithoutConsultationsNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
+  files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
+}
+
+export type ConsultationUncheckedUpdateWithoutMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  doctorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerId?: Prisma.StringFieldUpdateOperationsInput | string
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumConsultationStatusFieldUpdateOperationsInput | $Enums.ConsultationStatus
+  kind?: Prisma.EnumConsultationKindFieldUpdateOperationsInput | $Enums.ConsultationKind
+  channel?: Prisma.EnumConsultationChannelFieldUpdateOperationsInput | $Enums.ConsultationChannel
+  acceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rejectedBy?: Prisma.ConsultationUpdaterejectedByInput | string[]
+  feePoisha?: Prisma.IntFieldUpdateOperationsInput | number
+  holdExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
+  cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ratedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  specialty?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  triage?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  widenedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  patientName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  memberId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
+  files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationCreateManyCustomerInput = {
@@ -2025,6 +2490,7 @@ export type ConsultationCreateManyCustomerInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2058,6 +2524,7 @@ export type ConsultationUpdateWithoutCustomerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2076,6 +2543,8 @@ export type ConsultationUpdateWithoutCustomerInput = {
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutCustomerInput = {
@@ -2096,6 +2565,7 @@ export type ConsultationUncheckedUpdateWithoutCustomerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2113,6 +2583,8 @@ export type ConsultationUncheckedUpdateWithoutCustomerInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateManyWithoutCustomerInput = {
@@ -2133,6 +2605,7 @@ export type ConsultationUncheckedUpdateManyWithoutCustomerInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2168,6 +2641,7 @@ export type ConsultationCreateManyOrganizationInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2200,6 +2674,7 @@ export type ConsultationUpdateWithoutOrganizationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2218,6 +2693,8 @@ export type ConsultationUpdateWithoutOrganizationInput = {
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutOrganizationInput = {
@@ -2239,6 +2716,7 @@ export type ConsultationUncheckedUpdateWithoutOrganizationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2255,6 +2733,8 @@ export type ConsultationUncheckedUpdateWithoutOrganizationInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateManyWithoutOrganizationInput = {
@@ -2276,6 +2756,7 @@ export type ConsultationUncheckedUpdateManyWithoutOrganizationInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2309,6 +2790,7 @@ export type ConsultationCreateManyDoctorInput = {
   notes?: string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: number
   cancelledBy?: string | null
   cancelReason?: string | null
@@ -2342,6 +2824,7 @@ export type ConsultationUpdateWithoutDoctorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2360,6 +2843,8 @@ export type ConsultationUpdateWithoutDoctorInput = {
   payments?: Prisma.PaymentUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateWithoutDoctorInput = {
@@ -2380,6 +2865,7 @@ export type ConsultationUncheckedUpdateWithoutDoctorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2397,6 +2883,8 @@ export type ConsultationUncheckedUpdateWithoutDoctorInput = {
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutConsultationNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutConsultationNestedInput
   files?: Prisma.ConsultationFileUncheckedUpdateManyWithoutConsultationNestedInput
+  messages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutConsultationNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutConsultationNestedInput
 }
 
 export type ConsultationUncheckedUpdateManyWithoutDoctorInput = {
@@ -2417,6 +2905,7 @@ export type ConsultationUncheckedUpdateManyWithoutDoctorInput = {
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   prescription?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   prescribedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rxDraft?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   rescheduledCount?: Prisma.IntFieldUpdateOperationsInput | number
   cancelledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2442,12 +2931,16 @@ export type ConsultationCountOutputType = {
   payments: number
   orders: number
   files: number
+  messages: number
+  meetings: number
 }
 
 export type ConsultationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payments?: boolean | ConsultationCountOutputTypeCountPaymentsArgs
   orders?: boolean | ConsultationCountOutputTypeCountOrdersArgs
   files?: boolean | ConsultationCountOutputTypeCountFilesArgs
+  messages?: boolean | ConsultationCountOutputTypeCountMessagesArgs
+  meetings?: boolean | ConsultationCountOutputTypeCountMeetingsArgs
 }
 
 /**
@@ -2481,6 +2974,20 @@ export type ConsultationCountOutputTypeCountFilesArgs<ExtArgs extends runtime.Ty
   where?: Prisma.ConsultationFileWhereInput
 }
 
+/**
+ * ConsultationCountOutputType without action
+ */
+export type ConsultationCountOutputTypeCountMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ConsultationMessageWhereInput
+}
+
+/**
+ * ConsultationCountOutputType without action
+ */
+export type ConsultationCountOutputTypeCountMeetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MeetingWhereInput
+}
+
 
 export type ConsultationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2501,6 +3008,7 @@ export type ConsultationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   notes?: boolean
   prescription?: boolean
   prescribedAt?: boolean
+  rxDraft?: boolean
   rescheduledCount?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -2521,6 +3029,8 @@ export type ConsultationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   payments?: boolean | Prisma.Consultation$paymentsArgs<ExtArgs>
   orders?: boolean | Prisma.Consultation$ordersArgs<ExtArgs>
   files?: boolean | Prisma.Consultation$filesArgs<ExtArgs>
+  messages?: boolean | Prisma.Consultation$messagesArgs<ExtArgs>
+  meetings?: boolean | Prisma.Consultation$meetingsArgs<ExtArgs>
   _count?: boolean | Prisma.ConsultationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["consultation"]>
 
@@ -2543,6 +3053,7 @@ export type ConsultationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   notes?: boolean
   prescription?: boolean
   prescribedAt?: boolean
+  rxDraft?: boolean
   rescheduledCount?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -2581,6 +3092,7 @@ export type ConsultationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   notes?: boolean
   prescription?: boolean
   prescribedAt?: boolean
+  rxDraft?: boolean
   rescheduledCount?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -2619,6 +3131,7 @@ export type ConsultationSelectScalar = {
   notes?: boolean
   prescription?: boolean
   prescribedAt?: boolean
+  rxDraft?: boolean
   rescheduledCount?: boolean
   cancelledBy?: boolean
   cancelReason?: boolean
@@ -2635,7 +3148,7 @@ export type ConsultationSelectScalar = {
   updatedAt?: boolean
 }
 
-export type ConsultationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "doctorId" | "customerId" | "startsAt" | "endsAt" | "status" | "kind" | "channel" | "acceptedAt" | "rejectedBy" | "feePoisha" | "holdExpiresAt" | "reason" | "patientPhone" | "notes" | "prescription" | "prescribedAt" | "rescheduledCount" | "cancelledBy" | "cancelReason" | "rating" | "review" | "ratedAt" | "specialty" | "triage" | "widenedAt" | "organizationId" | "patientName" | "memberId" | "createdAt" | "updatedAt", ExtArgs["result"]["consultation"]>
+export type ConsultationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "doctorId" | "customerId" | "startsAt" | "endsAt" | "status" | "kind" | "channel" | "acceptedAt" | "rejectedBy" | "feePoisha" | "holdExpiresAt" | "reason" | "patientPhone" | "notes" | "prescription" | "prescribedAt" | "rxDraft" | "rescheduledCount" | "cancelledBy" | "cancelReason" | "rating" | "review" | "ratedAt" | "specialty" | "triage" | "widenedAt" | "organizationId" | "patientName" | "memberId" | "createdAt" | "updatedAt", ExtArgs["result"]["consultation"]>
 export type ConsultationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   doctor?: boolean | Prisma.Consultation$doctorArgs<ExtArgs>
   customer?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2643,6 +3156,8 @@ export type ConsultationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   payments?: boolean | Prisma.Consultation$paymentsArgs<ExtArgs>
   orders?: boolean | Prisma.Consultation$ordersArgs<ExtArgs>
   files?: boolean | Prisma.Consultation$filesArgs<ExtArgs>
+  messages?: boolean | Prisma.Consultation$messagesArgs<ExtArgs>
+  meetings?: boolean | Prisma.Consultation$meetingsArgs<ExtArgs>
   _count?: boolean | Prisma.ConsultationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ConsultationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2665,6 +3180,8 @@ export type $ConsultationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     payments: Prisma.$PaymentPayload<ExtArgs>[]
     orders: Prisma.$OrderPayload<ExtArgs>[]
     files: Prisma.$ConsultationFilePayload<ExtArgs>[]
+    messages: Prisma.$ConsultationMessagePayload<ExtArgs>[]
+    meetings: Prisma.$MeetingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2700,6 +3217,10 @@ export type $ConsultationPayload<ExtArgs extends runtime.Types.Extensions.Intern
      * When the prescription was written; it can buy prescription medicines for RX_VALID_DAYS after.
      */
     prescribedAt: Date | null
+    /**
+     * The doctor's work in progress from the floating note taker: { rx, notes, savedAt }. Never shown to the patient.
+     */
+    rxDraft: runtime.JsonValue | null
     /**
      * How many times the patient moved this booking; capped so a slot is not held indefinitely.
      */
@@ -3141,6 +3662,8 @@ export interface Prisma__ConsultationClient<T, Null = never, ExtArgs extends run
   payments<T extends Prisma.Consultation$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Consultation$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.Consultation$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Consultation$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   files<T extends Prisma.Consultation$filesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Consultation$filesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  messages<T extends Prisma.Consultation$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Consultation$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  meetings<T extends Prisma.Consultation$meetingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Consultation$meetingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3188,6 +3711,7 @@ export interface ConsultationFieldRefs {
   readonly notes: Prisma.FieldRef<"Consultation", 'String'>
   readonly prescription: Prisma.FieldRef<"Consultation", 'Json'>
   readonly prescribedAt: Prisma.FieldRef<"Consultation", 'DateTime'>
+  readonly rxDraft: Prisma.FieldRef<"Consultation", 'Json'>
   readonly rescheduledCount: Prisma.FieldRef<"Consultation", 'Int'>
   readonly cancelledBy: Prisma.FieldRef<"Consultation", 'String'>
   readonly cancelReason: Prisma.FieldRef<"Consultation", 'String'>
@@ -3710,6 +4234,54 @@ export type Consultation$filesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.ConsultationFileScalarFieldEnum | Prisma.ConsultationFileScalarFieldEnum[]
+}
+
+/**
+ * Consultation.messages
+ */
+export type Consultation$messagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ConsultationMessage
+   */
+  select?: Prisma.ConsultationMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ConsultationMessage
+   */
+  omit?: Prisma.ConsultationMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConsultationMessageInclude<ExtArgs> | null
+  where?: Prisma.ConsultationMessageWhereInput
+  orderBy?: Prisma.ConsultationMessageOrderByWithRelationInput | Prisma.ConsultationMessageOrderByWithRelationInput[]
+  cursor?: Prisma.ConsultationMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ConsultationMessageScalarFieldEnum | Prisma.ConsultationMessageScalarFieldEnum[]
+}
+
+/**
+ * Consultation.meetings
+ */
+export type Consultation$meetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Meeting
+   */
+  select?: Prisma.MeetingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Meeting
+   */
+  omit?: Prisma.MeetingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MeetingInclude<ExtArgs> | null
+  where?: Prisma.MeetingWhereInput
+  orderBy?: Prisma.MeetingOrderByWithRelationInput | Prisma.MeetingOrderByWithRelationInput[]
+  cursor?: Prisma.MeetingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MeetingScalarFieldEnum | Prisma.MeetingScalarFieldEnum[]
 }
 
 /**

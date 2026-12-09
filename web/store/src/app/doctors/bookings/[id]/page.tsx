@@ -1,11 +1,11 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { fmtDay, fmtTime, invalidate, Skeleton, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { CallCard, ChatPanel, DocPages, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useGet } from '@/lib/api';
+import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { calendarLink, CHANNEL, countdown, dayName } from '@/lib/doctors';
 import { addRxToCart, announceRxAdded, type RxCartItem, rxLinePrice } from '@/lib/rxcart';
@@ -20,7 +20,10 @@ interface Booking {
   areaLabel?: string | null;
   patientName?: string | null;
   /** A handwritten prescription the doctor photographed and uploaded. */
-  rxPhotos?: { id: string; contentType: string; createdAt: string; url: string }[];
+  rxPhotos?: { id: string; name?: string; contentType: string; createdAt: string; url: string }[];
+  /** Video calls the doctor scheduled: the visit itself or follow-ups. */
+  meetings?: Meeting[];
+  nextCall?: Meeting | null;
   rating?: number | null; review?: string | null; cancelledBy?: string | null; rescheduledCount?: number;
   /** The in-app video room, once the doctor has accepted. */
   videoLink?: string | null;
@@ -68,6 +71,15 @@ export default function BookingDetailPage() {
     const t = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(t);
   }, []);
+  // A chat notification lands here with ?chat=1: open the conversation and bring it into view.
+  const [chatOpen, setChatOpen] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('chat')) {
+      setChatOpen(true);
+      setTimeout(() => document.getElementById('chat')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 400);
+    }
+  }, []);
+  const { data: unread } = useGet<{ byConsultation: Record<string, number> }>(user ? '/chat/unread' : null, { staleMs: 20_000, pollMs: 60_000 });
 
   if (error) return <div className="page"><p className="error">{error.message}</p></div>;
   if (!b) {
@@ -81,6 +93,9 @@ export default function BookingDetailPage() {
   }
 
   const doc = b.doctor;
+  const calls = (b.meetings ?? []).filter((m) => m.status === 'SCHEDULED' || m.status === 'LIVE');
+  const canChat = !!doc && (b.status === 'CONFIRMED' || b.status === 'COMPLETED');
+  const newMsgs = unread?.byConsultation[b.id] ?? 0;
   const join = b.videoLink ?? doc?.meetLink ?? (doc?.whatsapp ? `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}` : null);
   const startsIn = new Date(b.startsAt).getTime() - now;
   const ended = new Date(b.endsAt).getTime() <= now;
@@ -169,6 +184,15 @@ export default function BookingDetailPage() {
         ) : null}
         {b.status === 'HOLD' ? <p className="notice" style={{ margin: 0 }}>Waiting for payment. The call link appears once it is paid.</p> : null}
       </section>
+
+      {/* While the visit is on, the hero's Join already covers its own call; list follow-ups or extra calls. */}
+      {calls.length && (b.status !== 'CONFIRMED' || calls.length > 1) ? (
+        <section className="stack" style={{ gap: 8 }}>
+          <h2 className="section" style={{ margin: '4px 2px 0' }}>{b.status === 'COMPLETED' ? 'Follow-up calls' : 'Your video call'}</h2>
+          {calls.map((m) => <CallCard key={m.id} m={m} now={now} />)}
+          <p className="muted small" style={{ margin: '0 2px' }}>We remind you 10 minutes before, and ring this app when the doctor starts the call.</p>
+        </section>
+      ) : null}
 
       {stage >= 0 ? (
         <ol className="journey" aria-label="What happens next">
@@ -280,18 +304,42 @@ export default function BookingDetailPage() {
           <p className="muted small" style={{ margin: 0 }}>
             Written by {doc?.name ?? 'your doctor'} on paper and photographed. Show it at any pharmacy, or tap a page to open it full size and save it.
           </p>
-          <div className="rx-photos">
-            {b.rxPhotos.map((p, n) => (
-              <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="rx-photo">
-                {p.contentType === 'application/pdf'
-                  ? <span className="rx-photo-pdf">PDF · page {n + 1}</span>
-                  // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable
-                  : <img src={p.url} alt={`Prescription page ${n + 1}`} loading="lazy" />}
-              </a>
-            ))}
-          </div>
+          {b.rxPhotos.filter((p) => p.contentType === 'application/pdf').map((p) => (
+            <DocPages key={p.id} url={p.url} name={p.name ?? 'Prescription'} />
+          ))}
+          {b.rxPhotos.some((p) => p.contentType !== 'application/pdf') ? (
+            <div className="rx-photos">
+              {b.rxPhotos.filter((p) => p.contentType !== 'application/pdf').map((p, n) => (
+                <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="rx-photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
+                  <img src={p.url} alt={`Prescription page ${n + 1}`} loading="lazy" />
+                </a>
+              ))}
+            </div>
+          ) : null}
           {b.rxValidUntil ? <span className="muted small">Valid for follow-up until {fmtDay(b.rxValidUntil)}.</span> : null}
         </section>
+      ) : null}
+
+      {canChat ? (
+        <section id="chat" className="stack" style={{ gap: 8, scrollMarginTop: 80 }}>
+          {chatOpen ? (
+            <div style={{ height: 'min(560px, 72dvh)' }}><ChatPanel api={api} consultationId={b.id} me={user?.id} /></div>
+          ) : (
+            <button type="button" className="card row press" style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => setChatOpen(true)}>
+              <span className="cell-icon" aria-hidden="true">💬</span>
+              <span className="grow">
+                <strong style={{ display: 'block' }}>Message {doc!.name}</strong>
+                <span className="muted small">Ask a question or send a photo of a report. Private to this visit.</span>
+              </span>
+              {newMsgs ? <span className="chip live">{newMsgs} new</span> : <span className="chev" />}
+            </button>
+          )}
+        </section>
+      ) : null}
+
+      {b.status === 'COMPLETED' && (rx || b.rxPhotos?.length) ? (
+        <QrCard api={api} path={`/consultations/${b.id}/share`} title="Show it at a pharmacy" text="Opens this prescription and its scanned pages on any phone, without signing in. Show the code or share the link." />
       ) : null}
 
       <BookingCare id={b.id} doctorId={b.doctorId} status={b.status} kind={b.kind} rating={b.rating} review={b.review} cancelledBy={b.cancelledBy} />

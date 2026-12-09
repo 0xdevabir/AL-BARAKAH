@@ -1,31 +1,23 @@
 'use client';
 
 import { careArea, DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { api, useGet } from '@/lib/api';
+import { api, useApi, useGet } from '@/lib/api';
 import { message, telLink } from '@/lib/app';
 import {
   type Booking, canClose, CHANNEL, type DoctorMe, FREQ, freqLabel, joinLink, loadTemplates, type PatientHistory, patientOf, printRx, type RxPhoto, type RxTemplate, rxText,
   saveTemplates, visitLabel,
 } from '@/lib/doctor';
+import { clearDraft, EMPTY_ITEM, savedLabel, useVisitDraft } from '@/lib/draft';
 import type { Rx, RxItem } from '@/lib/types';
+import { BookingCalls } from './Calls';
+import { ScanSheet } from './Scanner';
+import { useVisitDock } from './VisitDock';
 
 const INSTR = ['After meal', 'Before meal', 'With water', 'At bedtime', 'Empty stomach'];
 const DAYS = [3, 5, 7, 14, 30];
-const EMPTY_ITEM: RxItem = { medicine: '', dose: '', frequency: '1+0+1', days: 5, instructions: 'After meal' };
-const EMPTY_RX: Rx = { diagnosis: '', items: [{ ...EMPTY_ITEM }], advice: '', followUpDays: 0 };
-const draftKey = (id: string) => `rx-draft:${id}`;
-
-function loadDraft(id: string): { rx: Rx; notes: string } | null {
-  try {
-    const raw = localStorage.getItem(draftKey(id));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** One booking: patient card, guided steps, join, prior visits and the e-prescription composer. */
 export function BookingSheet({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
@@ -39,10 +31,14 @@ export function BookingSheet({ booking, onClose }: { booking: Booking | null; on
 function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
   const { data: hist } = useGet<PatientHistory>(b.organization ? null : `/doctor/patients/${b.customerId}`, { staleMs: 60_000 });
-  const [tab, setTab] = useState<'visit' | 'history'>('visit');
+  const [tab, setTab] = useState<'visit' | 'history' | 'chat'>(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('chat') ? 'chat' : 'visit'));
   const [joined, setJoined] = useState(false);
+  const dock = useVisitDock();
+  const docked = dock.openId === b.id;
+  const { user } = useApi();
   const now = Date.now();
-  const join = joinLink(b.channel, me, b.patientPhone, b.videoLink);
+  // A call the doctor scheduled has its own Meet link; otherwise their room, WhatsApp, or the instant room.
+  const join = b.nextCall?.joinUrl ?? joinLink(b.channel, me, b.patientPhone, b.videoLink);
   const live = b.status === 'CONFIRMED' && new Date(b.startsAt).getTime() - 10 * 60_000 <= now && new Date(b.endsAt).getTime() >= now;
   // A kiosk account is shared by many students, so its history belongs to nobody in particular.
   const past = b.organization ? [] : hist?.visits.filter((v) => v.id !== b.id) ?? [];
@@ -113,10 +109,20 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
             <b>{step > 0 ? '✓' : 1}</b>
             <span className="grow">
               <strong>Start the call</strong>
-              <span className="muted small">{b.channel === 'GOOGLE_MEET' ? 'Opens your Meet room' : 'Opens WhatsApp to the patient'}</span>
+              <span className="muted small">{b.nextCall ? (b.nextCall.provider === 'GOOGLE_MEET' ? 'Opens the Google Meet for this visit' : 'Opens the video room for this visit') : b.channel === 'GOOGLE_MEET' ? 'Opens your Meet room' : b.channel === 'IN_APP' ? 'Opens the video room' : 'Opens WhatsApp to the patient'}</span>
             </span>
             {join ? (
-              <a className={`btn small${live ? ' primary' : ''}`} href={join} target="_blank" rel="noreferrer" onClick={() => setJoined(true)}>
+              <a
+                className={`btn small${live ? ' care' : ''}`}
+                href={join}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                  setJoined(true);
+                  // The note taker floats over the portal while the call runs in its own tab.
+                  dock.open(b.id);
+                }}
+              >
                 <Icon name="video" size={16} /> Join
               </a>
             ) : null}
@@ -137,26 +143,51 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
           </li>
         </ol>
       ) : null}
-      {b.channel === 'GOOGLE_MEET' && me && !me.meetLink ? <p className="error small">Add your Meet link in Profile so you can join.</p> : null}
+      {b.channel === 'GOOGLE_MEET' && me && !me.meetLink && !b.nextCall ? <p className="error small">Add your Meet link in Profile, or connect Google there, so you can join.</p> : null}
+      {b.status !== 'NO_SHOW' ? (
+        <button type="button" className="btn" disabled={docked} onClick={() => dock.open(b.id)}>
+          <Icon name="list" size={18} /> {docked ? 'Note taker is open' : 'Open the floating note taker'}
+        </button>
+      ) : null}
+      <BookingCalls b={b} />
       {b.kind === 'INSTANT' && b.status === 'CONFIRMED' && !b.prescription ? (
         <button type="button" className="btn small ghost" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void release()}>
           ↩ Hand back to the waiting list
         </button>
       ) : null}
 
-      {kiosk ? null : (
-        <Segmented label="Section" value={tab} onChange={setTab} options={[{ value: 'visit', label: 'This visit' }, { value: 'history', label: `Past visits${past.length ? ` · ${past.length}` : ''}` }]} />
-      )}
-      {tab === 'history' && !kiosk ? (
+      <Segmented
+        label="Section"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'visit', label: 'This visit' },
+          { value: 'chat', label: 'Messages' },
+          ...(kiosk ? [] : [{ value: 'history' as const, label: `Past visits${past.length ? ` · ${past.length}` : ''}` }]),
+        ]}
+      />
+      {tab === 'chat' ? (
+        <div style={{ height: 'min(520px, 60dvh)' }}><ChatPanel api={api} consultationId={b.id} me={user?.id} /></div>
+      ) : tab === 'history' && !kiosk ? (
         <History customerId={b.customerId} exclude={b.id} me={me} />
       ) : (
         <>
           {photosOpen || photos?.length ? <RxPhotos id={b.id} photos={photos ?? []} editable={photosOpen} /> : null}
           {b.status === 'CONFIRMED' ? (
-            writable ? <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={onDone} /> : <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
+            !writable ? <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
+            : docked ? <p className="notice">You are writing this prescription in the floating note taker. Finish and send it from there.</p>
+            : <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={onDone} />
           ) : (
             <Outcome b={b} me={me} photos={photos?.length ?? 0} />
           )}
+          {b.status === 'COMPLETED' ? (
+            <QrCard
+              api={api}
+              path={`/doctor/bookings/${b.id}/share`}
+              title={kiosk ? 'QR for the student' : 'Share this prescription'}
+              text={kiosk ? 'The desk shows this too. The student scans it to keep the prescription, scanned pages and any follow-up call on their own phone.' : 'Opens the prescription, scanned pages and any follow-up call on any phone, without signing in.'}
+            />
+          ) : null}
         </>
       )}
     </div>
@@ -301,27 +332,14 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
   );
 }
 
-function Composer({ b, me, lastRx, photos, onDone }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: () => void }) {
-  const draft = loadDraft(b.id);
-  const [rx, setRx] = useState<Rx>(draft?.rx ?? EMPTY_RX);
-  const [notes, setNotes] = useState(draft?.notes ?? '');
+export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: () => void; showNotes?: boolean }) {
+  // Shared with the floating note taker and saved to the server as the doctor types, so nothing is lost.
+  const draft = useVisitDraft(b.id);
+  const { rx, notes, setRx, setNotes } = draft;
+  const saved = savedLabel(draft);
   const [busy, setBusy] = useState(false);
   const [templates, setTemplates] = useState<RxTemplate[]>([]);
-  const [savedAt, setSavedAt] = useState<number | null>(draft ? Date.now() : null);
   useEffect(() => setTemplates(loadTemplates()), []);
-
-  // Keep a draft so a dropped call or closed sheet loses nothing.
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(draftKey(b.id), JSON.stringify({ rx, notes }));
-        setSavedAt(Date.now());
-      } catch {
-        /* storage blocked */
-      }
-    }, 500);
-    return () => clearTimeout(t);
-  }, [b.id, rx, notes]);
 
   const filled = rx.items.filter((i) => i.medicine.trim());
   const blank = !filled.length && !rx.diagnosis.trim() && !rx.advice.trim();
@@ -365,11 +383,7 @@ function Composer({ b, me, lastRx, photos, onDone }: { b: Booking; me?: DoctorMe
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         ...(status === 'COMPLETED' && !blank ? { prescription: { ...rx, items: filled } } : {}),
       });
-      try {
-        localStorage.removeItem(draftKey(b.id));
-      } catch {
-        /* storage blocked */
-      }
+      clearDraft(b.id);
       haptic('success');
       toast(status === 'COMPLETED' ? 'Visit completed — prescription sent' : 'Marked as no-show');
       invalidate('/doctor');
@@ -461,17 +475,19 @@ function Composer({ b, me, lastRx, photos, onDone }: { b: Booking; me?: DoctorMe
           options={[{ value: '0', label: 'None' }, { value: '3', label: '3 d' }, { value: '7', label: '1 wk' }, { value: '14', label: '2 wk' }, { value: '30', label: '1 mo' }]}
         />
       </div>
-      <label className="field">
-        <span>Private notes <span className="muted small">(only you see these)</span></span>
-        <textarea className="input" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-      </label>
+      {showNotes ? (
+        <label className="field">
+          <span>Private notes <span className="muted small">(only you see these)</span></span>
+          <textarea className="input" rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </label>
+      ) : null}
 
       <details className="rx-preview">
         <summary className="muted small">Preview what the patient receives</summary>
         <RxView rx={{ ...rx, items: filled }} patient={patientOf(b)} me={me} when={b.startsAt} />
       </details>
       <div className="row between">
-        <span className="muted small">{savedAt ? '✓ Draft saved on this device' : ''}</span>
+        <span className={`saved-at${saved.ok ? ' ok' : ''}`}>{saved.text}</span>
         <button type="button" className="btn small ghost" onClick={() => void saveTemplate()}>Save as template</button>
       </div>
 
@@ -509,8 +525,9 @@ const RX_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
  * Photos of a prescription written on the doctor's own paper. They reach the patient's app with the visit,
  * or straight away if added after closing it (allowed for two days).
  */
-function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto[]; editable: boolean }) {
+export function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto[]; editable: boolean }) {
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const path = `/doctor/bookings/${id}/rx-photos`;
 
@@ -555,12 +572,16 @@ function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto[]; edi
       <div className="row between">
         <span className="small"><strong>Handwritten ℞</strong> <span className="muted">· {photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
         {editable && photos.length < 6 ? (
-          <label className={`btn small${busy ? ' disabled' : ''}`}>
-            {busy ? 'Uploading…' : '📷 Add photo'}
-            <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden disabled={busy} onChange={(e) => void add(e.target.files)} />
-          </label>
+          <span className="row" style={{ gap: 6 }}>
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>Scan to PDF</button>
+            <label className={`btn small${busy ? ' disabled' : ''}`}>
+              {busy ? 'Uploading…' : 'Upload'}
+              <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden disabled={busy} onChange={(e) => void add(e.target.files)} />
+            </label>
+          </span>
         ) : null}
       </div>
+      <ScanSheet open={scanning} bookingId={id} onClose={() => setScanning(false)} />
       {photos.length ? (
         <div className="rx-photos">
           {photos.map((p) => (
@@ -607,7 +628,7 @@ function TriageCard({ t, area }: { t: Triage; area: string | null }) {
 }
 
 /** The patient's own health profile and shared reports: what the doctor should read before prescribing. */
-function PatientContext({ id }: { id: string }) {
+export function PatientContext({ id }: { id: string }) {
   const { data } = useGet<CareContext>(`/doctor/bookings/${id}/context`, { staleMs: 30_000 });
   if (!data) return null;
   const h = data.health;

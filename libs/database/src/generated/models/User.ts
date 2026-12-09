@@ -302,6 +302,8 @@ export type UserWhereInput = {
   expenses?: Prisma.ExpenseListRelationFilter
   healthProfile?: Prisma.XOR<Prisma.PatientProfileNullableScalarRelationFilter, Prisma.PatientProfileWhereInput> | null
   consultationFiles?: Prisma.ConsultationFileListRelationFilter
+  consultationMessages?: Prisma.ConsultationMessageListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
   kioskOrg?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
 }
 
@@ -334,6 +336,8 @@ export type UserOrderByWithRelationInput = {
   expenses?: Prisma.ExpenseOrderByRelationAggregateInput
   healthProfile?: Prisma.PatientProfileOrderByWithRelationInput
   consultationFiles?: Prisma.ConsultationFileOrderByRelationAggregateInput
+  consultationMessages?: Prisma.ConsultationMessageOrderByRelationAggregateInput
+  meetings?: Prisma.MeetingOrderByRelationAggregateInput
   kioskOrg?: Prisma.OrganizationOrderByWithRelationInput
 }
 
@@ -369,6 +373,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   expenses?: Prisma.ExpenseListRelationFilter
   healthProfile?: Prisma.XOR<Prisma.PatientProfileNullableScalarRelationFilter, Prisma.PatientProfileWhereInput> | null
   consultationFiles?: Prisma.ConsultationFileListRelationFilter
+  consultationMessages?: Prisma.ConsultationMessageListRelationFilter
+  meetings?: Prisma.MeetingListRelationFilter
   kioskOrg?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
 }, "id" | "phone" | "email">
 
@@ -442,6 +448,8 @@ export type UserCreateInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -474,6 +482,8 @@ export type UserUncheckedCreateInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserUpdateInput = {
@@ -504,6 +514,8 @@ export type UserUpdateInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -536,6 +548,8 @@ export type UserUncheckedUpdateInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -945,6 +959,34 @@ export type UserUpdateOneRequiredWithoutConsultationFilesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutConsultationFilesInput, Prisma.UserUpdateWithoutConsultationFilesInput>, Prisma.UserUncheckedUpdateWithoutConsultationFilesInput>
 }
 
+export type UserCreateNestedOneWithoutMeetingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMeetingsInput, Prisma.UserUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMeetingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutMeetingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutMeetingsInput, Prisma.UserUncheckedCreateWithoutMeetingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutMeetingsInput
+  upsert?: Prisma.UserUpsertWithoutMeetingsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutMeetingsInput, Prisma.UserUpdateWithoutMeetingsInput>, Prisma.UserUncheckedUpdateWithoutMeetingsInput>
+}
+
+export type UserCreateNestedOneWithoutConsultationMessagesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConsultationMessagesInput, Prisma.UserUncheckedCreateWithoutConsultationMessagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConsultationMessagesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutConsultationMessagesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutConsultationMessagesInput, Prisma.UserUncheckedCreateWithoutConsultationMessagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutConsultationMessagesInput
+  upsert?: Prisma.UserUpsertWithoutConsultationMessagesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutConsultationMessagesInput, Prisma.UserUpdateWithoutConsultationMessagesInput>, Prisma.UserUncheckedUpdateWithoutConsultationMessagesInput>
+}
+
 export type UserCreateWithoutKioskOrgInput = {
   id?: string
   phone: string
@@ -973,6 +1015,8 @@ export type UserCreateWithoutKioskOrgInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
 }
 
 export type UserUncheckedCreateWithoutKioskOrgInput = {
@@ -1003,6 +1047,8 @@ export type UserUncheckedCreateWithoutKioskOrgInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutKioskOrgInput = {
@@ -1078,6 +1124,8 @@ export type UserCreateWithoutRefreshTokensInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1109,6 +1157,8 @@ export type UserUncheckedCreateWithoutRefreshTokensInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutRefreshTokensInput = {
@@ -1154,6 +1204,8 @@ export type UserUpdateWithoutRefreshTokensInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1185,6 +1237,8 @@ export type UserUncheckedUpdateWithoutRefreshTokensInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutAddressesInput = {
@@ -1214,6 +1268,8 @@ export type UserCreateWithoutAddressesInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1245,6 +1301,8 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutAddressesInput = {
@@ -1290,6 +1348,8 @@ export type UserUpdateWithoutAddressesInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1321,6 +1381,8 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -1350,6 +1412,8 @@ export type UserCreateWithoutOrdersInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1381,6 +1445,8 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -1415,6 +1481,8 @@ export type UserCreateWithoutDeliveriesInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1446,6 +1514,8 @@ export type UserUncheckedCreateWithoutDeliveriesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutDeliveriesInput = {
@@ -1491,6 +1561,8 @@ export type UserUpdateWithoutOrdersInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1522,6 +1594,8 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserUpsertWithoutDeliveriesInput = {
@@ -1562,6 +1636,8 @@ export type UserUpdateWithoutDeliveriesInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1593,6 +1669,8 @@ export type UserUncheckedUpdateWithoutDeliveriesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutDoctorInput = {
@@ -1622,6 +1700,8 @@ export type UserCreateWithoutDoctorInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1653,6 +1733,8 @@ export type UserUncheckedCreateWithoutDoctorInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutDoctorInput = {
@@ -1698,6 +1780,8 @@ export type UserUpdateWithoutDoctorInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1729,6 +1813,8 @@ export type UserUncheckedUpdateWithoutDoctorInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutDoctorInvitesInput = {
@@ -1758,6 +1844,8 @@ export type UserCreateWithoutDoctorInvitesInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1789,6 +1877,8 @@ export type UserUncheckedCreateWithoutDoctorInvitesInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutDoctorInvitesInput = {
@@ -1834,6 +1924,8 @@ export type UserUpdateWithoutDoctorInvitesInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -1865,6 +1957,8 @@ export type UserUncheckedUpdateWithoutDoctorInvitesInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutConsultationsInput = {
@@ -1894,6 +1988,8 @@ export type UserCreateWithoutConsultationsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -1925,6 +2021,8 @@ export type UserUncheckedCreateWithoutConsultationsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutConsultationsInput = {
@@ -1970,6 +2068,8 @@ export type UserUpdateWithoutConsultationsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2001,6 +2101,8 @@ export type UserUncheckedUpdateWithoutConsultationsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutLedgerInput = {
@@ -2030,6 +2132,8 @@ export type UserCreateWithoutLedgerInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2061,6 +2165,8 @@ export type UserUncheckedCreateWithoutLedgerInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutLedgerInput = {
@@ -2106,6 +2212,8 @@ export type UserUpdateWithoutLedgerInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2137,6 +2245,8 @@ export type UserUncheckedUpdateWithoutLedgerInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutAuditLogsInput = {
@@ -2166,6 +2276,8 @@ export type UserCreateWithoutAuditLogsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2197,6 +2309,8 @@ export type UserUncheckedCreateWithoutAuditLogsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutAuditLogsInput = {
@@ -2242,6 +2356,8 @@ export type UserUpdateWithoutAuditLogsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2273,6 +2389,8 @@ export type UserUncheckedUpdateWithoutAuditLogsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutMedicineRequestsInput = {
@@ -2302,6 +2420,8 @@ export type UserCreateWithoutMedicineRequestsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2333,6 +2453,8 @@ export type UserUncheckedCreateWithoutMedicineRequestsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutMedicineRequestsInput = {
@@ -2378,6 +2500,8 @@ export type UserUpdateWithoutMedicineRequestsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2409,6 +2533,8 @@ export type UserUncheckedUpdateWithoutMedicineRequestsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutExpensesInput = {
@@ -2438,6 +2564,8 @@ export type UserCreateWithoutExpensesInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2469,6 +2597,8 @@ export type UserUncheckedCreateWithoutExpensesInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutExpensesInput = {
@@ -2514,6 +2644,8 @@ export type UserUpdateWithoutExpensesInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2545,6 +2677,8 @@ export type UserUncheckedUpdateWithoutExpensesInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -2574,6 +2708,8 @@ export type UserCreateWithoutNotificationsInput = {
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2605,6 +2741,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -2650,6 +2788,8 @@ export type UserUpdateWithoutNotificationsInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2681,6 +2821,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutHealthProfileInput = {
@@ -2710,6 +2852,8 @@ export type UserCreateWithoutHealthProfileInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2741,6 +2885,8 @@ export type UserUncheckedCreateWithoutHealthProfileInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutHealthProfileInput = {
@@ -2786,6 +2932,8 @@ export type UserUpdateWithoutHealthProfileInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2817,6 +2965,8 @@ export type UserUncheckedUpdateWithoutHealthProfileInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateWithoutConsultationFilesInput = {
@@ -2846,6 +2996,8 @@ export type UserCreateWithoutConsultationFilesInput = {
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
   kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
 }
 
@@ -2877,6 +3029,8 @@ export type UserUncheckedCreateWithoutConsultationFilesInput = {
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
   healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
 }
 
 export type UserCreateOrConnectWithoutConsultationFilesInput = {
@@ -2922,6 +3076,8 @@ export type UserUpdateWithoutConsultationFilesInput = {
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
   kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
 }
 
@@ -2953,6 +3109,296 @@ export type UserUncheckedUpdateWithoutConsultationFilesInput = {
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
+}
+
+export type UserCreateWithoutMeetingsInput = {
+  id?: string
+  phone: string
+  email?: string | null
+  name?: string
+  role?: $Enums.Role
+  isActive?: boolean
+  totpSecret?: string | null
+  totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
+  createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  deliveries?: Prisma.OrderCreateNestedManyWithoutRiderInput
+  doctor?: Prisma.DoctorCreateNestedOneWithoutUserInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutCustomerInput
+  ledger?: Prisma.RiderLedgerEntryCreateNestedManyWithoutRiderInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  doctorInvites?: Prisma.DoctorInviteCreateNestedManyWithoutInvitedByInput
+  medicineRequests?: Prisma.MedicineRequestCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
+  healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
+  consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageCreateNestedManyWithoutSenderInput
+  kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
+}
+
+export type UserUncheckedCreateWithoutMeetingsInput = {
+  id?: string
+  phone: string
+  email?: string | null
+  name?: string
+  role?: $Enums.Role
+  isActive?: boolean
+  totpSecret?: string | null
+  totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
+  createdAt?: Date | string
+  kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  deliveries?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
+  doctor?: Prisma.DoctorUncheckedCreateNestedOneWithoutUserInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutCustomerInput
+  ledger?: Prisma.RiderLedgerEntryUncheckedCreateNestedManyWithoutRiderInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  doctorInvites?: Prisma.DoctorInviteUncheckedCreateNestedManyWithoutInvitedByInput
+  medicineRequests?: Prisma.MedicineRequestUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
+  healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
+  consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedCreateNestedManyWithoutSenderInput
+}
+
+export type UserCreateOrConnectWithoutMeetingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutMeetingsInput, Prisma.UserUncheckedCreateWithoutMeetingsInput>
+}
+
+export type UserUpsertWithoutMeetingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutMeetingsInput, Prisma.UserUncheckedUpdateWithoutMeetingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutMeetingsInput, Prisma.UserUncheckedCreateWithoutMeetingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutMeetingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutMeetingsInput, Prisma.UserUncheckedUpdateWithoutMeetingsInput>
+}
+
+export type UserUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  deliveries?: Prisma.OrderUpdateManyWithoutRiderNestedInput
+  doctor?: Prisma.DoctorUpdateOneWithoutUserNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutCustomerNestedInput
+  ledger?: Prisma.RiderLedgerEntryUpdateManyWithoutRiderNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  doctorInvites?: Prisma.DoctorInviteUpdateManyWithoutInvitedByNestedInput
+  medicineRequests?: Prisma.MedicineRequestUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
+  healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
+  consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
+}
+
+export type UserUncheckedUpdateWithoutMeetingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  deliveries?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
+  doctor?: Prisma.DoctorUncheckedUpdateOneWithoutUserNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutCustomerNestedInput
+  ledger?: Prisma.RiderLedgerEntryUncheckedUpdateManyWithoutRiderNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  doctorInvites?: Prisma.DoctorInviteUncheckedUpdateManyWithoutInvitedByNestedInput
+  medicineRequests?: Prisma.MedicineRequestUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
+  healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
+  consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+}
+
+export type UserCreateWithoutConsultationMessagesInput = {
+  id?: string
+  phone: string
+  email?: string | null
+  name?: string
+  role?: $Enums.Role
+  isActive?: boolean
+  totpSecret?: string | null
+  totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
+  createdAt?: Date | string
+  partnerRole?: $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenCreateNestedManyWithoutUserInput
+  addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutCustomerInput
+  deliveries?: Prisma.OrderCreateNestedManyWithoutRiderInput
+  doctor?: Prisma.DoctorCreateNestedOneWithoutUserInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutCustomerInput
+  ledger?: Prisma.RiderLedgerEntryCreateNestedManyWithoutRiderInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutActorInput
+  doctorInvites?: Prisma.DoctorInviteCreateNestedManyWithoutInvitedByInput
+  medicineRequests?: Prisma.MedicineRequestCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseCreateNestedManyWithoutCreatedByInput
+  healthProfile?: Prisma.PatientProfileCreateNestedOneWithoutUserInput
+  consultationFiles?: Prisma.ConsultationFileCreateNestedManyWithoutUploadedByInput
+  meetings?: Prisma.MeetingCreateNestedManyWithoutCustomerInput
+  kioskOrg?: Prisma.OrganizationCreateNestedOneWithoutKiosksInput
+}
+
+export type UserUncheckedCreateWithoutConsultationMessagesInput = {
+  id?: string
+  phone: string
+  email?: string | null
+  name?: string
+  role?: $Enums.Role
+  isActive?: boolean
+  totpSecret?: string | null
+  totpEnabled?: boolean
+  passwordHash?: string | null
+  failedLogins?: number
+  lockedUntil?: Date | string | null
+  createdAt?: Date | string
+  kioskOrgId?: string | null
+  partnerRole?: $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+  addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutCustomerInput
+  deliveries?: Prisma.OrderUncheckedCreateNestedManyWithoutRiderInput
+  doctor?: Prisma.DoctorUncheckedCreateNestedOneWithoutUserInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutCustomerInput
+  ledger?: Prisma.RiderLedgerEntryUncheckedCreateNestedManyWithoutRiderInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutActorInput
+  doctorInvites?: Prisma.DoctorInviteUncheckedCreateNestedManyWithoutInvitedByInput
+  medicineRequests?: Prisma.MedicineRequestUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  expenses?: Prisma.ExpenseUncheckedCreateNestedManyWithoutCreatedByInput
+  healthProfile?: Prisma.PatientProfileUncheckedCreateNestedOneWithoutUserInput
+  consultationFiles?: Prisma.ConsultationFileUncheckedCreateNestedManyWithoutUploadedByInput
+  meetings?: Prisma.MeetingUncheckedCreateNestedManyWithoutCustomerInput
+}
+
+export type UserCreateOrConnectWithoutConsultationMessagesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutConsultationMessagesInput, Prisma.UserUncheckedCreateWithoutConsultationMessagesInput>
+}
+
+export type UserUpsertWithoutConsultationMessagesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutConsultationMessagesInput, Prisma.UserUncheckedUpdateWithoutConsultationMessagesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutConsultationMessagesInput, Prisma.UserUncheckedCreateWithoutConsultationMessagesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutConsultationMessagesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutConsultationMessagesInput, Prisma.UserUncheckedUpdateWithoutConsultationMessagesInput>
+}
+
+export type UserUpdateWithoutConsultationMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUpdateManyWithoutUserNestedInput
+  addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutCustomerNestedInput
+  deliveries?: Prisma.OrderUpdateManyWithoutRiderNestedInput
+  doctor?: Prisma.DoctorUpdateOneWithoutUserNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutCustomerNestedInput
+  ledger?: Prisma.RiderLedgerEntryUpdateManyWithoutRiderNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutActorNestedInput
+  doctorInvites?: Prisma.DoctorInviteUpdateManyWithoutInvitedByNestedInput
+  medicineRequests?: Prisma.MedicineRequestUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
+  healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
+  consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
+  kioskOrg?: Prisma.OrganizationUpdateOneWithoutKiosksNestedInput
+}
+
+export type UserUncheckedUpdateWithoutConsultationMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleFieldUpdateOperationsInput | $Enums.Role
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  totpSecret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  totpEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  passwordHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  failedLogins?: Prisma.IntFieldUpdateOperationsInput | number
+  lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  kioskOrgId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  partnerRole?: Prisma.NullableEnumPartnerRoleFieldUpdateOperationsInput | $Enums.PartnerRole | null
+  refreshTokens?: Prisma.RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+  addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutCustomerNestedInput
+  deliveries?: Prisma.OrderUncheckedUpdateManyWithoutRiderNestedInput
+  doctor?: Prisma.DoctorUncheckedUpdateOneWithoutUserNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutCustomerNestedInput
+  ledger?: Prisma.RiderLedgerEntryUncheckedUpdateManyWithoutRiderNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutActorNestedInput
+  doctorInvites?: Prisma.DoctorInviteUncheckedUpdateManyWithoutInvitedByNestedInput
+  medicineRequests?: Prisma.MedicineRequestUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
+  healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
+  consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserCreateManyKioskOrgInput = {
@@ -2999,6 +3445,8 @@ export type UserUpdateWithoutKioskOrgInput = {
   expenses?: Prisma.ExpenseUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserUncheckedUpdateWithoutKioskOrgInput = {
@@ -3029,6 +3477,8 @@ export type UserUncheckedUpdateWithoutKioskOrgInput = {
   expenses?: Prisma.ExpenseUncheckedUpdateManyWithoutCreatedByNestedInput
   healthProfile?: Prisma.PatientProfileUncheckedUpdateOneWithoutUserNestedInput
   consultationFiles?: Prisma.ConsultationFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  consultationMessages?: Prisma.ConsultationMessageUncheckedUpdateManyWithoutSenderNestedInput
+  meetings?: Prisma.MeetingUncheckedUpdateManyWithoutCustomerNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutKioskOrgInput = {
@@ -3065,6 +3515,8 @@ export type UserCountOutputType = {
   notifications: number
   expenses: number
   consultationFiles: number
+  consultationMessages: number
+  meetings: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3080,6 +3532,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
   expenses?: boolean | UserCountOutputTypeCountExpensesArgs
   consultationFiles?: boolean | UserCountOutputTypeCountConsultationFilesArgs
+  consultationMessages?: boolean | UserCountOutputTypeCountConsultationMessagesArgs
+  meetings?: boolean | UserCountOutputTypeCountMeetingsArgs
 }
 
 /**
@@ -3176,6 +3630,20 @@ export type UserCountOutputTypeCountConsultationFilesArgs<ExtArgs extends runtim
   where?: Prisma.ConsultationFileWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountConsultationMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ConsultationMessageWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountMeetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.MeetingWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3206,6 +3674,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   expenses?: boolean | Prisma.User$expensesArgs<ExtArgs>
   healthProfile?: boolean | Prisma.User$healthProfileArgs<ExtArgs>
   consultationFiles?: boolean | Prisma.User$consultationFilesArgs<ExtArgs>
+  consultationMessages?: boolean | Prisma.User$consultationMessagesArgs<ExtArgs>
+  meetings?: boolean | Prisma.User$meetingsArgs<ExtArgs>
   kioskOrg?: boolean | Prisma.User$kioskOrgArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
@@ -3279,6 +3749,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   expenses?: boolean | Prisma.User$expensesArgs<ExtArgs>
   healthProfile?: boolean | Prisma.User$healthProfileArgs<ExtArgs>
   consultationFiles?: boolean | Prisma.User$consultationFilesArgs<ExtArgs>
+  consultationMessages?: boolean | Prisma.User$consultationMessagesArgs<ExtArgs>
+  meetings?: boolean | Prisma.User$meetingsArgs<ExtArgs>
   kioskOrg?: boolean | Prisma.User$kioskOrgArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -3306,6 +3778,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     expenses: Prisma.$ExpensePayload<ExtArgs>[]
     healthProfile: Prisma.$PatientProfilePayload<ExtArgs> | null
     consultationFiles: Prisma.$ConsultationFilePayload<ExtArgs>[]
+    consultationMessages: Prisma.$ConsultationMessagePayload<ExtArgs>[]
+    meetings: Prisma.$MeetingPayload<ExtArgs>[]
     kioskOrg: Prisma.$OrganizationPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -3746,6 +4220,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   expenses<T extends Prisma.User$expensesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$expensesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExpensePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   healthProfile<T extends Prisma.User$healthProfileArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$healthProfileArgs<ExtArgs>>): Prisma.Prisma__PatientProfileClient<runtime.Types.Result.GetResult<Prisma.$PatientProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   consultationFiles<T extends Prisma.User$consultationFilesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$consultationFilesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationFilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  consultationMessages<T extends Prisma.User$consultationMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$consultationMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  meetings<T extends Prisma.User$meetingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$meetingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$MeetingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   kioskOrg<T extends Prisma.User$kioskOrgArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$kioskOrgArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -4514,6 +4990,54 @@ export type User$consultationFilesArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.ConsultationFileScalarFieldEnum | Prisma.ConsultationFileScalarFieldEnum[]
+}
+
+/**
+ * User.consultationMessages
+ */
+export type User$consultationMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ConsultationMessage
+   */
+  select?: Prisma.ConsultationMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ConsultationMessage
+   */
+  omit?: Prisma.ConsultationMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ConsultationMessageInclude<ExtArgs> | null
+  where?: Prisma.ConsultationMessageWhereInput
+  orderBy?: Prisma.ConsultationMessageOrderByWithRelationInput | Prisma.ConsultationMessageOrderByWithRelationInput[]
+  cursor?: Prisma.ConsultationMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ConsultationMessageScalarFieldEnum | Prisma.ConsultationMessageScalarFieldEnum[]
+}
+
+/**
+ * User.meetings
+ */
+export type User$meetingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Meeting
+   */
+  select?: Prisma.MeetingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Meeting
+   */
+  omit?: Prisma.MeetingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.MeetingInclude<ExtArgs> | null
+  where?: Prisma.MeetingWhereInput
+  orderBy?: Prisma.MeetingOrderByWithRelationInput | Prisma.MeetingOrderByWithRelationInput[]
+  cursor?: Prisma.MeetingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.MeetingScalarFieldEnum | Prisma.MeetingScalarFieldEnum[]
 }
 
 /**

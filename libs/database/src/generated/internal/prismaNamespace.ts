@@ -424,7 +424,9 @@ export const ModelName = {
   Expense: 'Expense',
   Notification: 'Notification',
   PatientProfile: 'PatientProfile',
-  ConsultationFile: 'ConsultationFile'
+  ConsultationFile: 'ConsultationFile',
+  Meeting: 'Meeting',
+  ConsultationMessage: 'ConsultationMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -440,7 +442,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "doctorLedgerEntry" | "doctorPayout" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile"
+    modelProps: "user" | "organization" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "doctorLedgerEntry" | "doctorPayout" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile" | "meeting" | "consultationMessage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2516,6 +2518,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Meeting: {
+      payload: Prisma.$MeetingPayload<ExtArgs>
+      fields: Prisma.MeetingFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MeetingFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MeetingFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        findFirst: {
+          args: Prisma.MeetingFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MeetingFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        findMany: {
+          args: Prisma.MeetingFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>[]
+        }
+        create: {
+          args: Prisma.MeetingCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        createMany: {
+          args: Prisma.MeetingCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MeetingCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>[]
+        }
+        delete: {
+          args: Prisma.MeetingDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        update: {
+          args: Prisma.MeetingUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        deleteMany: {
+          args: Prisma.MeetingDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MeetingUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MeetingUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>[]
+        }
+        upsert: {
+          args: Prisma.MeetingUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MeetingPayload>
+        }
+        aggregate: {
+          args: Prisma.MeetingAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMeeting>
+        }
+        groupBy: {
+          args: Prisma.MeetingGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MeetingGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MeetingCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MeetingCountAggregateOutputType> | number
+        }
+      }
+    }
+    ConsultationMessage: {
+      payload: Prisma.$ConsultationMessagePayload<ExtArgs>
+      fields: Prisma.ConsultationMessageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ConsultationMessageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ConsultationMessageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        findFirst: {
+          args: Prisma.ConsultationMessageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ConsultationMessageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        findMany: {
+          args: Prisma.ConsultationMessageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>[]
+        }
+        create: {
+          args: Prisma.ConsultationMessageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        createMany: {
+          args: Prisma.ConsultationMessageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ConsultationMessageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>[]
+        }
+        delete: {
+          args: Prisma.ConsultationMessageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        update: {
+          args: Prisma.ConsultationMessageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        deleteMany: {
+          args: Prisma.ConsultationMessageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ConsultationMessageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ConsultationMessageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>[]
+        }
+        upsert: {
+          args: Prisma.ConsultationMessageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ConsultationMessagePayload>
+        }
+        aggregate: {
+          args: Prisma.ConsultationMessageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateConsultationMessage>
+        }
+        groupBy: {
+          args: Prisma.ConsultationMessageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConsultationMessageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ConsultationMessageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ConsultationMessageCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2810,6 +2960,9 @@ export const DoctorScalarFieldEnum = {
   workplace: 'workplace',
   languages: 'languages',
   isActive: 'isActive',
+  googleEmail: 'googleEmail',
+  googleToken: 'googleToken',
+  googleConnectedAt: 'googleConnectedAt',
   onboardedAt: 'onboardedAt',
   createdAt: 'createdAt'
 } as const
@@ -2871,6 +3024,7 @@ export const ConsultationScalarFieldEnum = {
   notes: 'notes',
   prescription: 'prescription',
   prescribedAt: 'prescribedAt',
+  rxDraft: 'rxDraft',
   rescheduledCount: 'rescheduledCount',
   cancelledBy: 'cancelledBy',
   cancelReason: 'cancelReason',
@@ -3025,6 +3179,43 @@ export const ConsultationFileScalarFieldEnum = {
 } as const
 
 export type ConsultationFileScalarFieldEnum = (typeof ConsultationFileScalarFieldEnum)[keyof typeof ConsultationFileScalarFieldEnum]
+
+
+export const MeetingScalarFieldEnum = {
+  id: 'id',
+  consultationId: 'consultationId',
+  doctorId: 'doctorId',
+  customerId: 'customerId',
+  title: 'title',
+  agenda: 'agenda',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  provider: 'provider',
+  joinUrl: 'joinUrl',
+  calendarEventId: 'calendarEventId',
+  status: 'status',
+  remindedAt: 'remindedAt',
+  startedAt: 'startedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MeetingScalarFieldEnum = (typeof MeetingScalarFieldEnum)[keyof typeof MeetingScalarFieldEnum]
+
+
+export const ConsultationMessageScalarFieldEnum = {
+  id: 'id',
+  consultationId: 'consultationId',
+  senderId: 'senderId',
+  body: 'body',
+  fileKey: 'fileKey',
+  fileName: 'fileName',
+  contentType: 'contentType',
+  readAt: 'readAt',
+  createdAt: 'createdAt'
+} as const
+
+export type ConsultationMessageScalarFieldEnum = (typeof ConsultationMessageScalarFieldEnum)[keyof typeof ConsultationMessageScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3395,6 +3586,34 @@ export type EnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputT
 export type ListEnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConsultationFileKind[]'>
     
 
+
+/**
+ * Reference to a field of type 'MeetingProvider'
+ */
+export type EnumMeetingProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingProvider'>
+    
+
+
+/**
+ * Reference to a field of type 'MeetingProvider[]'
+ */
+export type ListEnumMeetingProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingProvider[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MeetingStatus'
+ */
+export type EnumMeetingStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'MeetingStatus[]'
+ */
+export type ListEnumMeetingStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingStatus[]'>
+    
+
 /**
  * Batch Payload for updateMany & deleteMany & createMany
  */
@@ -3574,6 +3793,8 @@ export type GlobalOmitConfig = {
   notification?: Prisma.NotificationOmit
   patientProfile?: Prisma.PatientProfileOmit
   consultationFile?: Prisma.ConsultationFileOmit
+  meeting?: Prisma.MeetingOmit
+  consultationMessage?: Prisma.ConsultationMessageOmit
 }
 
 /* Types for Logging */

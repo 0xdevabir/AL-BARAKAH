@@ -153,6 +153,8 @@ model User {
   expenses          Expense[]
   healthProfile     PatientProfile?
   consultationFiles ConsultationFile[]
+  consultationMessages ConsultationMessage[]
+  meetings          Meeting[]      @relation("PatientMeetings")
   /// Set on a partner account (role PARTNER): the medical centre this person works at.
   kioskOrgId        String?
   kioskOrg          Organization?  @relation(fields: [kioskOrgId], references: [id])
@@ -447,6 +449,11 @@ model Doctor {
   workplace       String   @default("")
   languages       String[] @default([])
   isActive   Boolean               @default(true)
+  /// The Google account the doctor connected, so each visit gets its own Calendar event and Meet link.
+  googleEmail       String?
+  /// AES-GCM encrypted OAuth refresh token; never stored in plain text.
+  googleToken       String?
+  googleConnectedAt DateTime?
   /// Set when the doctor finishes the setup wizard. Until then they are not listed or bookable.
   onboardedAt DateTime?
   createdAt  DateTime              @default(now())
@@ -456,6 +463,7 @@ model Doctor {
   invite        DoctorInvite?
   ledger        DoctorLedgerEntry[]
   payouts       DoctorPayout[]
+  meetings      Meeting[]
 }
 
 /// An admin's email invitation. The doctor verifies a phone from the link, and the Doctor row is created from it.
@@ -524,6 +532,8 @@ model Consultation {
   prescription  Json?
   /// When the prescription was written; it can buy prescription medicines for RX_VALID_DAYS after.
   prescribedAt  DateTime?
+  /// The doctor's work in progress from the floating note taker: { rx, notes, savedAt }. Never shown to the patient.
+  rxDraft       Json?
   /// How many times the patient moved this booking; capped so a slot is not held indefinitely.
   rescheduledCount Int               @default(0)
   /// Who cancelled and why, when the patient or doctor called it off.
@@ -552,6 +562,8 @@ model Consultation {
   payments Payment[]
   orders   Order[]
   files    ConsultationFile[]
+  messages ConsultationMessage[]
+  meetings Meeting[]
 
   @@index([customerId, startsAt(sort: Desc)])
   @@index([doctorId, startsAt])
@@ -714,6 +726,71 @@ model ConsultationFile {
   kind           ConsultationFileKind @default(PATIENT)
   name           String
   contentType    String
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId, createdAt])
+}
+
+enum MeetingProvider {
+  /// A Calendar event on the doctor's connected Google account, with its own Meet link.
+  GOOGLE_MEET
+  /// The doctor's own Meet room from their profile, or a private video room.
+  LINK
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+  CANCELLED
+}
+
+/// A video call the doctor scheduled with the patient: the visit itself or a follow-up. Both are reminded to join.
+model Meeting {
+  id              String          @id @default(cuid())
+  consultationId  String
+  consultation    Consultation    @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  doctorId        String
+  doctor          Doctor          @relation(fields: [doctorId], references: [id])
+  /// The patient's account (at a kiosk, the desk's account).
+  customerId      String
+  customer        User            @relation("PatientMeetings", fields: [customerId], references: [id])
+  title           String
+  agenda          String          @default("")
+  startsAt        DateTime
+  endsAt          DateTime
+  provider        MeetingProvider
+  joinUrl         String
+  /// The Google Calendar event, when the doctor's Google account made it.
+  calendarEventId String?
+  status          MeetingStatus   @default(SCHEDULED)
+  /// The 10-minute reminder went out.
+  remindedAt      DateTime?
+  /// The "join now" alert went out.
+  startedAt       DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([status, startsAt])
+  @@index([consultationId, startsAt])
+  @@index([customerId, startsAt])
+  @@index([doctorId, startsAt])
+}
+
+/// A chat message between the patient and the doctor about one consultation, optionally with a file.
+model ConsultationMessage {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id])
+  body           String       @default("")
+  /// Private bucket key consult/<consultationId>/chat-<uuid>.<ext>.
+  fileKey        String?
+  fileName       String?
+  contentType    String?
+  /// When the other side first saw it.
+  readAt         DateTime?
   createdAt      DateTime     @default(now())
 
   @@index([consultationId, createdAt])

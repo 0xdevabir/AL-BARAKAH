@@ -5,6 +5,7 @@ import { dhakaMonthKey, previousMonthKey } from '@albarakah/domain';
 import { ENV, type Env, PRISMA } from '@albarakah/nest-common';
 import { ConsultationsModule, ConsultationsService } from '../consultations/consultations.module.js';
 import { DoctorLedger, LiveDesk, LiveDeskModule } from '../consultations/live-desk.module.js';
+import { MeetingsService } from '../meetings/meetings.service.js';
 import { PaymentsModule, PaymentsService } from '../payments/payments.module.js';
 
 const MAINTENANCE = 'maintenance';
@@ -34,6 +35,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly consultations: ConsultationsService,
     private readonly desk: LiveDesk,
     private readonly ledger: DoctorLedger,
+    private readonly meetings: MeetingsService,
   ) {}
 
   async onModuleInit() {
@@ -43,7 +45,10 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     await this.queue.upsertJobScheduler('release-holds', { every: 60_000 }, { name: 'release-holds' });
     await this.queue.upsertJobScheduler('live-desk', { every: 60_000 }, { name: 'live-desk' });
     await this.queue.upsertJobScheduler('doctor-payouts', { every: 6 * 3_600_000 }, { name: 'doctor-payouts' });
+    // Video-call reminders (10 minutes before) and "join now" alerts to both the patient and the doctor.
+    await this.queue.upsertJobScheduler('meetings', { every: 60_000 }, { name: 'meetings' });
     this.workers.push(new Worker(MAINTENANCE, async (job) => {
+      if (job.name === 'meetings') await this.meetings.tick();
       if (job.name === 'reconcile') await this.payments.reconcile();
       if (job.name === 'release-holds') await this.consultations.releaseExpiredHolds();
       if (job.name === 'live-desk') await this.liveDesk();

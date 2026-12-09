@@ -181,3 +181,13 @@ export type PatientProfile = Prisma.PatientProfileModel
  * A report, photo or old prescription the patient shares with the doctor for one consultation.
  */
 export type ConsultationFile = Prisma.ConsultationFileModel
+/**
+ * Model Meeting
+ * A video call the doctor scheduled with the patient: the visit itself or a follow-up. Both are reminded to join.
+ */
+export type Meeting = Prisma.MeetingModel
+/**
+ * Model ConsultationMessage
+ * A chat message between the patient and the doctor about one consultation, optionally with a file.
+ */
+export type ConsultationMessage = Prisma.ConsultationMessageModel

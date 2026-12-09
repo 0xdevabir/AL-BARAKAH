@@ -1,0 +1,534 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { ApiClient } from './api.js';
+import { haptic, toast } from './feedback.js';
+import { fmtDay, fmtTime, initials } from './format.js';
+import { pdfJpegPages } from './pdf.js';
+import { invalidate, useQuery } from './query.js';
+
+// ---- live events --------------------------------------------------------------------------------
+
+/**
+ * A server-sent event stream behind a one-use ticket (POST ticketPath → { ticket }). Reconnects with backoff, so
+ * alerts keep arriving on flaky mobile networks. Messages are JSON; pings are ignored.
+ */
+export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onEvent: (e: T) => void) {
+  const cb = useRef(onEvent);
+  cb.current = onEvent;
+  const [connected, setConnected] = useState(false);
+  useEffect(() => {
+    if (!ticketPath || typeof EventSource === 'undefined') return;
+    let es: EventSource | null = null;
+    let stopped = false;
+    let retry = 1000;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (stopped) return;
+      timer = setTimeout(() => void connect(), retry);
+      retry = Math.min(retry * 2, 30_000);
+    };
+    async function connect() {
+      try {
+        const { ticket } = await api.post<{ ticket: string }>(ticketPath!);
+        if (stopped) return;
+        es = new EventSource(`${api.base}/orders/events/stream?ticket=${encodeURIComponent(ticket)}`);
+        es.onopen = () => {
+          retry = 1000;
+          setConnected(true);
+        };
+        es.onmessage = (e) => {
+          try {
+            if (e.data) cb.current(JSON.parse(e.data) as T);
+          } catch {
+            /* ping */
+          }
+        };
+        es.onerror = () => {
+          es?.close();
+          setConnected(false);
+          schedule();
+        };
+      } catch {
+        schedule();
+      }
+    }
+    void connect();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      es?.close();
+    };
+  }, [api, ticketPath]);
+  return connected;
+}
+
+// ---- calls ------------------------------------------------------------------------------------
+
+export interface Meeting {
+  id: string;
+  consultationId: string;
+  code: string;
+  title: string;
+  agenda: string;
+  startsAt: string;
+  endsAt: string;
+  provider: 'GOOGLE_MEET' | 'LINK';
+  status: 'SCHEDULED' | 'LIVE' | 'ENDED' | 'CANCELLED';
+  joinUrl: string;
+  doctor: { name: string };
+  patient: { name: string };
+  role?: 'doctor' | 'patient';
+}
+
+type UserEvent =
+  | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
+  | { type: 'chat.message'; consultationId: string; from: string; preview: string };
+
+/** A short two-tone chime, made on the spot so no audio file has to ship. */
+function chime() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    [659.25, 880].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = f;
+      o.type = 'sine';
+      const t = ctx.currentTime + i * 0.18;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.55);
+    });
+    setTimeout(() => void ctx.close(), 1200);
+  } catch {
+    /* no audio */
+  }
+}
+
+function desktopNotice(title: string, body: string, url?: string) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
+  try {
+    const n = new Notification(title, { body, tag: title });
+    n.onclick = () => {
+      window.focus();
+      if (url) window.open(url, '_blank', 'noopener');
+    };
+  } catch {
+    /* Android WebView */
+  }
+}
+
+/** "in 8 min", "now", "Tue 4:30 PM". */
+export function callWhen(m: Pick<Meeting, 'startsAt' | 'endsAt' | 'status'>, now = Date.now()) {
+  const s = new Date(m.startsAt).getTime();
+  if (m.status === 'LIVE' || (s <= now && new Date(m.endsAt).getTime() > now)) return 'Happening now';
+  const mins = Math.round((s - now) / 60_000);
+  if (mins <= 0) return 'Starting';
+  if (mins < 60) return `In ${mins} min`;
+  return `${fmtDay(m.startsAt)}, ${fmtTime(m.startsAt)}`;
+}
+
+/**
+ * Mounted once per portal. Watches the signed-in user's calls and drops a banner 10 minutes before each one, then
+ * rings when it starts, for the patient and the doctor alike. Chat messages arrive as toasts.
+ */
+export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
+  api: ApiClient;
+  enabled: boolean;
+  /** Where a chat toast takes the user. */
+  onOpenChat?: (consultationId: string) => void;
+  openLabel?: string;
+}) {
+  const { data: calls } = useQuery<Meeting[]>(enabled ? '/me/meetings' : null, () => api.get<Meeting[]>('/me/meetings'), { staleMs: 30_000, pollMs: 60_000 });
+  const [now, setNow] = useState(() => Date.now());
+  const [hidden, setHidden] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    // Asked once, after the first call shows up, so the request has an obvious reason.
+    if (calls?.length && typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission().catch(() => undefined);
+  }, [calls?.length]);
+
+  useEventStream<UserEvent>(api, enabled ? '/me/events/ticket' : null, (e) => {
+    if (e.type === 'chat.message') {
+      invalidate('/chat/unread');
+      invalidate(`/chat/${e.consultationId}`);
+      // An open chat window already shows it.
+      if (document.querySelector(`[data-chat="${e.consultationId}"]`)) return;
+      toast(`${e.from}: ${e.preview}`, 'info', onOpenChat ? { label: 'Open', run: () => onOpenChat(e.consultationId) } : undefined);
+      return;
+    }
+    invalidate('/me/meetings');
+    invalidate('/consultations');
+    invalidate('/doctor');
+    if (e.type === 'meeting.live') {
+      chime();
+      haptic('success');
+      desktopNotice('Your video call is starting', e.title);
+    } else if (e.type === 'meeting.reminder') {
+      desktopNotice('Video call in 10 minutes', e.title);
+    } else if (e.type === 'meeting.scheduled' || e.type === 'meeting.changed') {
+      toast(e.type === 'meeting.scheduled' ? `Video call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : `Video call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
+    } else if (e.type === 'meeting.cancelled') {
+      toast('A video call was cancelled', 'info');
+    }
+  });
+
+  const due = (calls ?? []).filter((m) => {
+    const s = new Date(m.startsAt).getTime();
+    return m.status !== 'CANCELLED' && m.status !== 'ENDED' && s - now <= 10 * 60_000 && new Date(m.endsAt).getTime() > now;
+  });
+  const m = due.find((x) => hidden[x.id] !== (x.status === 'LIVE' || new Date(x.startsAt).getTime() <= now ? 'live' : 'soon'));
+  if (!m) return null;
+  const live = m.status === 'LIVE' || new Date(m.startsAt).getTime() <= now;
+  const other = m.role === 'doctor' ? m.patient.name : m.doctor.name;
+  return (
+    <div className={`call-banner${live ? '' : ' soon'}`} role="alert">
+      <span className="call-ring" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 10l5-3v10l-5-3" /><rect x="3" y="7" width="12" height="10" rx="2" /></svg>
+      </span>
+      <span className="call-text">
+        <strong>{live ? `${other} — call is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
+        <span>{m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Video call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+      </span>
+      <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>{openLabel}</a>
+      <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}>×</button>
+    </div>
+  );
+}
+
+/** One call in a list: date tile, who and when, and Join when it is time. */
+export function CallCard({ m, now = Date.now(), actions }: { m: Meeting; now?: number; actions?: React.ReactNode }) {
+  const live = m.status === 'LIVE' || (new Date(m.startsAt).getTime() <= now && new Date(m.endsAt).getTime() > now);
+  const soon = new Date(m.startsAt).getTime() - now < 10 * 60_000;
+  const d = new Date(m.startsAt);
+  const closed = m.status === 'ENDED' || m.status === 'CANCELLED';
+  return (
+    <div className={`call-card${live && !closed ? ' live' : ''}`}>
+      <span className="call-date" aria-hidden="true">
+        <small>{d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Dhaka' })}</small>
+        <b>{d.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</b>
+      </span>
+      <span className="call-main">
+        {/* The title names the doctor; the doctor's own list names the patient instead. */}
+        <strong>{m.role === 'doctor' ? `${m.title.split(' with ')[0]} with ${m.patient.name}` : m.title}</strong>
+        <span>
+          {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
+        </span>
+        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
+      </span>
+      {actions}
+      {!closed && !actions ? (
+        <a className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} href={m.joinUrl} target="_blank" rel="noreferrer">{live ? 'Join now' : 'Join'}</a>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- chat -------------------------------------------------------------------------------------
+
+interface ChatMessage {
+  id: string;
+  mine: boolean;
+  from: 'doctor' | 'patient';
+  senderName: string;
+  body: string;
+  createdAt: string;
+  readAt: string | null;
+  file: { name: string; contentType: string; url: string } | null;
+}
+interface Thread {
+  consultationId: string;
+  code: string;
+  side: 'patient' | 'doctor' | 'desk';
+  open: boolean;
+  closesAt: string | null;
+  peer: { name: string; role: 'doctor' | 'patient'; specialty: string | null; photoUrl: string | null };
+  messages: ChatMessage[];
+}
+type ChatEvent = { type: 'message' | 'read' | 'typing'; by: string; id?: string };
+
+const CHAT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+/** Shrinks a phone photo for chat: 1600 px is plenty to read a report, and quick on mobile data. */
+async function shrinkPhoto(file: File): Promise<Blob> {
+  if (!file.type.startsWith('image/') || file.size < 900_000) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    const out = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.84));
+    return out ?? file;
+  } catch {
+    return file;
+  }
+}
+
+/** Secure messages between patient and doctor about one visit, with photos and PDFs; live, with read ticks. */
+export function ChatPanel({ api, consultationId, me, className = '', compact = false }: {
+  api: ApiClient;
+  consultationId: string;
+  /** The signed-in user's id, to tell their own typing events apart. */
+  me?: string;
+  className?: string;
+  compact?: boolean;
+}) {
+  const key = `/chat/${consultationId}`;
+  const { data, error, refetch } = useQuery<Thread>(key, () => api.get<Thread>(key), { staleMs: 5_000, pollMs: 45_000 });
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const lastTyping = useRef(0);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEventStream<ChatEvent>(api, `/chat/${consultationId}/ticket`, (e) => {
+    if (e.type === 'typing') {
+      if (e.by === me) return;
+      setTyping(true);
+      clearTimeout(typingTimer.current);
+      typingTimer.current = setTimeout(() => setTyping(false), 3500);
+      return;
+    }
+    if (e.type === 'message' && e.by !== me) setTyping(false);
+    void refetch();
+    invalidate('/chat/unread');
+  });
+
+  const count = data?.messages.length ?? 0;
+  useEffect(() => {
+    const el = log.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: count > 1 ? 'smooth' : 'auto' });
+  }, [count, typing]);
+
+  const ping = useCallback(() => {
+    if (Date.now() - lastTyping.current < 2500) return;
+    lastTyping.current = Date.now();
+    void api.post(`/chat/${consultationId}/typing`).catch(() => undefined);
+  }, [api, consultationId]);
+
+  async function send(file?: { key: string; name: string; contentType: string }) {
+    const body = text.trim();
+    if (!body && !file) return;
+    setBusy(true);
+    try {
+      await api.post(`/chat/${consultationId}/messages`, { body: file ? '' : body, ...(file ? { file } : {}) });
+      if (!file) setText('');
+      haptic('light');
+      await refetch();
+    } catch (err) {
+      toast((err as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function attach(list: FileList | null) {
+    const f = list?.[0];
+    if (fileInput.current) fileInput.current.value = '';
+    if (!f) return;
+    if (!CHAT_TYPES.includes(f.type)) return toast('Send a photo (JPEG, PNG, WebP) or a PDF', 'bad');
+    setBusy(true);
+    try {
+      const blob = await shrinkPhoto(f);
+      const contentType = blob.type || f.type;
+      if (blob.size > 10 * 1024 * 1024) throw new Error('Files must be under 10 MB');
+      const { key: fileKey, url } = await api.post<{ key: string; url: string }>(`/chat/${consultationId}/upload-url`, { contentType });
+      const put = await fetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body: blob });
+      if (!put.ok) throw new Error('The upload failed. Please try again.');
+      setBusy(false);
+      await send({ key: fileKey, name: f.name.slice(0, 120) || 'Photo', contentType });
+    } catch (err) {
+      toast((err as Error).message, 'bad');
+      setBusy(false);
+    }
+  }
+
+  const groups = useMemo(() => {
+    const out: { day: string; items: ChatMessage[] }[] = [];
+    for (const m of data?.messages ?? []) {
+      const day = fmtDay(m.createdAt);
+      if (out.at(-1)?.day !== day) out.push({ day, items: [] });
+      out.at(-1)!.items.push(m);
+    }
+    return out;
+  }, [data?.messages]);
+
+  if (error) return <div className={`chat ${className}`}><p className="chat-closed">{error.message}</p></div>;
+  const peer = data?.peer;
+  return (
+    <section className={`chat ${className}`} data-chat={consultationId} aria-label="Messages">
+      {compact ? null : (
+        <header className="chat-head">
+          <span className="avatar" aria-hidden="true">{peer?.photoUrl ? <img src={peer.photoUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : initials(peer?.name ?? '…')}</span>
+          <span className="grow" style={{ minWidth: 0 }}>
+            <strong>{peer?.name ?? 'Loading…'}</strong>
+            {typing ? <small className="typing">typing…</small> : <small>{peer?.role === 'doctor' ? peer.specialty ?? 'Your doctor' : 'Patient'} · private to this visit</small>}
+          </span>
+        </header>
+      )}
+      <div className="chat-log" ref={log}>
+        {data && !data.messages.length ? (
+          <p className="chat-day" style={{ marginTop: 'auto', marginBottom: 'auto', textAlign: 'center', maxWidth: '30ch' }}>
+            {data.side === 'doctor' ? 'Send the patient instructions, a photo or a report.' : 'Ask your doctor a question, or send a photo of a report.'}
+          </p>
+        ) : null}
+        {groups.map((g) => (
+          <div key={g.day} style={{ display: 'contents' }}>
+            <span className="chat-day">{g.day}</span>
+            {g.items.map((m) => (
+              <div key={m.id} className={`bubble${m.mine ? ' mine' : ''}`}>
+                {m.file ? (
+                  m.file.contentType.startsWith('image/')
+                    // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+                    ? <a href={m.file.url} target="_blank" rel="noreferrer"><img className="bubble-img" src={m.file.url} alt={m.file.name} loading="lazy" /></a>
+                    : <a className="bubble-file" href={m.file.url} target="_blank" rel="noreferrer"><span aria-hidden="true">📄</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.file.name}</span></a>
+                ) : null}
+                {m.body}
+                <span className="bubble-meta">
+                  {fmtTime(m.createdAt)}
+                  {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? 'Read' : 'Sent'}>{m.readAt ? '✓✓' : '✓'}</span> : null}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        {typing && compact ? <span className="chat-day">typing…</span> : null}
+      </div>
+      {data && !data.open ? (
+        <p className="chat-closed">This conversation has closed. Book a follow-up to ask more.</p>
+      ) : (
+        <form className="chat-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+          <button type="button" className="chat-icon-btn" aria-label="Attach a photo or PDF" disabled={busy || !data} onClick={() => fileInput.current?.click()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.3 3.3 0 014.7 4.7L10.2 18.7a1.7 1.7 0 01-2.4-2.4L15.5 8.6" /></svg>
+          </button>
+          <input ref={fileInput} type="file" hidden accept={CHAT_TYPES.join(',')} onChange={(e) => void attach(e.target.files)} />
+          <textarea
+            rows={1}
+            value={text}
+            maxLength={2000}
+            placeholder="Write a message"
+            aria-label="Message"
+            onChange={(e) => {
+              setText(e.target.value);
+              ping();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+          />
+          <button type="submit" className="chat-icon-btn send" aria-label="Send" disabled={busy || !text.trim()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+// ---- scanned documents ------------------------------------------------------------------------
+
+/**
+ * A prescription PDF shown as pages, because phones and the Android app cannot display a PDF inline. Our scanner's
+ * PDFs hold one JPEG per page, which are read straight out of the file; any other PDF gets an Open button.
+ */
+export function DocPages({ url, name }: { url: string; name: string }) {
+  const [pages, setPages] = useState<string[] | null>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let urls: string[] = [];
+    let live = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((buf) => {
+        urls = pdfJpegPages(new Uint8Array(buf)).map((b) => URL.createObjectURL(b));
+        if (live) setPages(urls);
+      })
+      .catch(() => live && setPages([]));
+    return () => {
+      live = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+    };
+    // The signed link changes every refetch; the file behind it does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url.split('?')[0]]);
+
+  if (pages === null) return <div className="doc-pages"><span className="doc-page skel" /></div>;
+  if (!pages.length) {
+    return (
+      <a className="bubble-file" href={url} target="_blank" rel="noreferrer" style={{ background: 'var(--surface)' }}>
+        <span aria-hidden="true">📄</span>
+        <span className="grow">{name}</span>
+        <span className="muted small">Open PDF</span>
+      </a>
+    );
+  }
+  return (
+    <>
+      <div className="doc-pages">
+        {pages.map((p, i) => (
+          <button key={p} type="button" className="doc-page" onClick={() => setOpen(true)} aria-label={`Open page ${i + 1} of ${name}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+            <img src={p} alt="" />
+          </button>
+        ))}
+      </div>
+      {open ? (
+        <div className="doc-viewer" role="dialog" aria-modal="true" aria-label={name}>
+          <div className="doc-viewer-bar">
+            <strong>{name} · {pages.length} page{pages.length === 1 ? '' : 's'}</strong>
+            <a className="btn small" href={url} target="_blank" rel="noreferrer" download>Download PDF</a>
+            <button type="button" className="btn small" onClick={() => setOpen(false)}>Close</button>
+          </div>
+          <div className="doc-viewer-scroll">
+            {pages.map((p, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- local object URL
+              <img key={p} src={p} alt={`Page ${i + 1}`} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+// ---- QR ---------------------------------------------------------------------------------------
+
+/** The code a patient scans to carry their prescription and follow-ups away on their own phone. */
+export function QrCard({ api, path, title = 'Take your prescription with you', text }: { api: ApiClient; path: string; title?: string; text?: string }) {
+  const { data, error } = useQuery<{ url: string; qrSvg: string }>(path, () => api.get(path), { staleMs: 3_600_000 });
+  if (error) return null;
+  return (
+    <section className="qr-card">
+      <div className="qr-code" aria-label="QR code">
+        {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
+      </div>
+      <div className="stack" style={{ gap: 8 }}>
+        <h3>{title}</h3>
+        <p>{text ?? 'Scan with your phone camera to open this prescription, the scanned pages and your follow-up call. No app or sign-in needed.'}</p>
+        {data ? (
+          <div className="row wrap" style={{ gap: 8 }}>
+            <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(data.url).then(() => toast('Link copied'), () => toast('Could not copy', 'bad'))}>Copy link</button>
+            {typeof navigator !== 'undefined' && 'share' in navigator ? (
+              <button type="button" className="btn small ghost" onClick={() => void navigator.share({ title, url: data.url }).catch(() => undefined)}>Share</button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}

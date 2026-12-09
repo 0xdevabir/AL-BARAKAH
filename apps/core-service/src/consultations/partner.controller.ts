@@ -133,7 +133,10 @@ export class PartnerController {
     if (!c) throw notFound('Session not found');
     const picked = c.status === 'CONFIRMED' && !!c.acceptedAt;
     // Same rule as the patient's own page: the call opens once a doctor has picked the patient up.
-    const videoLink = !picked ? null : c.channel === 'IN_APP' ? videoRoom(c.id) : c.channel === 'GOOGLE_MEET' ? (c.doctor?.meetLink ?? videoRoom(c.id)) : null;
+    // A call the doctor scheduled (e.g. a follow-up) has its own Meet link; otherwise the doctor's room.
+    const call = await this.prisma.meeting.findFirst({ where: { consultationId: c.id, status: { in: ['LIVE', 'SCHEDULED'] } }, orderBy: [{ status: 'desc' }, { startsAt: 'asc' }], select: { joinUrl: true, startsAt: true, status: true, title: true } });
+    const videoLink = call && (picked || c.status === 'COMPLETED') ? call.joinUrl
+      : !picked ? null : c.channel === 'IN_APP' ? videoRoom(c.id) : c.channel === 'GOOGLE_MEET' ? (c.doctor?.meetLink ?? videoRoom(c.id)) : null;
     const rxPhotos = await Promise.all(c.files.map(async (f) => ({ id: f.id, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
     const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : c.files[0]?.createdAt ?? null;
     const s = await this.settings.get();
@@ -145,6 +148,7 @@ export class PartnerController {
       waitingSince: c.status === 'CONFIRMED' && !c.acceptedAt ? c.startsAt : null,
       responseMinutes: s.instantResponseMinutes,
       videoLink,
+      nextCall: call,
       prescription: c.status === 'COMPLETED' ? readRx(c.prescription) : null,
       rxPhotos: c.status === 'COMPLETED' ? rxPhotos : [],
       rxValidUntil: writtenAt && c.status === 'COMPLETED' ? new Date(writtenAt.getTime() + RX_VALID_DAYS * 86_400_000) : null,

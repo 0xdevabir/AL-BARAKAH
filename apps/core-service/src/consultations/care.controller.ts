@@ -11,6 +11,7 @@ import { activeAdminIds, notify } from '../notifications/notify.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
 import { StorageModule, StorageService } from '../storage/storage.module.js';
 import { ConsultationsModule, ConsultationsService } from './consultations.module.js';
+import { MeetingsService } from '../meetings/meetings.service.js';
 import { LiveDesk } from './live-desk.module.js';
 
 /** A booking can be moved this many times; after that the patient cancels and books afresh. */
@@ -33,6 +34,7 @@ export class CareController {
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
     private readonly desk: LiveDesk,
+    private readonly meetings: MeetingsService,
   ) {}
 
   // ---- Health profile -------------------------------------------------------------------------
@@ -112,6 +114,7 @@ export class CareController {
     });
     // Still on the live board: take it off every doctor's screen.
     if (c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.doctorId) await this.desk.publish({ type: 'request.gone', id, reason: 'cancelled' });
+    await this.meetings.cancelForConsultation(id);
     if (c.status === 'CONFIRMED') {
       const admins = paid ? await activeAdminIds(this.prisma) : [];
       await notify(this.prisma, [
@@ -145,6 +148,7 @@ export class CareController {
       }
       throw err;
     }
+    await this.meetings.followBooking(id, c.startsAt, slot.start, slot.end);
     if (c.status === 'CONFIRMED' && c.doctor) {
       await notify(this.prisma, [{
         userId: c.doctor.userId, kind: 'consult.rescheduled', title: `Booking ${c.code} moved`,

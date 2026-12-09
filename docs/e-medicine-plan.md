@@ -114,3 +114,22 @@ Code: `apps/core-service/src/consultations/care.controller.ts` (`CareModule`).
 2. Deploy core-service, worker, store and staff.
 3. Each doctor: add a Meet link on their profile, then go Live.
 4. Admin: add partner organisations and kiosks.
+
+## 6. Video calls, chat, the floating note taker, scanning and QR (migration `20261209090000_meetings_chat`)
+
+| Piece | Where |
+| --- | --- |
+| Doctor connects Google (OAuth, `calendar.events` scope; refresh token AES-GCM encrypted) | `apps/core-service/src/meetings/google-calendar.ts`, Doctor → Profile |
+| Doctor schedules / moves / cancels / starts a call; a Calendar event with its own Meet link, or the doctor's room | `meetings.service.ts`, `meetings.controller.ts`, booking sheet → Video calls |
+| Accepting a scheduled booking books its call automatically | `ConsultationsService.respond` → `MeetingsService.forAcceptedBooking` |
+| Both sides: inbox + live push + email; patient also SMS. Reminder at −10 min, "join now" at start (worker `meetings`, every minute) | `notifications/alerts.ts`, `MeetingsService.tick` |
+| Call banner with chime and desktop notification in every portal | `CallAlerts` in `libs/ui/src/care.tsx` |
+| Patient ↔ doctor chat (photos/PDFs, read ticks, typing), open while booked and ≥ 7 days after | `meetings/chat.controller.ts`, `ChatPanel` |
+| Floating note taker (notes, ℞, files, chat); pops out over Meet in Chrome/Edge; draft saved to the server | `web/staff/src/components/VisitDock.tsx`, `lib/draft.ts`, `PUT /doctor/bookings/:id/draft` |
+| Scanner: finds the page, straightens it, lifts shadows, saves all pages as one PDF | `libs/ui/src/scan.ts`, `pdf.ts`, `web/staff/src/components/Scanner.tsx` |
+| Patients see scanned PDFs as pages, even in the Android app | `DocPages` |
+| QR / share link (HMAC token, no sign-in): prescription, scans, follow-up date and calls | `meetings/share.controller.ts`, store `/r`, kiosk session page and printed slip |
+
+The patient's booking API no longer returns the doctor's private notes or draft.
+
+R2: the bucket's CORS policy must allow `GET` and `PUT` from the site's origin (scanned PDFs are read in the browser to show their pages).

@@ -11,6 +11,8 @@ import { type AuthUser, CurrentUser, MailService, Public, RequirePermission, Ses
 import { badRequest, conflict, notFound, ZodPipe } from '@albarakah/nest-common';
 import { PRISMA, REDIS } from '@albarakah/nest-common';
 import { activeAdminIds, emailRx, notify, rxText } from '../notifications/notify.js';
+import { MeetingsModule } from '../meetings/meetings.module.js';
+import { MeetingsService } from '../meetings/meetings.service.js';
 import { shortCode } from '../orders/orders.service.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
 import { StorageModule, StorageService } from '../storage/storage.module.js';
@@ -31,6 +33,7 @@ export class ConsultationsService {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     private readonly settings: SettingsService,
     private readonly desk: LiveDesk,
+    private readonly meetings: MeetingsService,
   ) {}
 
   /**
@@ -100,6 +103,9 @@ export class ConsultationsService {
         userId: c.customerId, kind: 'consultation.accepted', link: `/doctors/bookings/${id}`,
         title: c.kind === 'INSTANT' ? 'Your doctor is ready — join the video call' : 'Your doctor confirmed your appointment',
       }]);
+      // The booked slot becomes a call both sides are reminded to join (a Google Meet when the doctor connected Google).
+      // Not awaited: Google can take a few seconds and the doctor should not wait on it.
+      if (c.kind === 'SCHEDULED') void this.meetings.forAcceptedBooking(id);
       return { ok: true, reassigned: false };
     }
     if (c.kind === 'INSTANT') {
@@ -205,6 +211,7 @@ export class ConsultationsController {
     private readonly desk: LiveDesk,
     private readonly ledger: DoctorLedger,
     private readonly storage: StorageService,
+    private readonly meetings: MeetingsService,
   ) {}
 
   @Public()
@@ -296,7 +303,7 @@ export class ConsultationsController {
       include: {
         doctor: { select: { specialty: true, meetLink: true, whatsapp: true, bmdcNo: true, qualifications: true, workplace: true, user: { select: { name: true } } } },
         orders: { select: { id: true, code: true, status: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 5 },
-        files: { where: { kind: 'RX' }, select: { id: true, key: true, contentType: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+        files: { where: { kind: 'RX' }, select: { id: true, key: true, name: true, contentType: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!c) throw notFound('Booking not found');
@@ -304,20 +311,28 @@ export class ConsultationsController {
     const paid = ['CONFIRMED', 'COMPLETED'].includes(c.status);
     // The call opens only once the doctor has picked it up: an instant call runs in the doctor's own Meet room.
     const picked = c.status === 'CONFIRMED' && !!c.acceptedAt;
-    const videoLink = !picked ? null
+    // Calls the doctor scheduled (the visit itself or a follow-up); the next open one supplies the join link.
+    const meetings = await this.meetings.forConsultation(c.id);
+    const nextCall = meetings.find((m) => m.status === 'LIVE') ?? meetings.find((m) => m.status === 'SCHEDULED');
+    const videoLink = nextCall && (c.status === 'CONFIRMED' || c.status === 'COMPLETED') ? nextCall.joinUrl
+      : !picked ? null
       : c.channel === 'IN_APP' ? videoRoom(c.id)
       : c.kind === 'INSTANT' && c.channel === 'GOOGLE_MEET' ? (c.doctor?.meetLink ?? videoRoom(c.id))
       : null;
     const s = await this.settings.get();
     // Until a doctor picks an instant request up, startsAt is when the patient started waiting.
     const waitingSince = c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.acceptedAt ? c.startsAt : null;
-    const { rejectedBy: _rejectedBy, files, ...pub } = c;
+    // The doctor's private notes and unfinished draft never reach the patient; a decline reason does.
+    const { rejectedBy: _rejectedBy, files, notes, rxDraft: _rxDraft, ...pub } = c;
     const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : files[0]?.createdAt ?? null;
     // A handwritten prescription the doctor photographed. Links are short-lived; the page refetches them.
-    const rxPhotos = await Promise.all(files.map(async (f) => ({ id: f.id, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
+    const rxPhotos = await Promise.all(files.map(async (f) => ({ id: f.id, name: f.name, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
     return {
       ...pub,
+      notes: c.status === 'CANCELLED' ? notes : null,
       videoLink,
+      meetings,
+      nextCall: nextCall ?? null,
       waitingSince,
       rxPhotos,
       areaLabel: c.specialty ? careArea(c.specialty).label : null,
@@ -457,12 +472,24 @@ export class ConsultationsController {
     return this.bookingsFor(d.id, scope);
   }
 
-  private bookingsFor(doctorId: string, scope?: string) {
+  /** One booking in the same shape as the list, for the floating note taker opened from anywhere in the portal. */
+  @RequirePermission('doctor:work')
+  @Get('doctor/bookings/:id')
+  async doctorBooking(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const d = await this.doctorFor(u.id);
+    const [row] = await this.bookingsFor(d.id, undefined, id);
+    if (!row) throw notFound('Booking not found');
+    return row;
+  }
+
+  private bookingsFor(doctorId: string, scope?: string, id?: string) {
     const d = { id: doctorId };
     const now = new Date();
     const past = scope === 'past';
     return this.prisma.consultation.findMany({
-      where: past
+      where: id
+        ? { id, doctorId: d.id }
+        : past
         ? { doctorId: d.id, OR: [{ status: { in: ['COMPLETED', 'NO_SHOW'] } }, { status: 'CONFIRMED', endsAt: { lt: new Date(now.getTime() - 6 * 3_600_000) } }] }
         : { doctorId: d.id, status: 'CONFIRMED', acceptedAt: { not: null }, endsAt: { gte: new Date(now.getTime() - 6 * 3_600_000) } },
       orderBy: { startsAt: past ? 'desc' : 'asc' },
@@ -472,13 +499,21 @@ export class ConsultationsController {
         notes: true, prescription: true, customerId: true, customer: { select: { name: true } },
         specialty: true, triage: true, patientName: true, memberId: true, organization: { select: { name: true, code: true } },
         _count: { select: { files: { where: { kind: 'RX' } } } },
+        meetings: {
+          where: { status: { in: ['SCHEDULED', 'LIVE'] } }, orderBy: { startsAt: 'asc' }, take: 3,
+          select: { id: true, title: true, startsAt: true, endsAt: true, status: true, joinUrl: true, provider: true },
+        },
       },
-    }).then((rows) => rows.map(({ _count, ...r }) => ({
-      ...r,
-      rxPhotos: _count.files,
-      areaLabel: r.specialty ? careArea(r.specialty).label : null,
-      videoLink: r.channel === 'IN_APP' && r.status === 'CONFIRMED' ? videoRoom(r.id) : null,
-    })));
+    }).then((rows) => rows.map(({ _count, ...r }) => {
+      const call = r.meetings.find((m) => m.status === 'LIVE') ?? r.meetings[0];
+      return {
+        ...r,
+        rxPhotos: _count.files,
+        areaLabel: r.specialty ? careArea(r.specialty).label : null,
+        nextCall: call ?? null,
+        videoLink: call ? call.joinUrl : r.channel === 'IN_APP' && r.status === 'CONFIRMED' ? videoRoom(r.id) : null,
+      };
+    }));
   }
 
   /** A doctor may only see the history of a patient who has booked them. */
@@ -759,9 +794,9 @@ export class ConsultationsController {
 }
 
 @Module({
-  imports: [SettingsModule, StorageModule, LiveDeskModule],
+  imports: [SettingsModule, StorageModule, LiveDeskModule, MeetingsModule],
   controllers: [ConsultationsController, DoctorOnboardingController, LiveController, PartnerController],
   providers: [ConsultationsService, MailService],
-  exports: [ConsultationsService, LiveDeskModule],
+  exports: [ConsultationsService, LiveDeskModule, MeetingsModule],
 })
 export class ConsultationsModule {}
