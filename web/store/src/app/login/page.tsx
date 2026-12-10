@@ -1,6 +1,38 @@
-page.tsx 451L cognitive
-// /Users/mdabirhossain/Documents/WebDevelopment/AL-BARAKAH/web/store/src/app/login/page.tsx
-§ function LoginPage (L37-L45)
+'use client';
+
+import { ApiError, Segmented } from '@albarakah/ui';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { BrandLockup } from '@/components/BrandLockup';
+import { QuickDemo } from '@/components/QuickDemo';
+import { useApi } from '@/lib/api';
+import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
+
+/** login: phone + password. register / reset: the SMS code proves the number, then a password is set. */
+type Mode = 'login' | 'register' | 'reset';
+
+const COPY: Record<Mode, { title: string; blurb: string }> = {
+  login: { title: 'Welcome back', blurb: 'Sign in with your mobile number and password.' },
+  register: { title: 'Create your account', blurb: 'We text a code once to verify your number, then you choose a password.' },
+  reset: { title: 'Reset password', blurb: 'We text a code to your number so you can choose a new password.' },
+};
+
+/** Server errors that mean "you are on the wrong form": offer the right one in a tap. */
+const REDIRECTS: Record<string, { mode: Mode; label: string }> = {
+  ALREADY_REGISTERED: { mode: 'login', label: 'Sign in instead' },
+  NO_ACCOUNT: { mode: 'register', label: 'Create an account' },
+  NO_PASSWORD: { mode: 'register', label: 'Verify number and set a password' },
+  LOGIN_LOCKED: { mode: 'reset', label: 'Reset password' },
+};
+
+const RESEND_AFTER = 30;
+
+/** Same rule as the server's phoneSchema: 01XXXXXXXXX, 8801XXXXXXXXX or +8801XXXXXXXXX. */
+function normalizePhone(raw: string): string | null {
+  const v = raw.replace(/[\s-]/g, '');
+  return /^(\+?88)?01[3-9]\d{8}$/.test(v) ? `+88${v.slice(-11)}` : null;
+}
+
 export default function LoginPage() {
   const { api, user, ready: sessionReady } = useApi();
   const router = useRouter();
@@ -9,7 +41,6 @@ export default function LoginPage() {
   const [twoFactor, setTwoFactor] = useState<null | { setup: { secret: string; otpauthUrl: string } | null }>(null);
   const twoFactorStarted = useRef(false);
 
-§ function startTwoFactor(u (L46-L56)
   function startTwoFactor(u: { totpEnabled?: boolean }) {
     if (twoFactorStarted.current) return;
     twoFactorStarted.current = true;
@@ -21,8 +52,8 @@ export default function LoginPage() {
       .then((setup) => setTwoFactor({ setup }))
       .catch(() => setTwoFactor({ setup: null }));
   }
-// ... 2 lines omitted
-§ function goOn(u (L59-L68)
+
+  /** The one sign-in for everyone: customers go back to the store, staff and partners to their own portal. */
   function goOn(u: { role: string; mfa?: boolean; totpEnabled?: boolean }, fallback: string) {
     if (u.role === 'ADMIN' && !u.mfa) return startTwoFactor(u);
     leaving.current = true;
@@ -33,8 +64,50 @@ export default function LoginPage() {
     if (to.go) window.location.replace(to.href);
     else router.replace('/');
   }
-// ... 50 lines omitted
-§ function run(fn (L119-L129)
+
+  // Already signed in: skip the form.
+  useEffect(() => {
+    if (sessionReady && user && !leaving.current) goOn(user, '/account');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionReady, user]);
+
+  const [mode, setMode] = useState<Mode>('login');
+  const [phone, setPhone] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{ message: string; code?: string } | null>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const normalized = normalizePhone(phone);
+  const phoneInvalid = phoneTouched && phone.trim() !== '' && !normalized;
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (sent) codeRef.current?.focus();
+  }, [sent]);
+
+  function switchTo(next: Mode) {
+    setMode(next);
+    setSent(false);
+    setCode('');
+    setPassword('');
+    setShowPassword(false);
+    setCooldown(0);
+    setError(null);
+  }
+
   async function run(fn: () => Promise<void>, fallback: string) {
     setBusy(true);
     setError(null);
@@ -46,8 +119,19 @@ export default function LoginPage() {
       setBusy(false);
     }
   }
-// ... 13 lines omitted
-§ function function (L143-L150)
+
+  const signIn = () =>
+    run(async () => {
+      goOn(await api.login(normalized!, password), '/account');
+    }, 'Could not sign in. Check your connection and try again.');
+
+  const sendCode = () =>
+    run(async () => {
+      await api.requestOtp(normalized!, mode === 'reset' ? 'reset' : 'register');
+      setSent(true);
+      setCooldown(RESEND_AFTER);
+    }, 'Could not send the code. Try again in a moment.');
+
   const finish = () =>
     run(async () => {
       const u =
@@ -56,8 +140,26 @@ export default function LoginPage() {
           : await api.resetPassword(normalized!, code, password);
       goOn(u, '/account');
     }, 'Could not verify the code.');
-// ... 24 lines omitted
-§ function submit (L175-L181)
+
+  const verifyTwoFactor = () =>
+    run(async () => {
+      await api.totpVerify(code);
+      goOn(api.user!, '/admin');
+    }, 'That code did not work. Enter the current code from your authenticator.');
+
+  async function switchAccount() {
+    await api.logout();
+    twoFactorStarted.current = false;
+    setTwoFactor(null);
+    setCode('');
+    setPassword('');
+    setError(null);
+  }
+
+  const ready =
+    !!normalized &&
+    (mode === 'login' ? password.length > 0 : !sent || (code.length === 6 && password.length >= 8));
+
   function submit() {
     setPhoneTouched(true);
     if (busy || !ready) return;
@@ -65,7 +167,6 @@ export default function LoginPage() {
     else if (!sent) void sendCode();
     else void finish();
   }
-§ block block (L182-L447)
 
   const needsPassword = mode === 'login' || sent;
   const redirect = error?.code ? REDIRECTS[error.code] : undefined;
@@ -320,5 +421,7 @@ export default function LoginPage() {
 }
 
 /** The page that sent the visitor here, if it is one of ours. */
-7/22 chunks shown (2569 tokens)
-[lean-ctx] full source: read "/Users/mdabirhossain/Documents/WebDevelopment/AL-BARAKAH/web/store/src/app/login/page.tsx" directly (no MCP)  ·  or ctx_read("/Users/mdabirhossain/Documents/WebDevelopment/AL-BARAKAH/web/store/src/app/login/page.tsx", mode="full")
+function nextParam() {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
+}
