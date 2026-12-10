@@ -14,9 +14,9 @@ import { ENV, type Env } from '@albarakah/nest-common';
 import { MailService } from '@albarakah/nest-common';
 import { SmsAdminController } from '../notifications/sms.controller.js';
 import { SmsService } from '../notifications/sms.service.js';
-import { AuthService, DEMO_PHONES, type Session } from './auth.service.js';
+import { AuthService, demoRoles, type Session } from './auth.service.js';
 
-const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR']) });
+const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER']) });
 
 const COOKIE = 'albarakah_refresh';
 const THIRTY_DAYS = 30 * 24 * 3600;
@@ -163,7 +163,7 @@ export class AuthController {
   @Public()
   @Get('demo-accounts')
   demoAccounts() {
-    return { roles: this.env.DEMO_LOGIN ? Object.keys(DEMO_PHONES) : [] };
+    return { roles: this.env.DEMO_LOGIN ? demoRoles(this.env.NODE_ENV === 'production') : [] };
   }
 
   @Public()
@@ -175,7 +175,9 @@ export class AuthController {
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) res: FastifyReply,
   ) {
-    if (!this.env.DEMO_LOGIN) throw new AppError(404, 'NOT_FOUND', 'Not found');
+    if (!this.env.DEMO_LOGIN || !demoRoles(this.env.NODE_ENV === 'production').includes(body.role)) {
+      throw new AppError(404, 'NOT_FOUND', 'Not found');
+    }
     this.assertOrigin(req);
     return this.respond(req, res, await this.auth.demoLogin(body.role));
   }

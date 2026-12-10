@@ -23,7 +23,12 @@ export const DEMO_PHONES = {
   ADMIN: '+8801700000001',
   RIDER: '+8801700000002',
   DOCTOR: '+8801700000003',
+  PARTNER: '+8801700000005',
 } as const;
+
+/** Demo roles that may sign in. The demo admin skips TOTP, so it never works in production. */
+export const demoRoles = (production: boolean) =>
+  (Object.keys(DEMO_PHONES) as (keyof typeof DEMO_PHONES)[]).filter((r) => !(production && r === 'ADMIN'));
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 

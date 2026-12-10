@@ -64,8 +64,8 @@ const schema = z.object({
 }).superRefine((e, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   if (e.NODE_ENV === 'production') {
-    // These would each let someone log in or get free goods if they reached production.
-    if (e.DEMO_LOGIN) fail('DEMO_LOGIN is not allowed in production');
+    // These would each let someone get free goods if they reached production. DEMO_LOGIN is allowed: the demo
+    // admin is refused in production (see DEMO_ROLES), so it only opens the test customer/rider/doctor/partner.
     if (e.BKASH_MODE === 'fake') fail('BKASH_MODE=fake is not allowed in production');
     if (e.SMS_PROVIDER === 'console') fail('SMS_PROVIDER=console is not allowed in production');
     if (e.CORS_ORIGINS.includes('*')) fail('CORS_ORIGINS must not contain * in production');
