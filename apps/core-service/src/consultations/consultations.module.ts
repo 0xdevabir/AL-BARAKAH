@@ -103,8 +103,7 @@ export class ConsultationsService {
         userId: c.customerId, kind: 'consultation.accepted', link: `/doctors/bookings/${id}`,
         title: c.kind === 'INSTANT' ? 'Your doctor is ready — join the video call' : 'Your doctor confirmed your appointment',
       }]);
-      // The booked slot becomes a call both sides are reminded to join (a Google Meet when the doctor connected Google).
-      // Not awaited: Google can take a few seconds and the doctor should not wait on it.
+      // The booked slot becomes a call both sides are reminded to join. Not awaited: the doctor should not wait on it.
       if (c.kind === 'SCHEDULED') void this.meetings.forAcceptedBooking(id);
       return { ok: true, reassigned: false };
     }
@@ -501,7 +500,7 @@ export class ConsultationsController {
         _count: { select: { files: { where: { kind: 'RX' } } } },
         meetings: {
           where: { status: { in: ['SCHEDULED', 'LIVE'] } }, orderBy: { startsAt: 'asc' }, take: 3,
-          select: { id: true, title: true, startsAt: true, endsAt: true, status: true, joinUrl: true, provider: true },
+          select: { id: true, title: true, startsAt: true, endsAt: true, status: true, joinUrl: true },
         },
       },
     }).then((rows) => rows.map(({ _count, ...r }) => {

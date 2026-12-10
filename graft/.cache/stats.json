@@ -1,17 +1,17 @@
 {
-  "nodeCount": 5627,
-  "edgeCount": 8703,
+  "nodeCount": 5588,
+  "edgeCount": 8616,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 5627,
+  "totalCount": 5588,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-09T17:35:06.184Z",
-  "lastFile": "mail.test.ts"
+  "syncedAt": "2026-12-10T05:18:26.869Z",
+  "lastFile": "edit2.py"
 }

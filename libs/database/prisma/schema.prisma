@@ -451,11 +451,6 @@ model Doctor {
   workplace       String   @default("")
   languages       String[] @default([])
   isActive   Boolean               @default(true)
-  /// The Google account the doctor connected, so each visit gets its own Calendar event and Meet link.
-  googleEmail       String?
-  /// AES-GCM encrypted OAuth refresh token; never stored in plain text.
-  googleToken       String?
-  googleConnectedAt DateTime?
   /// Set when the doctor finishes the setup wizard. Until then they are not listed or bookable.
   onboardedAt DateTime?
   createdAt  DateTime              @default(now())
@@ -733,13 +728,6 @@ model ConsultationFile {
   @@index([consultationId, createdAt])
 }
 
-enum MeetingProvider {
-  /// A Calendar event on the doctor's connected Google account, with its own Meet link.
-  GOOGLE_MEET
-  /// The doctor's own Meet room from their profile, or a private video room.
-  LINK
-}
-
 enum MeetingStatus {
   SCHEDULED
   LIVE
@@ -761,10 +749,7 @@ model Meeting {
   agenda          String          @default("")
   startsAt        DateTime
   endsAt          DateTime
-  provider        MeetingProvider
   joinUrl         String
-  /// The Google Calendar event, when the doctor's Google account made it.
-  calendarEventId String?
   status          MeetingStatus   @default(SCHEDULED)
   /// The 10-minute reminder went out.
   remindedAt      DateTime?

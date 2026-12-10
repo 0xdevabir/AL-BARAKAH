@@ -416,8 +416,6 @@ export const meetingScheduleSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
   durationMinutes: z.number().int().min(5).max(120).default(20),
   agenda: z.string().trim().max(500).default(''),
-  /** GOOGLE_MEET needs the doctor's Google account connected; LINK uses their own Meet room or a private room. */
-  provider: z.enum(['GOOGLE_MEET', 'LINK']).optional(),
 });
 export const meetingRescheduleSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),

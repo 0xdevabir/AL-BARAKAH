@@ -560,22 +560,12 @@ body { background: var(--bg); font-size: 15.5px; }
 .login-card { border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--line), 0 30px 70px -20px rgb(15 34 54 / 0.3); }
 
 /* ======================================================================
-   Doctor: Google connect, calls, the floating note taker and the scanner
+   Doctor: calls, the floating note taker and the scanner
    ====================================================================== */
-.google-card { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: var(--r); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.google-g { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
-.google-card .grow strong { display: block; }
-.google-card .grow span { font-size: 0.88rem; color: var(--muted); }
-
 .schedule-grid { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .schedule-grid .span { grid-column: 1 / -1; }
 .duration-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .duration-row .chip { cursor: pointer; border: 0; min-height: 32px; padding: 0 12px; font-size: 0.88rem; }
-.provider-pick { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
-.provider-pick button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border: 0; border-radius: var(--r-sm); background: var(--raised); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-.provider-pick button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--raised)); }
-.provider-pick button:disabled { opacity: 0.5; cursor: default; }
-.provider-pick small { color: var(--muted); font-size: 0.8rem; }
 
 /* The floating note taker: a movable workspace that stays over everything while the doctor is on a call. */
 .vdock {

@@ -637,28 +637,11 @@ export type EnumConsultationFileKindWithAggregatesFilter<$PrismaModel = never> =
   _max?: Prisma.NestedEnumConsultationFileKindFilter<$PrismaModel>
 }
 
-export type EnumMeetingProviderFilter<$PrismaModel = never> = {
-  equals?: $Enums.MeetingProvider | Prisma.EnumMeetingProviderFieldRefInput<$PrismaModel>
-  in?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  notIn?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel> | $Enums.MeetingProvider
-}
-
 export type EnumMeetingStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.MeetingStatus | Prisma.EnumMeetingStatusFieldRefInput<$PrismaModel>
   in?: $Enums.MeetingStatus[] | Prisma.ListEnumMeetingStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.MeetingStatus[] | Prisma.ListEnumMeetingStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumMeetingStatusFilter<$PrismaModel> | $Enums.MeetingStatus
-}
-
-export type EnumMeetingProviderWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.MeetingProvider | Prisma.EnumMeetingProviderFieldRefInput<$PrismaModel>
-  in?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  notIn?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumMeetingProviderWithAggregatesFilter<$PrismaModel> | $Enums.MeetingProvider
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel>
 }
 
 export type EnumMeetingStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -1276,28 +1259,11 @@ export type NestedEnumConsultationFileKindWithAggregatesFilter<$PrismaModel = ne
   _max?: Prisma.NestedEnumConsultationFileKindFilter<$PrismaModel>
 }
 
-export type NestedEnumMeetingProviderFilter<$PrismaModel = never> = {
-  equals?: $Enums.MeetingProvider | Prisma.EnumMeetingProviderFieldRefInput<$PrismaModel>
-  in?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  notIn?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel> | $Enums.MeetingProvider
-}
-
 export type NestedEnumMeetingStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.MeetingStatus | Prisma.EnumMeetingStatusFieldRefInput<$PrismaModel>
   in?: $Enums.MeetingStatus[] | Prisma.ListEnumMeetingStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.MeetingStatus[] | Prisma.ListEnumMeetingStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumMeetingStatusFilter<$PrismaModel> | $Enums.MeetingStatus
-}
-
-export type NestedEnumMeetingProviderWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.MeetingProvider | Prisma.EnumMeetingProviderFieldRefInput<$PrismaModel>
-  in?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  notIn?: $Enums.MeetingProvider[] | Prisma.ListEnumMeetingProviderFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumMeetingProviderWithAggregatesFilter<$PrismaModel> | $Enums.MeetingProvider
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumMeetingProviderFilter<$PrismaModel>
 }
 
 export type NestedEnumMeetingStatusWithAggregatesFilter<$PrismaModel = never> = {

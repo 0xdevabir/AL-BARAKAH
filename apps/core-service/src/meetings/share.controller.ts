@@ -82,7 +82,7 @@ export class ShareController {
       rxValidUntil: done && writtenAt ? new Date(writtenAt.getTime() + RX_VALID_DAYS * 86_400_000) : null,
       followUpOn,
       files: done ? await Promise.all(c.files.map(async (f) => ({ id: f.id, name: f.name, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) }))) : [],
-      meetings: meetings.map(({ id: mid, title, startsAt, endsAt, status, joinUrl, provider }) => ({ id: mid, title, startsAt, endsAt, status, joinUrl, provider })),
+      meetings: meetings.map(({ id: mid, title, startsAt, endsAt, status, joinUrl }) => ({ id: mid, title, startsAt, endsAt, status, joinUrl })),
       bookAgainUrl: c.doctor && !c.organizationId ? `${store}/doctors?doctor=${c.doctor.id}` : `${store}/doctors`,
     };
   }

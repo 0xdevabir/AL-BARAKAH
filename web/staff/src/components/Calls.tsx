@@ -4,86 +4,7 @@ import { CallCard, chooseAction, confirmAction, haptic, invalidate, type Meeting
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { message } from '@/lib/app';
-import type { Booking, GoogleStatus } from '@/lib/doctor';
-
-/** The Google "G", drawn so no image has to load. */
-export function GoogleG({ size = 22 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z" />
-      <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z" />
-      <path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.1z" />
-      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
-    </svg>
-  );
-}
-
-const GOOGLE_RESULT: Record<string, string> = {
-  connected: 'Google connected — new calls get their own Meet link',
-  access_denied: 'Google sign-in was cancelled',
-  cancelled: 'Google sign-in was cancelled',
-  GOOGLE_SCOPE: 'Calendar access was not allowed. Connect again and tick the calendar box.',
-  GOOGLE_STATE: 'That sign-in link expired. Please connect again.',
-  GOOGLE_NO_REFRESH: 'Google did not grant offline access. Please connect again.',
-};
-
-/** Connects the doctor's Google account so every visit gets a Calendar event with its own Meet link. */
-export function GoogleConnect() {
-  const { data: g } = useGet<GoogleStatus>('/doctor/google', { staleMs: 60_000 });
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const q = new URLSearchParams(location.search).get('google');
-    if (!q) return;
-    toast(GOOGLE_RESULT[q] ?? 'Google could not be connected. Please try again.', q === 'connected' ? 'ok' : 'bad');
-    invalidate('/doctor/google');
-    history.replaceState(null, '', location.pathname);
-  }, []);
-
-  async function connect() {
-    setBusy(true);
-    try {
-      const { url } = await api.post<{ url: string }>('/doctor/google/connect');
-      location.href = url;
-    } catch (err) {
-      toast(message(err), 'bad');
-      setBusy(false);
-    }
-  }
-
-  async function disconnect() {
-    if (!(await confirmAction({ title: 'Disconnect Google?', message: 'Calls you already booked keep their Meet links. New ones will use your own Meet room.', confirm: 'Disconnect', destructive: true }))) return;
-    setBusy(true);
-    try {
-      await api.del('/doctor/google');
-      invalidate('/doctor/google');
-      toast('Google disconnected');
-    } catch (err) {
-      toast(message(err), 'bad');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (!g) return null;
-  return (
-    <div className="google-card">
-      <span className="google-g"><GoogleG /></span>
-      <span className="grow" style={{ minWidth: 0 }}>
-        <strong>{g.connected ? 'Google Calendar & Meet connected' : 'Connect Google Calendar & Meet'}</strong>
-        <span>
-          {g.connected
-            ? `${g.email ?? 'Your Google account'} · each call gets its own Meet link, and patients get Google's invitation and reminders.`
-            : g.configured
-              ? 'Each visit becomes a Calendar event with its own Meet link. You and the patient are both reminded to join.'
-              : 'Not available yet: an admin needs to add the Google keys. Calls use your own Meet room meanwhile.'}
-        </span>
-      </span>
-      {g.connected
-        ? <button type="button" className="btn small ghost danger" disabled={busy} onClick={() => void disconnect()}>Disconnect</button>
-        : <button type="button" className="btn small primary" disabled={busy || !g.configured} onClick={() => void connect()}>{busy ? 'Opening…' : 'Connect'}</button>}
-    </div>
-  );
-}
+import type { Booking } from '@/lib/doctor';
 
 /** "2026-12-09T16:30" in Dhaka time, for a datetime-local input. */
 function localValue(d: Date) {
@@ -96,12 +17,10 @@ const fromLocal = (v: string) => new Date(`${v}:00+06:00`);
 
 /** Schedule or move a call. Both sides are notified now, reminded 10 minutes before, and alerted when it starts. */
 export function ScheduleSheet({ open, onClose, booking, meeting }: { open: boolean; onClose: () => void; booking: Pick<Booking, 'id' | 'status'>; meeting?: Meeting }) {
-  const { data: g } = useGet<GoogleStatus>(open ? '/doctor/google' : null, { staleMs: 60_000 });
   const followUp = booking.status !== 'CONFIRMED';
   const [when, setWhen] = useState('');
   const [mins, setMins] = useState(20);
   const [agenda, setAgenda] = useState('');
-  const [provider, setProvider] = useState<'GOOGLE_MEET' | 'LINK'>('LINK');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -111,7 +30,6 @@ export function ScheduleSheet({ open, onClose, booking, meeting }: { open: boole
     setMins(meeting ? Math.round((new Date(meeting.endsAt).getTime() - new Date(meeting.startsAt).getTime()) / 60_000) : 20);
     setAgenda('');
   }, [open, meeting, followUp]);
-  useEffect(() => setProvider(g?.connected ? 'GOOGLE_MEET' : 'LINK'), [g?.connected]);
 
   async function save(now = false) {
     const startsAt = now ? new Date() : fromLocal(when);
@@ -122,7 +40,7 @@ export function ScheduleSheet({ open, onClose, booking, meeting }: { open: boole
         await api.patch(`/doctor/meetings/${meeting.id}`, { startsAt: startsAt.toISOString(), durationMinutes: mins });
         toast('Call moved — the patient has been told');
       } else {
-        const m = await api.post<Meeting>(`/doctor/bookings/${booking.id}/meetings`, { startsAt: startsAt.toISOString(), durationMinutes: mins, agenda: agenda.trim(), provider });
+        const m = await api.post<Meeting>(`/doctor/bookings/${booking.id}/meetings`, { startsAt: startsAt.toISOString(), durationMinutes: mins, agenda: agenda.trim() });
         if (now) {
           await api.post(`/doctor/meetings/${m.id}/start`);
           window.open(m.joinUrl, '_blank', 'noopener');
@@ -159,19 +77,6 @@ export function ScheduleSheet({ open, onClose, booking, meeting }: { open: boole
           </div>
           {meeting ? null : (
             <>
-              <div className="field span">
-                <span>Meeting room</span>
-                <div className="provider-pick">
-                  <button type="button" aria-pressed={provider === 'GOOGLE_MEET'} disabled={!g?.connected} onClick={() => setProvider('GOOGLE_MEET')}>
-                    <span className="row" style={{ gap: 6 }}><GoogleG size={16} /> <strong>Google Meet</strong></span>
-                    <small>{g?.connected ? 'New Meet link, on your Google Calendar' : 'Connect Google in Profile'}</small>
-                  </button>
-                  <button type="button" aria-pressed={provider === 'LINK'} onClick={() => setProvider('LINK')}>
-                    <strong>My room</strong>
-                    <small>Your saved Meet link, or a private video room</small>
-                  </button>
-                </div>
-              </div>
               <label className="field span">
                 <span>Note for the patient <span className="muted small">(optional)</span></span>
                 <textarea className="input" rows={2} maxLength={500} value={agenda} placeholder="e.g. Bring your blood test report" onChange={(e) => setAgenda(e.target.value)} />

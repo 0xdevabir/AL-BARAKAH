@@ -51,9 +51,6 @@ export type DoctorMinAggregateOutputType = {
   experienceYears: number | null
   workplace: string | null
   isActive: boolean | null
-  googleEmail: string | null
-  googleToken: string | null
-  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date | null
 }
@@ -73,9 +70,6 @@ export type DoctorMaxAggregateOutputType = {
   experienceYears: number | null
   workplace: string | null
   isActive: boolean | null
-  googleEmail: string | null
-  googleToken: string | null
-  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date | null
 }
@@ -97,9 +91,6 @@ export type DoctorCountAggregateOutputType = {
   workplace: number
   languages: number
   isActive: number
-  googleEmail: number
-  googleToken: number
-  googleConnectedAt: number
   onboardedAt: number
   createdAt: number
   _all: number
@@ -131,9 +122,6 @@ export type DoctorMinAggregateInputType = {
   experienceYears?: true
   workplace?: true
   isActive?: true
-  googleEmail?: true
-  googleToken?: true
-  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
 }
@@ -153,9 +141,6 @@ export type DoctorMaxAggregateInputType = {
   experienceYears?: true
   workplace?: true
   isActive?: true
-  googleEmail?: true
-  googleToken?: true
-  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
 }
@@ -177,9 +162,6 @@ export type DoctorCountAggregateInputType = {
   workplace?: true
   languages?: true
   isActive?: true
-  googleEmail?: true
-  googleToken?: true
-  googleConnectedAt?: true
   onboardedAt?: true
   createdAt?: true
   _all?: true
@@ -288,9 +270,6 @@ export type DoctorGroupByOutputType = {
   workplace: string
   languages: string[]
   isActive: boolean
-  googleEmail: string | null
-  googleToken: string | null
-  googleConnectedAt: Date | null
   onboardedAt: Date | null
   createdAt: Date
   _count: DoctorCountAggregateOutputType | null
@@ -335,9 +314,6 @@ export type DoctorWhereInput = {
   workplace?: Prisma.StringFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolFilter<"Doctor"> | boolean
-  googleEmail?: Prisma.StringNullableFilter<"Doctor"> | string | null
-  googleToken?: Prisma.StringNullableFilter<"Doctor"> | string | null
-  googleConnectedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Doctor"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -366,9 +342,6 @@ export type DoctorOrderByWithRelationInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  googleEmail?: Prisma.SortOrderInput | Prisma.SortOrder
-  googleToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  googleConnectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -400,9 +373,6 @@ export type DoctorWhereUniqueInput = Prisma.AtLeast<{
   workplace?: Prisma.StringFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolFilter<"Doctor"> | boolean
-  googleEmail?: Prisma.StringNullableFilter<"Doctor"> | string | null
-  googleToken?: Prisma.StringNullableFilter<"Doctor"> | string | null
-  googleConnectedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Doctor"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -431,9 +401,6 @@ export type DoctorOrderByWithAggregationInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  googleEmail?: Prisma.SortOrderInput | Prisma.SortOrder
-  googleToken?: Prisma.SortOrderInput | Prisma.SortOrder
-  googleConnectedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   onboardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.DoctorCountOrderByAggregateInput
@@ -463,9 +430,6 @@ export type DoctorScalarWhereWithAggregatesInput = {
   workplace?: Prisma.StringWithAggregatesFilter<"Doctor"> | string
   languages?: Prisma.StringNullableListFilter<"Doctor">
   isActive?: Prisma.BoolWithAggregatesFilter<"Doctor"> | boolean
-  googleEmail?: Prisma.StringNullableWithAggregatesFilter<"Doctor"> | string | null
-  googleToken?: Prisma.StringNullableWithAggregatesFilter<"Doctor"> | string | null
-  googleConnectedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Doctor"> | Date | string | null
   onboardedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Doctor"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Doctor"> | Date | string
 }
@@ -486,9 +450,6 @@ export type DoctorCreateInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -517,9 +478,6 @@ export type DoctorUncheckedCreateInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -546,9 +504,6 @@ export type DoctorUpdateInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -577,9 +532,6 @@ export type DoctorUncheckedUpdateInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -607,9 +559,6 @@ export type DoctorCreateManyInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -630,9 +579,6 @@ export type DoctorUpdateManyMutationInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -654,9 +600,6 @@ export type DoctorUncheckedUpdateManyInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -691,9 +634,6 @@ export type DoctorCountOrderByAggregateInput = {
   workplace?: Prisma.SortOrder
   languages?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  googleEmail?: Prisma.SortOrder
-  googleToken?: Prisma.SortOrder
-  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -718,9 +658,6 @@ export type DoctorMaxOrderByAggregateInput = {
   experienceYears?: Prisma.SortOrder
   workplace?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  googleEmail?: Prisma.SortOrder
-  googleToken?: Prisma.SortOrder
-  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -740,9 +677,6 @@ export type DoctorMinOrderByAggregateInput = {
   experienceYears?: Prisma.SortOrder
   workplace?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
-  googleEmail?: Prisma.SortOrder
-  googleToken?: Prisma.SortOrder
-  googleConnectedAt?: Prisma.SortOrder
   onboardedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -915,9 +849,6 @@ export type DoctorCreateWithoutUserInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityCreateNestedManyWithoutDoctorInput
@@ -944,9 +875,6 @@ export type DoctorUncheckedCreateWithoutUserInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -989,9 +917,6 @@ export type DoctorUpdateWithoutUserInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUpdateManyWithoutDoctorNestedInput
@@ -1018,9 +943,6 @@ export type DoctorUncheckedUpdateWithoutUserInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1047,9 +969,6 @@ export type DoctorCreateWithoutInviteInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1077,9 +996,6 @@ export type DoctorUncheckedCreateWithoutInviteInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -1121,9 +1037,6 @@ export type DoctorUpdateWithoutInviteInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1151,9 +1064,6 @@ export type DoctorUncheckedUpdateWithoutInviteInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1179,9 +1089,6 @@ export type DoctorCreateWithoutAvailabilityInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1209,9 +1116,6 @@ export type DoctorUncheckedCreateWithoutAvailabilityInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutDoctorInput
@@ -1253,9 +1157,6 @@ export type DoctorUpdateWithoutAvailabilityInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1283,9 +1184,6 @@ export type DoctorUncheckedUpdateWithoutAvailabilityInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1311,9 +1209,6 @@ export type DoctorCreateWithoutConsultationsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1341,9 +1236,6 @@ export type DoctorUncheckedCreateWithoutConsultationsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -1385,9 +1277,6 @@ export type DoctorUpdateWithoutConsultationsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1415,9 +1304,6 @@ export type DoctorUncheckedUpdateWithoutConsultationsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1443,9 +1329,6 @@ export type DoctorCreateWithoutLedgerInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1473,9 +1356,6 @@ export type DoctorUncheckedCreateWithoutLedgerInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -1517,9 +1397,6 @@ export type DoctorUpdateWithoutLedgerInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1547,9 +1424,6 @@ export type DoctorUncheckedUpdateWithoutLedgerInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1575,9 +1449,6 @@ export type DoctorCreateWithoutPayoutsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1605,9 +1476,6 @@ export type DoctorUncheckedCreateWithoutPayoutsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -1649,9 +1517,6 @@ export type DoctorUpdateWithoutPayoutsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1679,9 +1544,6 @@ export type DoctorUncheckedUpdateWithoutPayoutsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1707,9 +1569,6 @@ export type DoctorCreateWithoutMeetingsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutDoctorInput
@@ -1737,9 +1596,6 @@ export type DoctorUncheckedCreateWithoutMeetingsInput = {
   workplace?: string
   languages?: Prisma.DoctorCreatelanguagesInput | string[]
   isActive?: boolean
-  googleEmail?: string | null
-  googleToken?: string | null
-  googleConnectedAt?: Date | string | null
   onboardedAt?: Date | string | null
   createdAt?: Date | string
   availability?: Prisma.AvailabilityUncheckedCreateNestedManyWithoutDoctorInput
@@ -1781,9 +1637,6 @@ export type DoctorUpdateWithoutMeetingsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutDoctorNestedInput
@@ -1811,9 +1664,6 @@ export type DoctorUncheckedUpdateWithoutMeetingsInput = {
   workplace?: Prisma.StringFieldUpdateOperationsInput | string
   languages?: Prisma.DoctorUpdatelanguagesInput | string[]
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  googleEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  googleConnectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   onboardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   availability?: Prisma.AvailabilityUncheckedUpdateManyWithoutDoctorNestedInput
@@ -1907,9 +1757,6 @@ export type DoctorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
-  googleEmail?: boolean
-  googleToken?: boolean
-  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1939,9 +1786,6 @@ export type DoctorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
-  googleEmail?: boolean
-  googleToken?: boolean
-  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1964,9 +1808,6 @@ export type DoctorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
-  googleEmail?: boolean
-  googleToken?: boolean
-  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1989,14 +1830,11 @@ export type DoctorSelectScalar = {
   workplace?: boolean
   languages?: boolean
   isActive?: boolean
-  googleEmail?: boolean
-  googleToken?: boolean
-  googleConnectedAt?: boolean
   onboardedAt?: boolean
   createdAt?: boolean
 }
 
-export type DoctorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bmdcNo" | "specialty" | "tier" | "bio" | "feePoisha" | "channels" | "meetLink" | "whatsapp" | "photoUrl" | "qualifications" | "experienceYears" | "workplace" | "languages" | "isActive" | "googleEmail" | "googleToken" | "googleConnectedAt" | "onboardedAt" | "createdAt", ExtArgs["result"]["doctor"]>
+export type DoctorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "bmdcNo" | "specialty" | "tier" | "bio" | "feePoisha" | "channels" | "meetLink" | "whatsapp" | "photoUrl" | "qualifications" | "experienceYears" | "workplace" | "languages" | "isActive" | "onboardedAt" | "createdAt", ExtArgs["result"]["doctor"]>
 export type DoctorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   availability?: boolean | Prisma.Doctor$availabilityArgs<ExtArgs>
@@ -2054,15 +1892,6 @@ export type $DoctorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     workplace: string
     languages: string[]
     isActive: boolean
-    /**
-     * The Google account the doctor connected, so each visit gets its own Calendar event and Meet link.
-     */
-    googleEmail: string | null
-    /**
-     * AES-GCM encrypted OAuth refresh token; never stored in plain text.
-     */
-    googleToken: string | null
-    googleConnectedAt: Date | null
     /**
      * Set when the doctor finishes the setup wizard. Until then they are not listed or bookable.
      */
@@ -2514,9 +2343,6 @@ export interface DoctorFieldRefs {
   readonly workplace: Prisma.FieldRef<"Doctor", 'String'>
   readonly languages: Prisma.FieldRef<"Doctor", 'String[]'>
   readonly isActive: Prisma.FieldRef<"Doctor", 'Boolean'>
-  readonly googleEmail: Prisma.FieldRef<"Doctor", 'String'>
-  readonly googleToken: Prisma.FieldRef<"Doctor", 'String'>
-  readonly googleConnectedAt: Prisma.FieldRef<"Doctor", 'DateTime'>
   readonly onboardedAt: Prisma.FieldRef<"Doctor", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Doctor", 'DateTime'>
 }

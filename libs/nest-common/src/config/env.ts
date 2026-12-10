@@ -61,15 +61,6 @@ const schema = z.object({
   BKASH_APP_SECRET: z.string().optional(),
   BKASH_USERNAME: z.string().optional(),
   BKASH_PASSWORD: z.string().optional(),
-  /**
-   * Google OAuth client (Google Cloud console → APIs & Services → Credentials, type "Web application").
-   * Lets doctors connect their Google account so each visit gets a Calendar event with its own Meet link.
-   * Without it, visits use the doctor's own Meet room or a private video room.
-   */
-  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
-  /** Defaults to PUBLIC_API_BASE + /integrations/google/callback; register exactly this URL with Google. */
-  GOOGLE_REDIRECT_URI: z.url().optional(),
 }).superRefine((e, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   if (e.NODE_ENV === 'production') {
@@ -84,7 +75,6 @@ const schema = z.object({
   if (e.BKASH_MODE !== 'fake' && !(e.BKASH_APP_KEY && e.BKASH_APP_SECRET && e.BKASH_USERNAME && e.BKASH_PASSWORD)) {
     fail('bKash credentials are required unless BKASH_MODE=fake');
   }
-  if (!!e.GOOGLE_CLIENT_ID !== !!e.GOOGLE_CLIENT_SECRET) fail('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
   if (e.SMS_PROVIDER === 'bulksmsbd' &&!(e.SMS_API_KEY && e.SMS_SENDER_ID)) fail('SMS_API_KEY and SMS_SENDER_ID are required when SMS_PROVIDER=bulksmsbd');
   if (e.EMAIL_PROVIDER === 'smtp' && !(e.SMTP_HOST && e.SMTP_PORT && e.EMAIL_FROM)) {
     fail('SMTP_HOST, SMTP_PORT and EMAIL_FROM are required when EMAIL_PROVIDER=smtp');

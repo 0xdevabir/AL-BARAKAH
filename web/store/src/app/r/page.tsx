@@ -19,7 +19,7 @@ interface Shared {
   rxValidUntil: string | null;
   followUpOn: string | null;
   files: { id: string; name: string; contentType: string; url: string }[];
-  meetings: Pick<Meeting, 'id' | 'title' | 'startsAt' | 'endsAt' | 'status' | 'joinUrl' | 'provider'>[];
+  meetings: Pick<Meeting, 'id' | 'title' | 'startsAt' | 'endsAt' | 'status' | 'joinUrl'>[];
   bookAgainUrl: string;
 }
 

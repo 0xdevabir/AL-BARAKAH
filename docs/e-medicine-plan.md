@@ -119,8 +119,7 @@ Code: `apps/core-service/src/consultations/care.controller.ts` (`CareModule`).
 
 | Piece | Where |
 | --- | --- |
-| Doctor connects Google (OAuth, `calendar.events` scope; refresh token AES-GCM encrypted) | `apps/core-service/src/meetings/google-calendar.ts`, Doctor → Profile |
-| Doctor schedules / moves / cancels / starts a call; a Calendar event with its own Meet link, or the doctor's room | `meetings.service.ts`, `meetings.controller.ts`, booking sheet → Video calls |
+| Doctor schedules / moves / cancels / starts a call in their own Meet room, or a private room | `meetings.service.ts`, `meetings.controller.ts`, booking sheet → Video calls |
 | Accepting a scheduled booking books its call automatically | `ConsultationsService.respond` → `MeetingsService.forAcceptedBooking` |
 | Both sides: inbox + live push + email; patient also SMS. Reminder at −10 min, "join now" at start (worker `meetings`, every minute) | `notifications/alerts.ts`, `MeetingsService.tick` |
 | Call banner with chime and desktop notification in every portal | `CallAlerts` in `libs/ui/src/care.tsx` |
