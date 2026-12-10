@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { z } from 'zod';
-import type { meetingRescheduleSchema, meetingScheduleSchema } from '@albarakah/contracts';
+import type { meetingLinkSchema, meetingRescheduleSchema, meetingScheduleSchema } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { badRequest, conflict, ENV, type Env, notFound, PRISMA } from '@albarakah/nest-common';
 import { type Alert, Alerts } from '../notifications/alerts.js';
@@ -90,7 +90,7 @@ export class MeetingsService {
     const doctor = await this.prisma.doctor.findUniqueOrThrow({ where: { id: doctorId }, select: { meetLink: true, user: { select: { name: true } } } });
     const followUp = c.status !== 'CONFIRMED';
     const title = `${followUp ? 'Follow-up' : 'Consultation'} with ${doctor.user.name}`;
-    const joinUrl = doctor.meetLink ?? privateRoom();
+    const joinUrl = input.joinUrl ?? doctor.meetLink ?? privateRoom();
     const m = await this.prisma.meeting.create({
       data: { consultationId: c.id, doctorId, customerId: c.customerId, title, agenda: input.agenda, startsAt, endsAt, joinUrl },
     });
@@ -131,6 +131,18 @@ export class MeetingsService {
     await this.prisma.meeting.update({ where: { id }, data: { startsAt, endsAt, remindedAt: null, startedAt: null } });
     const row = await this.load(id);
     await this.announce(row, 'changed');
+    return this.view(row);
+  }
+
+  /** Binds a new Meet room to the call; the patient is told the new link. */
+  async bindLink(doctorId: string, id: string, input: z.output<typeof meetingLinkSchema>) {
+    const m = await this.ownMeeting(doctorId, id);
+    if (m.status === 'CANCELLED' || m.status === 'ENDED') throw conflict('MEETING_CLOSED', 'This call is closed. Schedule a new one.');
+    if (m.joinUrl === input.joinUrl) return this.view(m);
+    await this.prisma.meeting.update({ where: { id }, data: { joinUrl: input.joinUrl } });
+    await this.prisma.auditLog.create({ data: { action: 'meeting.link', entity: 'Meeting', entityId: id, data: { consultationId: m.consultationId } } });
+    const row = await this.load(id);
+    await this.announce(row, 'link');
     return this.view(row);
   }
 
@@ -243,7 +255,7 @@ export class MeetingsService {
   }
 
   /** Tells both sides, in the inbox and live; the patient is also texted, since they may not have the app open. */
-  private async announce(m: MeetingRow, what: 'scheduled' | 'changed' | 'cancelled' | 'reminder' | 'live') {
+  private async announce(m: MeetingRow, what: 'scheduled' | 'changed' | 'link' | 'cancelled' | 'reminder' | 'live') {
     const when = fmtDhaka(m.startsAt);
     const doctorName = m.doctor.user.name;
     const patient = m.consultation.patientName || m.consultation.customer.name || 'your patient';
@@ -254,6 +266,7 @@ export class MeetingsService {
     const copy = {
       scheduled: { p: `Video call booked: ${when}`, d: `Call with ${patient} booked for ${when}`, sms: `${doctorName} booked a video call with you for ${when}. Join here: ${patientUrl}` },
       changed: { p: `Video call moved to ${when}`, d: `Call with ${patient} moved to ${when}`, sms: `Your video call with ${doctorName} moved to ${when}. ${patientUrl}` },
+      link: { p: 'New link for your video call', d: `New Meet link for the call with ${patient}`, sms: `${doctorName} set a new link for your video call on ${when}. Join here: ${patientUrl}` },
       cancelled: { p: `Video call on ${when} was cancelled`, d: `Call with ${patient} on ${when} cancelled`, sms: `Your video call with ${doctorName} on ${when} was cancelled.` },
       reminder: { p: `Your video call starts in ${REMIND_MINUTES} minutes`, d: `Call with ${patient} in ${REMIND_MINUTES} minutes`, sms: '' },
       live: { p: `${doctorName} is ready — join your video call now`, d: `Your call with ${patient} is starting — join now`, sms: `${doctorName} is waiting on the video call. Join now: ${patientUrl}` },

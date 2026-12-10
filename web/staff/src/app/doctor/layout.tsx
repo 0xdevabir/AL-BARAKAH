@@ -3,6 +3,7 @@
 import { CallAlerts } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { DoctorCommand } from '@/components/DoctorCommand';
 import { useDutyHeartbeat } from '@/components/DoctorQueue';
 import { useUnread } from '@/components/Inbox';
 import { Portal, type Tab } from '@/components/Portal';
@@ -26,9 +27,11 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   const tabs: Tab[] = [
     { href: '/doctor', label: 'Today', icon: 'home', badge: s?.pending || undefined },
     { href: '/doctor/bookings', label: 'Bookings', icon: 'calendar', badge: (s?.today ?? 0) + (chats?.total ?? 0) || undefined },
-    { href: '/doctor/availability', label: 'Hours', icon: 'clock', badge: s && !s.hasAvailability ? 1 : undefined },
-    { href: '/doctor/earnings', label: 'Earnings', icon: 'wallet' },
+    { href: '/doctor/patients', label: 'Patients', icon: 'users' },
     { href: '/doctor/inbox', label: 'Inbox', icon: 'list', badge: unread },
+    { href: '/doctor/insights', label: 'Insights', icon: 'chart' },
+    { href: '/doctor/earnings', label: 'Earnings', icon: 'wallet' },
+    { href: '/doctor/availability', label: 'Hours', icon: 'clock', badge: s && !s.hasAvailability ? 1 : undefined },
     { href: '/doctor/profile', label: 'Profile', icon: 'person' },
   ];
   const ready = !!me?.onboardedAt;
@@ -37,6 +40,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
       {ready ? (
         <VisitDockProvider>
           {children}
+          <DoctorCommand />
           <CallAlerts api={api} enabled={isDoctor} onOpenChat={(id) => router.push(`/doctor/bookings?id=${id}&chat=1`)} />
         </VisitDockProvider>
       ) : me ? null : children}

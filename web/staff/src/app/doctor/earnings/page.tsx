@@ -3,6 +3,7 @@
 import { formatTk } from '@albarakah/domain';
 import { EmptyState, fmtDay, LargeTitle, SkeletonList, StatTile } from '@albarakah/ui';
 import { useGet } from '@/lib/api';
+import { downloadCsv } from '@/lib/app';
 import type { Earnings } from '@/lib/doctor';
 
 const monthName = (m: string) => new Date(`${m}-01T00:00:00+06:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
@@ -17,7 +18,23 @@ export default function DoctorEarnings() {
 
   return (
     <>
-      <LargeTitle sub={data ? `You keep ${100 - data.commissionPct}% of each session fee` : undefined}>Earnings</LargeTitle>
+      <LargeTitle
+        sub={data ? `You keep ${100 - data.commissionPct}% of each session fee` : undefined}
+        action={data?.entries.length ? (
+          <button
+            type="button"
+            className="btn small ghost"
+            onClick={() => downloadCsv('earnings', [
+              ['Date', 'Type', 'Amount (Tk)', 'Note', 'In a payout'],
+              ...data.entries.map((e) => [fmtDay(e.createdAt), ENTRY[e.type] ?? e.type, e.amountPoisha / 100, e.note ?? '', e.payoutId ? 'Yes' : 'No']),
+            ])}
+          >
+            Export CSV
+          </button>
+        ) : undefined}
+      >
+        Earnings
+      </LargeTitle>
       {error ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={4} /> : null}
       {data ? (

@@ -2,11 +2,12 @@
 
 import { confirmAction, haptic } from '@albarakah/ui';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { createContext, useContext, useEffect } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { api, useApi, useGet } from '@/lib/api';
-import { applyBrand, brandName, lastSlug, type Me, rememberSlug } from '@/lib/brand';
+import { applyBrand, brandName, type Me, rememberSlug } from '@/lib/brand';
+import { toMainSite, toSignIn } from '@/lib/portal';
 
 const MeContext = createContext<Me | null>(null);
 /** The signed-in partner staff member and their centre; only rendered inside the shell, so never null there. */
@@ -22,14 +23,14 @@ const NAV = [
 /** Every signed-in screen: the partner's colours and logo, its navigation, and who is signed in. */
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const { user, ready } = useApi();
-  const router = useRouter();
   const pathname = usePathname();
   const { data: me, error } = useGet<Me>(user?.role === 'PARTNER' ? '/partner/me' : null, { staleMs: 60_000, pollMs: 60_000 });
 
   useEffect(() => {
     if (!ready) return;
-    if (user?.role !== 'PARTNER') router.replace(lastSlug() ? `/${lastSlug()}` : '/');
-  }, [ready, user, router]);
+    if (!user) toSignIn(`/partner${pathname}`);
+    else if (user.role !== 'PARTNER') toMainSite();
+  }, [ready, user, pathname]);
 
   useEffect(() => {
     if (!me) return;
@@ -40,9 +41,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     if (!(await confirmAction({ title: 'Sign out of the desk?', confirm: 'Sign out' }))) return;
-    const slug = me?.org.slug;
     await api.logout();
-    router.replace(slug ? `/${slug}` : '/');
+    toSignIn();
   }
 
   if (error) {
@@ -52,7 +52,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
           <span className="auth-mark" aria-hidden="true">!</span>
           <h1>No access</h1>
           <p className="muted">{error.message}</p>
-          <button type="button" className="btn block" onClick={() => void api.logout().then(() => router.replace('/'))}>Sign out</button>
+          <button type="button" className="btn block" onClick={() => void api.logout().then(() => toSignIn())}>Sign out</button>
         </section>
       </main>
     );

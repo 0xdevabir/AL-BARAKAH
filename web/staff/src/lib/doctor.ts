@@ -157,3 +157,53 @@ export interface Earnings {
 
 /** Who is actually being seen: the student at a kiosk, otherwise the account holder. */
 export const patientOf = (b: { patientName?: string | null; customer: { name: string } }) => b.patientName || b.customer.name || 'Patient';
+
+/** One row of the doctor's patient list. */
+export interface PatientRow {
+  id: string; name: string; phone: string; visits: number; completed: number; noShows: number;
+  firstVisit: string; lastVisit: string | null; nextVisit: string | null; lastDiagnosis: string | null; followUpDue: string | null;
+  allergies: string; conditions: string; dateOfBirth: string | null; sex: string;
+}
+export interface PatientChart {
+  patient: { id: string; name: string; since: string | null };
+  health: { dateOfBirth: string | null; sex: string; weightKg: number | null; bloodGroup: string; allergies: string; conditions: string; medications: string; updatedAt: string } | null;
+  stats: { visits: number; completed: number; noShows: number; rating: number | null };
+  diagnoses: { label: string; value: number }[];
+  medicines: { medicine: string; times: number; last: string; lastDose: string; lastFrequency: string }[];
+  reviews: { at: string; rating: number; review: string }[];
+}
+export interface MonthStat { month: string; completed: number; noShows: number; cancelled: number; earnedPoisha: number; newPatients: number; returning: number; minutes: number }
+export interface Insights {
+  months: number; series: MonthStat[];
+  total: { completed: number; noShows: number; cancelled: number; earnedPoisha: number; newPatients: number; returning: number };
+  instant: number; rxRate: number; avgItems: number; hours: number[]; weekdays: number[];
+  channels: { channel: CallChannel; count: number }[];
+  diagnoses: { label: string; value: number }[]; medicines: { label: string; value: number }[];
+  rating: { average: number | null; count: number; stars: { stars: number; count: number }[]; recent: { rating: number; review: string; at: string; patient: string }[] };
+}
+
+export const ageOf = (dob: string | Date) => Math.floor((Date.now() - new Date(dob).getTime()) / (365.25 * 86_400_000));
+
+/**
+ * Safety checks on a prescription being written: a medicine that matches a recorded allergy, the same medicine
+ * twice, or a line missing how often or for how long. Matching is by word, so "Penicillin" flags "Amoxicillin"
+ * only when the allergy text names it; the doctor stays the judge.
+ */
+export function rxWarnings(items: { medicine: string; frequency: string; days: number }[], allergies: string) {
+  const out: { level: 'bad' | 'warn'; text: string }[] = [];
+  const NOISE = new Set(['none', 'known', 'allergy', 'allergies', 'allergic', 'drug', 'drugs', 'food', 'tablet', 'tablets', 'syrup', 'capsule']);
+  const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !NOISE.has(w));
+  const allergyWords = /^\s*(no|none|nil|n\/?a|not known)\b/i.test(allergies) ? [] : words(allergies);
+  const seen = new Map<string, number>();
+  items.forEach((it, n) => {
+    if (!it.medicine.trim()) return;
+    // "Sulfa" flags "Sulfamethoxazole"; short words must match whole.
+    const hit = words(it.medicine).some((w) => allergyWords.some((a) => w === a || (a.length >= 5 && (w.startsWith(a) || a.startsWith(w)))));
+    if (hit) out.push({ level: 'bad', text: `${it.medicine} may match the patient's allergy (“${allergies.trim()}”).` });
+    const key = it.medicine.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (seen.has(key)) out.push({ level: 'warn', text: `${it.medicine} is prescribed twice (lines ${seen.get(key)! + 1} and ${n + 1}).` });
+    else seen.set(key, n);
+    if (!it.frequency || !it.days) out.push({ level: 'warn', text: `Line ${n + 1} (${it.medicine}) has no ${!it.frequency ? 'frequency' : 'duration'}.` });
+  });
+  return out;
+}

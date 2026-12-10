@@ -121,7 +121,7 @@ export default function DoctorsPage() {
   const listKey = `${q.trim()}|${area}|${today}|${sort}`;
 
   return (
-    <div className="page stack screen doc-page">
+    <div className="page stack screen doctors-page">
       <header className="doc-head">
         <span className="doc-eyebrow">
           <span className="dot" aria-hidden="true" /> BMDC-verified doctors

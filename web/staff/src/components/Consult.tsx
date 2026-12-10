@@ -8,7 +8,7 @@ import { api, useApi, useGet } from '@/lib/api';
 import { message, telLink } from '@/lib/app';
 import {
   type Booking, canClose, CHANNEL, type DoctorMe, FREQ, freqLabel, joinLink, loadTemplates, type PatientHistory, patientOf, printRx, type RxPhoto, type RxTemplate, rxText,
-  saveTemplates, visitLabel,
+  rxWarnings, saveTemplates, visitLabel,
 } from '@/lib/doctor';
 import { clearDraft, EMPTY_ITEM, savedLabel, useVisitDraft } from '@/lib/draft';
 import type { Rx, RxItem } from '@/lib/types';
@@ -231,7 +231,7 @@ export function RxView({ rx, patient, me, when }: { rx: Rx; patient: string; me?
   );
 }
 
-function History({ customerId, exclude, me }: { customerId: string; exclude: string; me?: DoctorMe }) {
+export function History({ customerId, exclude, me }: { customerId: string; exclude: string; me?: DoctorMe }) {
   const { data, pending, error } = useGet<PatientHistory>(`/doctor/patients/${customerId}`, { staleMs: 60_000 });
   const [open, setOpen] = useState<string | null>(null);
   if (pending) return <SkeletonList rows={3} />;
@@ -343,6 +343,9 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
 
   const filled = rx.items.filter((i) => i.medicine.trim());
   const blank = !filled.length && !rx.diagnosis.trim() && !rx.advice.trim();
+  // Same query as the patient panel above, so it comes from cache.
+  const { data: ctx } = useGet<CareContext>(`/doctor/bookings/${b.id}/context`, { staleMs: 30_000 });
+  const warnings = rxWarnings(rx.items, ctx?.health.allergies ?? '');
   const setItem = (n: number, patch: Partial<RxItem>) => setRx((r) => ({ ...r, items: r.items.map((it, i) => (i === n ? { ...it, ...patch } : it)) }));
   const removeItem = (n: number) => setRx((r) => ({ ...r, items: r.items.length > 1 ? r.items.filter((_, i) => i !== n) : [{ ...EMPTY_ITEM }] }));
   const move = (n: number, by: number) =>
@@ -372,6 +375,10 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
   async function close(status: 'COMPLETED' | 'NO_SHOW') {
     if (status === 'NO_SHOW' && !(await confirmAction({ title: 'Mark as no-show?', message: 'Use this when the patient never joined the call.', confirm: 'No-show', destructive: true }))) return;
     // A photographed handwritten ℞ counts as the prescription; only a visit with neither needs a second look.
+    if (status === 'COMPLETED' && warnings.some((w) => w.level === 'bad')) {
+      const ok = await confirmAction({ title: 'Allergy warning', message: `${warnings.filter((w) => w.level === 'bad').map((w) => w.text).join(' ')} Send anyway?`, confirm: 'Send anyway', destructive: true });
+      if (!ok) return;
+    }
     if (status === 'COMPLETED' && blank && !photos) {
       const ok = await confirmAction({ title: 'Complete without a prescription?', message: 'The patient will not receive any written advice.', confirm: 'Complete' });
       if (!ok) return;
@@ -490,6 +497,14 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
         <span className={`saved-at${saved.ok ? ' ok' : ''}`}>{saved.text}</span>
         <button type="button" className="btn small ghost" onClick={() => void saveTemplate()}>Save as template</button>
       </div>
+
+      {warnings.length ? (
+        <ul className="rx-checks" aria-label="Prescription checks">
+          {warnings.map((w) => <li key={w.text} className={w.level}>{w.level === 'bad' ? '⚠︎ ' : ''}{w.text}</li>)}
+        </ul>
+      ) : filled.length ? (
+        <p className="rx-checks-ok small">✓ No allergy matches, duplicates or missing doses found</p>
+      ) : null}
 
       <div className="actions sticky-actions">
         <button className="btn danger" disabled={busy} onClick={() => void close('NO_SHOW')}>No-show</button>

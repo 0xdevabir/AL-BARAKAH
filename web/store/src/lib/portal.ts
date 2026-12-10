@@ -13,8 +13,8 @@ const PORTAL: Record<string, { home: string; paths: string[] }> = {
 export function portalPath(user: { role: string; mfa?: boolean } | null | undefined, next?: string | null): string | null {
   const p = user ? PORTAL[user.role] : undefined;
   if (!p) return null;
-  // Admins finish their authenticator step on the staff app's /signin first.
-  if (user!.role === 'ADMIN' && !user!.mfa) return next && within(next, p.paths) ? `/signin?next=${encodeURIComponent(next)}` : '/signin';
+  // Admins finish their authenticator step on this same /login page first.
+  if (user!.role === 'ADMIN' && !user!.mfa) return next && within(next, p.paths) ? `/login?next=${encodeURIComponent(next)}` : '/login';
   return next && within(next, p.paths) ? next : p.home;
 }
 
@@ -31,6 +31,8 @@ const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
  * localhost cookie. The Android app is a static store bundle, so it links out to the website instead.
  */
 export function portalHref(path: string): { href: string; go: boolean } {
+  // The sign-in page (where admins also enter their authenticator code) is the store's own.
+  if (path.startsWith('/login')) return { href: path, go: true };
   if (base.startsWith('/')) return { href: path, go: true };
   if (typeof window !== 'undefined' && window.location.protocol === 'http:') {
     const port = path.startsWith('/partner') ? 3002 : 3001;

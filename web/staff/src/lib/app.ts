@@ -27,7 +27,9 @@ export const pct = (n: number) => `${Math.round(n * 100)}%`;
 /** Client-side CSV export: no server round trip, opens in Excel with Bangla intact (BOM). */
 export function downloadCsv(name: string, rows: (string | number | null | undefined)[][]) {
   const esc = (v: string | number | null | undefined) => {
-    const s = v === null || v === undefined ? '' : String(v);
+    const raw = v === null || v === undefined ? '' : String(v);
+    // Names and notes are typed by patients; a leading = + - @ would run as a spreadsheet formula.
+    const s = typeof v === 'string' && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
     return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   };
   const blob = new Blob(['﻿', rows.map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });

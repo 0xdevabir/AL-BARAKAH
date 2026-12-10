@@ -17,7 +17,8 @@ export default function StaffHome() {
     if (!ready) return;
     if (!user) toSignIn();
     else if (!isStaffRole(user.role)) toOwnSite(user.role);
-    else router.replace(user.role === 'ADMIN' && !user.mfa ? '/signin' : homeFor(user.role));
+    else if (user.role === 'ADMIN' && !user.mfa) toSignIn('/admin');
+    else router.replace(homeFor(user.role));
   }, [ready, user, router]);
   return (
     <div className="boot" aria-busy="true">

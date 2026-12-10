@@ -47,6 +47,13 @@ const STEPS = [
   { t: 'Get your prescription', b: 'It lands in the app. Order the medicines in one tap, delivered home.', icon: <><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 13l2 2 4-4" /></> },
 ];
 
+const CARE_POINTS = [
+  'BMDC-registered doctors only, checked by our team',
+  'Video call or WhatsApp, whichever works for you',
+  'Digital prescription you can show at any pharmacy',
+  'Follow-up calls booked by your doctor',
+];
+
 export default async function HomePage() {
   const data = await loadHome();
   const now = Date.now();
@@ -64,6 +71,19 @@ export default async function HomePage() {
   return (
     <div className="dh">
       <section className="dh-hero" aria-label="See a doctor">
+        <div className="dh-photo">
+          <img
+            src="/home/hero-doctor-1800.jpg"
+            srcSet="/home/hero-doctor-900.jpg 900w, /home/hero-doctor-1800.jpg 1800w"
+            sizes="(min-width: 900px) 1240px, 100vw"
+            alt="A doctor in a white coat with a stethoscope"
+            width={1800}
+            height={1200}
+            fetchPriority="high"
+            decoding="async"
+          />
+        </div>
+        <div className="dh-scrim" aria-hidden="true" />
         <div className="dh-bg" aria-hidden="true">
           <div className="dh-orb dh-orb-a" />
           <div className="dh-orb dh-orb-b" />
@@ -97,23 +117,26 @@ export default async function HomePage() {
             </Link>
             <Link href="/doctors" className="dh-browse">Browse all doctors</Link>
           </div>
+
+          {faces.length ? (
+            <Link href="/doctors" className="dh-team">
+              <span className="dh-stack" aria-hidden="true">
+                {faces.map((d) => <DoctorPhoto key={d.id} d={d} size={34} />)}
+              </span>
+              <span>
+                <strong>{doctors.length} verified doctor{doctors.length === 1 ? '' : 's'}</strong>
+                <small>{specialties} specialt{specialties === 1 ? 'y' : 'ies'} · BMDC registered</small>
+              </span>
+            </Link>
+          ) : null}
         </div>
 
         <div className="dh-art" aria-hidden="true">
-          <div className="dh-ring dh-ring-1" />
-          <div className="dh-ring dh-ring-2" />
-          <div className="dh-faces">
-            {faces.length ? (
-              faces.map((d, i) => (
-                <span key={d.id} className={`dh-face f${i}`}>
-                  <DoctorPhoto d={d} size={i === 0 ? 104 : 62} />
-                </span>
-              ))
-            ) : (
-              <span className="dh-face f0 dh-face-empty">
-                <svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" /></svg>
-              </span>
-            )}
+          <div className="dh-float dh-float-c">
+            <span className="dh-float-ico shield">
+              <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
+            </span>
+            <span><strong>BMDC verified</strong><small>Every doctor checked</small></span>
           </div>
           <div className="dh-float dh-float-a">
             <span className="dh-float-ico ok">✓</span>
@@ -128,10 +151,22 @@ export default async function HomePage() {
         </div>
 
         <ul className="dh-trust">
-          <li><b>{doctors.length || '—'}</b><span>verified doctors</span></li>
-          <li><b>{specialties || '—'}</b><span>specialties</span></li>
-          <li><b>~{data.responseMinutes} min</b><span>to a doctor</span></li>
-          <li><b>BMDC</b><span>registered only</span></li>
+          <li>
+            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg></span>
+            <b>{doctors.length || '—'}</b><span>verified doctors</span>
+          </li>
+          <li>
+            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-5 4 10 2-5h4" /></svg></span>
+            <b>{specialties || '—'}</b><span>specialties</span>
+          </li>
+          <li>
+            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg></span>
+            <b>~{data.responseMinutes} min</b><span>to a doctor</span>
+          </li>
+          <li>
+            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg></span>
+            <b>BMDC</b><span>registered only</span>
+          </li>
         </ul>
       </section>
 
@@ -205,6 +240,33 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className="dh-sec dh-care" aria-labelledby="dh-care">
+          <figure className="dh-care-photo">
+            <img src="/home/telecare-1200.jpg" alt="A doctor writing notes on a laptop, a stethoscope beside it" width={1200} height={800} loading="lazy" decoding="async" />
+            <figcaption className="dh-care-badge">
+              <span className="dh-float-ico ok">✓</span>
+              <span><strong>Prescription in the app</strong><small>Medicines delivered home</small></span>
+            </figcaption>
+          </figure>
+          <div className="dh-care-copy">
+            <span className="dh-kicker">Care from home</span>
+            <h2 id="dh-care">A real clinic visit, without the waiting room.</h2>
+            <p>Your doctor sees you on video, writes the prescription in the app and keeps your history in one place, so a follow-up takes one tap.</p>
+            <ul className="dh-checks">
+              {CARE_POINTS.map((t) => (
+                <li key={t}>
+                  <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="dh-care-ctas">
+              <Link href="/doctors" className="btn primary">Find your doctor</Link>
+              <Link href="/prescription" className="btn ghost">Upload a prescription</Link>
+            </div>
+          </div>
         </section>
 
         <section className="dh-sec dh-pharmacy" aria-labelledby="dh-pharm">

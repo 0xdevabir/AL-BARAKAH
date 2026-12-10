@@ -7,10 +7,10 @@ export interface PartnerOrg {
   supportPhone: string; patientNoun: string; memberIdLabel: string; memberIdRequired: boolean; careAreas: string[];
 }
 
-/** <site>/partner/<slug>, the centre's branded sign-in; on localhost the partner app's dev server. */
-export function partnerPortalUrl(slug: string) {
-  const path = `/partner/${slug}`;
+/** Where a centre's staff sign in: the one <site>/login page, which sends them to their desk. On localhost, the store's dev server. */
+export function partnerPortalUrl(_slug?: string) {
+  const path = '/login';
   if (typeof window === 'undefined') return path;
-  const url = siteUrl(path, 3002);
+  const url = siteUrl(path, 3000);
   return url.startsWith('/') ? `${window.location.origin}${url}` : url;
 }

@@ -94,9 +94,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const portal = portalPath(user);
   useEffect(() => {
     if (!portal || pathname === '/login') return;
+    if (portal.startsWith('/login')) return router.replace(portal);
     const to = portalHref(portal);
     if (to.go) window.location.replace(to.href);
-  }, [portal, pathname]);
+  }, [portal, pathname, router]);
   const { count } = useCart();
   const hotline = usePublicSettings()?.hotlines?.[0];
   const unread = useGet<{ unread: number }>(user ? '/notifications' : null, { staleMs: 30_000, pollMs: 60_000 }).data?.unread ?? 0;

@@ -36,9 +36,9 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
 
   useEffect(() => {
     if (!ready || allowed) return;
-    // Signed out → the one sign-in page; admin without the second factor → /signin; wrong role → its own home.
+    // Signed out, or an admin without the second factor → the one sign-in page; wrong role → its own home.
     if (!user) toSignIn(pathname);
-    else if (user.role === 'ADMIN' && !user.mfa) router.replace(`/signin?next=${encodeURIComponent(pathname)}`);
+    else if (user.role === 'ADMIN' && !user.mfa) toSignIn(pathname);
     else if (!isStaffRole(user.role)) toOwnSite(user.role);
     else router.replace(homeFor(user.role));
   }, [ready, allowed, router, user, pathname]);

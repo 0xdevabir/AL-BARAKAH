@@ -1,14 +1,29 @@
 'use client';
 
 import { CallCard, EmptyState, fmtDay, fmtTime, LargeTitle, type Meeting, SearchField, Segmented, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
 import { Icon } from '@/components/Icon';
 import { api, useGet } from '@/lib/api';
+import { downloadCsv } from '@/lib/app';
 import { type Booking, canClose, CHANNEL, patientOf } from '@/lib/doctor';
 
-export default function DoctorBookings() {
+type Show = 'all' | 'toclose' | 'instant' | 'rx' | 'noshow' | 'messages';
+
+export default function DoctorBookingsPage() {
+  return (
+    <Suspense fallback={<SkeletonList rows={5} />}>
+      <DoctorBookings />
+    </Suspense>
+  );
+}
+
+function DoctorBookings() {
+  const params = useSearchParams();
+  const router = useRouter();
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming');
+  const [show, setShow] = useState<Show>('all');
   const [q, setQ] = useState('');
   const query = useDeferredValue(q.trim().toLowerCase());
   const { data, pending } = useGet<Booking[]>(`/doctor/bookings?scope=${scope}`, { pollMs: scope === 'upcoming' ? 60_000 : undefined });
@@ -16,28 +31,61 @@ export default function DoctorBookings() {
   const { data: unread } = useGet<{ byConsultation: Record<string, number> }>('/chat/unread', { staleMs: 20_000, pollMs: 60_000 });
   const [open, setOpen] = useState<Booking | null>(null);
 
-  // Inbox links and call alerts open a booking straight from the address: /doctor/bookings?id=…
+  // Inbox links, call alerts and the ⌘K search open a booking straight from the address: /doctor/bookings?id=…
+  const id = params.get('id');
   useEffect(() => {
-    const id = new URLSearchParams(location.search).get('id');
     if (!id) return;
     void api.get<Booking>(`/doctor/bookings/${id}`).then(setOpen).catch(() => undefined);
-  }, []);
+  }, [id]);
 
+  const now = Date.now();
+  const isToClose = (b: Booking) => b.status === 'CONFIRMED' && canClose(b) && new Date(b.endsAt).getTime() < now;
+  const shows: { value: Show; label: string; n: number }[] = useMemo(() => {
+    const rows = data ?? [];
+    const list: { value: Show; label: string; n: number }[] = [
+      { value: 'all', label: 'All', n: rows.length },
+      { value: 'messages', label: 'Unread messages', n: rows.filter((b) => unread?.byConsultation[b.id]).length },
+      { value: 'instant', label: 'Instant', n: rows.filter((b) => b.kind === 'INSTANT').length },
+    ];
+    if (scope === 'upcoming') list.splice(1, 0, { value: 'toclose', label: 'To close', n: rows.filter(isToClose).length });
+    else list.push({ value: 'rx', label: 'With ℞', n: rows.filter((b) => b.prescription?.items.length).length }, { value: 'noshow', label: 'No-shows', n: rows.filter((b) => b.status === 'NO_SHOW').length });
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, unread, scope]);
+
+  const filtered = useMemo(() => (data ?? []).filter((b) => {
+    if (show === 'toclose' && !isToClose(b)) return false;
+    if (show === 'instant' && b.kind !== 'INSTANT') return false;
+    if (show === 'rx' && !b.prescription?.items.length) return false;
+    if (show === 'noshow' && b.status !== 'NO_SHOW') return false;
+    if (show === 'messages' && !unread?.byConsultation[b.id]) return false;
+    return !query || `${patientOf(b)} ${b.organization?.name ?? ''} ${b.code} ${b.patientPhone} ${b.reason ?? ''} ${b.prescription?.diagnosis ?? ''}`.toLowerCase().includes(query);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [data, query, show, unread]);
   const groups = useMemo(() => {
     const m = new Map<string, Booking[]>();
-    for (const b of data ?? []) {
-      if (query && !`${patientOf(b)} ${b.organization?.name ?? ''} ${b.code} ${b.patientPhone} ${b.reason ?? ''} ${b.prescription?.diagnosis ?? ''}`.toLowerCase().includes(query)) continue;
+    for (const b of filtered) {
       const k = fmtDay(b.startsAt);
       m.set(k, [...(m.get(k) ?? []), b]);
     }
     return [...m];
-  }, [data, query]);
-  const toClose = scope === 'upcoming' ? (data ?? []).filter((b) => new Date(b.endsAt).getTime() < Date.now()).length : 0;
+  }, [filtered]);
+  const toClose = scope === 'upcoming' ? (data ?? []).filter((b) => new Date(b.endsAt).getTime() < now).length : 0;
   const nextCalls = (calls ?? []).slice(0, 3);
+
+  function exportCsv() {
+    downloadCsv(`bookings-${scope}`, [
+      ['Code', 'Date', 'Time', 'Patient', 'Phone', 'Kind', 'Channel', 'Status', 'Reason', 'Diagnosis', 'Medicines', 'Follow-up days'],
+      ...filtered.map((b) => [
+        b.code, fmtDay(b.startsAt), fmtTime(b.startsAt), patientOf(b), b.patientPhone, b.kind === 'INSTANT' ? 'Instant' : 'Scheduled', CHANNEL[b.channel], statusLabel(b.status),
+        b.reason ?? '', b.prescription?.diagnosis ?? '', b.prescription?.items.map((i) => `${i.medicine} ${i.dose}`.trim()).join('; ') ?? '', b.prescription?.followUpDays || '',
+      ]),
+    ]);
+  }
 
   return (
     <>
-      <LargeTitle>Bookings</LargeTitle>
+      <LargeTitle action={filtered.length ? <button type="button" className="btn small ghost" onClick={exportCsv}>Export CSV</button> : undefined}>Bookings</LargeTitle>
       {scope === 'upcoming' && nextCalls.length ? (
         <section className="stack" style={{ gap: 8, marginBottom: 18 }}>
           <p className="group-label" style={{ margin: '0 2px' }}>Upcoming video calls</p>
@@ -45,15 +93,34 @@ export default function DoctorBookings() {
         </section>
       ) : null}
       <div className="stack">
-        <Segmented label="Bookings" value={scope} onChange={setScope} options={[{ value: 'upcoming', label: 'Upcoming', badge: toClose || undefined }, { value: 'past', label: 'Past' }]} />
-        <SearchField value={q} onChange={setQ} placeholder="Patient, phone, diagnosis" />
+        <Segmented
+          label="Bookings"
+          value={scope}
+          onChange={(v) => {
+            setScope(v);
+            setShow('all');
+          }}
+          options={[{ value: 'upcoming', label: 'Upcoming', badge: toClose || undefined }, { value: 'past', label: 'Past' }]}
+        />
+        <SearchField value={q} onChange={setQ} placeholder="Patient, phone, code, diagnosis" />
+        <div className="hscroll chips-row" role="tablist" aria-label="Show">
+          {shows.filter((s) => s.value === 'all' || s.n).map((s) => (
+            <button key={s.value} type="button" role="tab" aria-selected={show === s.value} className={`chip${show === s.value ? ' live' : ''}`} onClick={() => setShow(s.value)}>
+              {s.label} · {s.n}
+            </button>
+          ))}
+        </div>
       </div>
-      {toClose ? <p className="notice" style={{ marginTop: 12 }}>{toClose} finished {toClose === 1 ? 'visit needs' : 'visits need'} closing — complete or mark no-show.</p> : null}
+      {toClose && show !== 'toclose' ? (
+        <button type="button" className="notice press" style={{ marginTop: 12, width: '100%', textAlign: 'left' }} onClick={() => setShow('toclose')}>
+          {toClose} finished {toClose === 1 ? 'visit needs' : 'visits need'} closing — complete or mark no-show ›
+        </button>
+      ) : null}
       {pending ? <SkeletonList rows={5} /> : null}
-      {data && !groups.length ? <EmptyState icon="📅" title={query ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
+      {data && !groups.length ? <EmptyState icon="📅" title={query || show !== 'all' ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
       {groups.map(([day, rows]) => (
         <section key={day}>
-          <p className="group-label">{day}</p>
+          <p className="group-label">{day} · {rows.length}</p>
           <div className="group cv">
             {rows.map((b) => {
               const msgs = unread?.byConsultation[b.id] ?? 0;
@@ -64,8 +131,9 @@ export default function DoctorBookings() {
                     <strong>{fmtTime(b.startsAt)} · {patientOf(b)}</strong>
                     <span className="cell-sub">{b.prescription?.diagnosis || b.reason || CHANNEL[b.channel]} · {b.code}{b.nextCall && b.status !== 'CONFIRMED' ? ` · follow-up ${fmtDay(b.nextCall.startsAt)}` : ''}</span>
                   </span>
+                  {b.kind === 'INSTANT' ? <span className="chip">Instant</span> : null}
                   {msgs ? <span className="chip live">{msgs} new message{msgs === 1 ? '' : 's'}</span> : null}
-                  {b.status === 'CONFIRMED' && canClose(b) && new Date(b.endsAt).getTime() < Date.now() ? (
+                  {isToClose(b) ? (
                     <span className="chip warn">To close</span>
                   ) : (
                     <span className={`chip ${statusTone(b.status)}`}>{statusLabel(b.status)}</span>
@@ -77,7 +145,13 @@ export default function DoctorBookings() {
           </div>
         </section>
       ))}
-      <BookingSheet booking={open} onClose={() => setOpen(null)} />
+      <BookingSheet
+        booking={open}
+        onClose={() => {
+          setOpen(null);
+          if (id) router.replace('/doctor/bookings', { scroll: false });
+        }}
+      />
     </>
   );
 }

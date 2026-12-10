@@ -1,7 +1,7 @@
 /**
  * Every portal lives on the one site: the store at /, admins at /admin, doctors at /doctor, riders at /delivery
  * and partners at /partner. Everyone signs in at the store's /login, which sends each account to its portal.
- * This app keeps only /signin, the admin's authenticator step.
+ * Admins enter their authenticator code on that same page; this app's old /signin only forwards there.
  */
 const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
 

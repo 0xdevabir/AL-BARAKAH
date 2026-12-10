@@ -5,11 +5,12 @@ import { EmptyState, fmtTime, initials, LargeTitle, SkeletonList, StatTile } fro
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
+import { openCommand } from '@/components/DoctorCommand';
 import { DutyCard, LiveBoard, QueueList } from '@/components/DoctorQueue';
 import { Icon } from '@/components/Icon';
 import { useApi, useGet } from '@/lib/api';
 import { pct } from '@/lib/app';
-import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, joinLink, patientOf, type QueueItem } from '@/lib/doctor';
+import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, joinLink, type PatientRow, patientOf, type QueueItem } from '@/lib/doctor';
 
 function countdown(ms: number) {
   if (ms <= 0) return 'Now';
@@ -31,6 +32,7 @@ export default function DoctorToday() {
   // Requests for a named doctor (scheduled bookings) wait here for a yes or no.
   const { data: queue } = useGet<QueueItem[]>('/doctor/queue', { pollMs: 60_000 });
   const { data: pub } = useGet<{ instantResponseMinutes: number }>('/settings/public', { staleMs: 600_000 });
+  const { data: patients } = useGet<PatientRow[]>('/doctor/patients', { staleMs: 300_000 });
   const [open, setOpen] = useState<Booking | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [day, setDay] = useState(() => dhakaDay(Date.now()));
@@ -61,11 +63,17 @@ export default function DoctorToday() {
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const closed = s ? s.completedMonth + s.noShowMonth : 0;
   const leftToday = (upcoming ?? []).filter((b) => dhakaDay(b.startsAt) === todayKey && new Date(b.endsAt).getTime() >= now).length;
+  const followUps = (patients ?? []).filter((p) => p.followUpDue && new Date(p.followUpDue).getTime() < now).length;
   const nextStep = !next ? -1 : inCall ? (canClose(next, now) ? 2 : 1) : toStart < 15 * 60_000 ? 1 : 0;
 
   return (
     <>
-      <LargeTitle sub={`${hello}${user ? `, ${user.name.replace(/^Dr\.?\s*/i, 'Dr. ')}` : ''}`}>Today</LargeTitle>
+      <LargeTitle
+        sub={`${hello}${user ? `, ${user.name.replace(/^Dr\.?\s*/i, 'Dr. ')}` : ''}`}
+        action={<button type="button" className="btn small ghost cmdk-btn" onClick={openCommand} aria-label="Search patients and bookings">Search <kbd>⌘K</kbd></button>}
+      >
+        Today
+      </LargeTitle>
 
       {me ? <DutyCard me={me} /> : null}
       {me ? <LiveBoard me={me} /> : null}
@@ -86,6 +94,13 @@ export default function DoctorToday() {
           <Icon name="doc" size={18} />
           <span className="grow" style={{ textAlign: 'left' }}>{toClose.length === 1 ? '1 visit needs closing' : `${toClose.length} visits need closing`} — write the ℞ or mark no-show</span> ›
         </button>
+      ) : null}
+
+      {followUps ? (
+        <Link href="/doctor/patients?filter=followup" className="notice row press" style={{ gap: 10, marginTop: 10 }}>
+          <Icon name="users" size={18} />
+          <span className="grow">{followUps === 1 ? '1 patient is' : `${followUps} patients are`} past the follow-up you asked for and have not booked</span> ›
+        </Link>
       ) : null}
 
       {next ? (

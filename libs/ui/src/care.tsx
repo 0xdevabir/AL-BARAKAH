@@ -81,7 +81,7 @@ export interface Meeting {
 }
 
 type UserEvent =
-  | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
+  | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.link' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
   | { type: 'chat.message'; consultationId: string; from: string; preview: string };
 
 /** A short two-tone chime, made on the spot so no audio file has to ship. */
@@ -174,6 +174,8 @@ export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
       desktopNotice('Video call in 10 minutes', e.title);
     } else if (e.type === 'meeting.scheduled' || e.type === 'meeting.changed') {
       toast(e.type === 'meeting.scheduled' ? `Video call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : `Video call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
+    } else if (e.type === 'meeting.link') {
+      toast('Your video call has a new link', 'info');
     } else if (e.type === 'meeting.cancelled') {
       toast('A video call was cancelled', 'info');
     }

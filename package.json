@@ -5,7 +5,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev --parallel --filter=@albarakah/gateway --filter=@albarakah/auth-service --filter=@albarakah/core-service --filter=@albarakah/worker --filter=@albarakah/store --filter=@albarakah/staff",
+    "dev": "turbo run dev --parallel --filter=@albarakah/gateway --filter=@albarakah/auth-service --filter=@albarakah/core-service --filter=@albarakah/worker --filter=@albarakah/store --filter=@albarakah/staff --filter=@albarakah/partner",
     "dev:services": "turbo run dev --parallel --filter=@albarakah/gateway --filter=@albarakah/auth-service --filter=@albarakah/core-service --filter=@albarakah/worker",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",

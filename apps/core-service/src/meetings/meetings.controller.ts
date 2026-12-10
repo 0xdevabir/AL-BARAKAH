@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
-import { meetingRescheduleSchema, meetingScheduleSchema, rxDraftSchema } from '@albarakah/contracts';
+import { meetingLinkSchema, meetingRescheduleSchema, meetingScheduleSchema, rxDraftSchema } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { type AuthUser, conflict, CurrentUser, notFound, PRISMA, REDIS, RequirePermission, ZodPipe } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
@@ -70,6 +70,13 @@ export class MeetingsController {
   async reschedule(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(meetingRescheduleSchema)) body: z.output<typeof meetingRescheduleSchema>) {
     const d = await this.doctorFor(u.id);
     return this.meetings.reschedule(d.id, id, body);
+  }
+
+  @RequirePermission('doctor:work')
+  @Put('doctor/meetings/:id/link')
+  async bindLink(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(meetingLinkSchema)) body: z.output<typeof meetingLinkSchema>) {
+    const d = await this.doctorFor(u.id);
+    return this.meetings.bindLink(d.id, id, body);
   }
 
   @RequirePermission('doctor:work')

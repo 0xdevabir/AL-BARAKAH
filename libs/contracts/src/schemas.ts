@@ -411,12 +411,23 @@ export const ledgerAdjustSchema = z.object({
 
 // ---- scheduled video calls, chat and the floating note taker ----
 
+/** A Google Meet room link, e.g. https://meet.google.com/abc-defg-hij (query string dropped). */
+export const googleMeetUrlSchema = z
+  .string()
+  .trim()
+  .transform((v) => (/^https?:\/\//i.test(v) ? v : `https://${v}`).split(/[?#]/)[0]!.replace(/\/$/, '').replace(/^http:/i, 'https:'))
+  .pipe(z.string().regex(/^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/, 'Paste a Google Meet link like meet.google.com/abc-defg-hij'));
+
 /** The doctor schedules a video call with the patient: the visit itself or a follow-up. */
 export const meetingScheduleSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
   durationMinutes: z.number().int().min(5).max(120).default(20),
   agenda: z.string().trim().max(500).default(''),
+  /** A fresh Meet the doctor just created for this call; without it their own room is used. */
+  joinUrl: googleMeetUrlSchema.optional(),
 });
+/** Binds another Meet room to a call that has not ended. */
+export const meetingLinkSchema = z.object({ joinUrl: googleMeetUrlSchema });
 export const meetingRescheduleSchema = z.object({
   startsAt: z.iso.datetime({ offset: true }),
   durationMinutes: z.number().int().min(5).max(120).optional(),
