@@ -109,7 +109,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
             <b>{step > 0 ? '✓' : 1}</b>
             <span className="grow">
               <strong>Start the call</strong>
-              <span className="muted small">{b.nextCall ? 'Opens the video room for this visit' : b.channel === 'GOOGLE_MEET' ? 'Opens your Meet room' : b.channel === 'IN_APP' ? 'Opens the video room' : 'Opens WhatsApp to the patient'}</span>
+              <span className="muted small">{b.nextCall ? (b.nextCall.provider === 'GOOGLE_MEET' ? 'Opens the Google Meet for this visit' : 'Opens the video room for this visit') : b.channel === 'GOOGLE_MEET' ? 'Opens your Meet room' : b.channel === 'IN_APP' ? 'Opens the video room' : 'Opens WhatsApp to the patient'}</span>
             </span>
             {join ? (
               <a
@@ -143,7 +143,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
           </li>
         </ol>
       ) : null}
-      {b.channel === 'GOOGLE_MEET' && me && !me.meetLink && !b.nextCall ? <p className="error small">Add your Meet link in Profile so you can join.</p> : null}
+      {b.channel === 'GOOGLE_MEET' && me && !me.meetLink && !b.nextCall ? <p className="error small">Add your Meet link in Profile, or connect Google there, so you can join.</p> : null}
       {b.status !== 'NO_SHOW' ? (
         <button type="button" className="btn" disabled={docked} onClick={() => dock.open(b.id)}>
           <Icon name="list" size={18} /> {docked ? 'Note taker is open' : 'Open the floating note taker'}

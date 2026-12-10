@@ -730,6 +730,7 @@ textarea.input { line-height: 1.5; }
 .call-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .call-main span { font-size: 0.88rem; color: var(--muted); }
 .gmeet-mark { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.gmeet-mark i { width: 8px; height: 8px; border-radius: 2px; background: conic-gradient(#34a853 0 25%, #fbbc04 0 50%, #ea4335 0 75%, #4285f4 0); }
 
 /* Chat */
 .chat { display: flex; flex-direction: column; min-height: 0; height: 100%; border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); overflow: hidden; }

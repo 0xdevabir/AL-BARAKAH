@@ -3110,6 +3110,9 @@ export const DoctorScalarFieldEnum = {
   workplace: 'workplace',
   languages: 'languages',
   isActive: 'isActive',
+  googleEmail: 'googleEmail',
+  googleToken: 'googleToken',
+  googleConnectedAt: 'googleConnectedAt',
   onboardedAt: 'onboardedAt',
   createdAt: 'createdAt'
 } as const
@@ -3337,7 +3340,9 @@ export const MeetingScalarFieldEnum = {
   agenda: 'agenda',
   startsAt: 'startsAt',
   endsAt: 'endsAt',
+  provider: 'provider',
   joinUrl: 'joinUrl',
+  calendarEventId: 'calendarEventId',
   status: 'status',
   remindedAt: 'remindedAt',
   startedAt: 'startedAt',
@@ -3763,6 +3768,20 @@ export type EnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputT
  * Reference to a field of type 'ConsultationFileKind[]'
  */
 export type ListEnumConsultationFileKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ConsultationFileKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'MeetingProvider'
+ */
+export type EnumMeetingProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingProvider'>
+    
+
+
+/**
+ * Reference to a field of type 'MeetingProvider[]'
+ */
+export type ListEnumMeetingProviderFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MeetingProvider[]'>
     
 
 

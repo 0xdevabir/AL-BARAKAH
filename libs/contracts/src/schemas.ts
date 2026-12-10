@@ -425,6 +425,8 @@ export const meetingScheduleSchema = z.object({
   agenda: z.string().trim().max(500).default(''),
   /** A fresh Meet the doctor just created for this call; without it their own room is used. */
   joinUrl: googleMeetUrlSchema.optional(),
+  /** GOOGLE_MEET needs the doctor's Google account connected; LINK uses their own Meet room or a private room. */
+  provider: z.enum(['GOOGLE_MEET', 'LINK']).optional(),
 });
 /** Binds another Meet room to a call that has not ended. */
 export const meetingLinkSchema = z.object({ joinUrl: googleMeetUrlSchema });

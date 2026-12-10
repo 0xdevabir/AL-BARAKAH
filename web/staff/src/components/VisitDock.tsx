@@ -174,7 +174,7 @@ function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
           {join && b?.status === 'CONFIRMED' ? (
             <div className="vdock-call">
-              <span className="grow">Video call{call ? ` · ${fmtTime(call.startsAt)}` : ''}</span>
+              <span className="grow">{call?.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Video call'}{call ? ` · ${fmtTime(call.startsAt)}` : ''}</span>
               <a className="btn small care" href={join} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>Join call</a>
             </div>
           ) : null}

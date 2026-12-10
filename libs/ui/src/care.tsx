@@ -73,6 +73,7 @@ export interface Meeting {
   agenda: string;
   startsAt: string;
   endsAt: string;
+  provider: 'GOOGLE_MEET' | 'LINK';
   status: 'SCHEDULED' | 'LIVE' | 'ENDED' | 'CANCELLED';
   joinUrl: string;
   doctor: { name: string };
@@ -196,7 +197,7 @@ export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
       </span>
       <span className="call-text">
         <strong>{live ? `${other} — call is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
-        <span>Video call · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+        <span>{m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Video call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
       </span>
       <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>{openLabel}</a>
       <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}>×</button>
@@ -222,7 +223,7 @@ export function CallCard({ m, now = Date.now(), actions }: { m: Meeting; now?: n
         <span>
           {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
         </span>
-        <span className="gmeet-mark">Video call</span>
+        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
       </span>
       {actions}
       {!closed && !actions ? (

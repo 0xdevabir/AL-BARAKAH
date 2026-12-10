@@ -356,6 +356,9 @@ export const DoctorScalarFieldEnum = {
   workplace: 'workplace',
   languages: 'languages',
   isActive: 'isActive',
+  googleEmail: 'googleEmail',
+  googleToken: 'googleToken',
+  googleConnectedAt: 'googleConnectedAt',
   onboardedAt: 'onboardedAt',
   createdAt: 'createdAt'
 } as const
@@ -583,7 +586,9 @@ export const MeetingScalarFieldEnum = {
   agenda: 'agenda',
   startsAt: 'startsAt',
   endsAt: 'endsAt',
+  provider: 'provider',
   joinUrl: 'joinUrl',
+  calendarEventId: 'calendarEventId',
   status: 'status',
   remindedAt: 'remindedAt',
   startedAt: 'startedAt',

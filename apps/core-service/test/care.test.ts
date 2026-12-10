@@ -52,6 +52,8 @@ beforeAll(async () => {
   const url = new URL(process.env.DATABASE_URL!);
   url.pathname = '/albarakah_test';
   Object.assign(process.env, { DATABASE_URL: url.toString(), NODE_ENV: 'test', SERVICE_ROLE: 'api', BKASH_MODE: 'fake', DEMO_LOGIN: 'false' });
+  delete process.env.GOOGLE_CLIENT_ID;
+  delete process.env.GOOGLE_CLIENT_SECRET;
   app = await createNestApp(loadEnv(), AppModule.forRole('api'), { rateLimit: false });
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -69,6 +71,7 @@ describe('scheduled video calls', () => {
     const { doc, patient, c } = await visit();
     const r = await call('POST', `/doctor/bookings/${c.id}/meetings`, doc, { startsAt: new Date(Date.now() + 60 * 60_000).toISOString(), durationMinutes: 20, agenda: 'Bring reports' });
     expect(r.status).toBe(201);
+    expect(r.json.provider).toBe('LINK');
     expect(r.json.joinUrl).toBe('https://meet.google.com/abc-defg-hij');
     const notes = await prisma.notification.findMany({ where: { userId: { in: [doc.id, patient.id] }, kind: 'meeting.scheduled' } });
     expect(notes.map((n) => n.userId).sort()).toEqual([doc.id, patient.id].sort());
@@ -123,6 +126,15 @@ describe('scheduled video calls', () => {
     const cancel = await call('POST', `/consultations/${c.id}/cancel`, patient, {});
     expect(cancel.status).toBe(201);
     expect((await prisma.meeting.findUniqueOrThrow({ where: { id: r.json.id } })).status).toBe('CANCELLED');
+  });
+
+  it('says Google is not set up when the keys are missing', async () => {
+    const { doc } = await visit();
+    expect((await call('GET', '/doctor/google', doc)).json).toMatchObject({ configured: false, connected: false });
+    const r = await call('POST', '/doctor/google/connect', doc);
+    expect(r.status).toBe(409);
+    expect(r.json.code).toBe('GOOGLE_NOT_CONFIGURED');
+    expect((await call('POST', `/doctor/bookings/x/meetings`, doc, { startsAt: new Date().toISOString(), provider: 'GOOGLE_MEET' })).status).toBe(404);
   });
 });
 

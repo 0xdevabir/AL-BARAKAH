@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query, Redirect } from '@nestjs/common';
 import { meetingLinkSchema, meetingRescheduleSchema, meetingScheduleSchema, rxDraftSchema } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
-import { type AuthUser, conflict, CurrentUser, notFound, PRISMA, REDIS, RequirePermission, ZodPipe } from '@albarakah/nest-common';
+import { AppError, type AuthUser, conflict, CurrentUser, ENV, type Env, notFound, PRISMA, Public, REDIS, RequirePermission, ZodPipe } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
 import type { z } from 'zod';
 import { userChannel } from '../notifications/alerts.js';
+import { GoogleCalendar } from './google-calendar.js';
 import { MeetingsService } from './meetings.service.js';
 
 /** A doctor may keep editing notes on a closed visit for this long, like prescription photos. */
@@ -16,11 +17,13 @@ export class MeetingsController {
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(REDIS) private readonly redis: Redis,
+    @Inject(ENV) private readonly env: Env,
     private readonly meetings: MeetingsService,
+    private readonly google: GoogleCalendar,
   ) {}
 
   private async doctorFor(userId: string) {
-    const d = await this.prisma.doctor.findUnique({ where: { userId }, select: { id: true } });
+    const d = await this.prisma.doctor.findUnique({ where: { userId }, select: { id: true, googleEmail: true, googleConnectedAt: true, googleToken: true } });
     if (!d) throw notFound('Doctor profile not found');
     return d;
   }
@@ -40,6 +43,46 @@ export class MeetingsController {
   @Get('me/meetings')
   myMeetings(@CurrentUser() u: AuthUser, @Query('scope') scope?: string) {
     return this.meetings.forUser(u.id, scope === 'past' ? 'past' : 'upcoming');
+  }
+
+  // ---- doctor: Google account ----------------------------------------------------------------
+
+  @RequirePermission('doctor:work')
+  @Get('doctor/google')
+  async googleStatus(@CurrentUser() u: AuthUser) {
+    const d = await this.doctorFor(u.id);
+    return { configured: this.google.configured, connected: !!d.googleToken, email: d.googleEmail, connectedAt: d.googleConnectedAt };
+  }
+
+  @RequirePermission('doctor:work')
+  @Post('doctor/google/connect')
+  async googleConnect(@CurrentUser() u: AuthUser) {
+    const d = await this.doctorFor(u.id);
+    return { url: await this.google.authUrl(d.id) };
+  }
+
+  @RequirePermission('doctor:work')
+  @Delete('doctor/google')
+  async googleDisconnect(@CurrentUser() u: AuthUser) {
+    const d = await this.doctorFor(u.id);
+    await this.google.disconnect(d.id);
+    return { connected: false };
+  }
+
+  /** Google sends the doctor's browser here after the consent page; it goes back to their profile either way. */
+  @Public()
+  @Get('integrations/google/callback')
+  @Redirect()
+  async googleCallback(@Query('code') code?: string, @Query('state') state?: string, @Query('error') error?: string) {
+    const back = `${this.env.STAFF_URL.replace(/\/$/, '')}/doctor/profile`;
+    if (error || !code || !state) return { url: `${back}?google=${encodeURIComponent(error ?? 'cancelled')}`, statusCode: 302 };
+    try {
+      await this.google.finish(code, state);
+      return { url: `${back}?google=connected`, statusCode: 302 };
+    } catch (err) {
+      const reason = err instanceof AppError ? err.code : 'failed';
+      return { url: `${back}?google=${encodeURIComponent(reason)}`, statusCode: 302 };
+    }
   }
 
   // ---- doctor: calls -------------------------------------------------------------------------

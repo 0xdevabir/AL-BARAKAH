@@ -5,6 +5,7 @@ import type { meetingLinkSchema, meetingRescheduleSchema, meetingScheduleSchema 
 import type { PrismaClient } from '@albarakah/database';
 import { badRequest, conflict, ENV, type Env, notFound, PRISMA } from '@albarakah/nest-common';
 import { type Alert, Alerts } from '../notifications/alerts.js';
+import { GoogleCalendar } from './google-calendar.js';
 
 /** Both sides are reminded this long before the call. */
 export const REMIND_MINUTES = 10;
@@ -20,7 +21,7 @@ export const fmtDhaka = (d: Date) =>
   d.toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
 
 const MEETING_INCLUDE = {
-  doctor: { select: { id: true, userId: true, meetLink: true, user: { select: { name: true, email: true, phone: true } } } },
+  doctor: { select: { id: true, userId: true, meetLink: true, googleToken: true, user: { select: { name: true, email: true, phone: true } } } },
   consultation: {
     select: {
       id: true, code: true, status: true, organizationId: true, patientName: true, patientPhone: true, channel: true,
@@ -33,7 +34,8 @@ type MeetingRow = Awaited<ReturnType<MeetingsService['load']>>;
 
 /**
  * Video calls the doctor schedules with a patient: the visit itself, or a follow-up after it.
- * The call runs in the doctor's own Meet room, or a private room when they have none. Both sides get an inbox row,
+ * With the doctor's Google account connected each call is a Calendar event with its own Meet link and Google's own
+ * invitations; without it the doctor's Meet room or a private room is used. Either way both sides get an inbox row,
  * an SMS for the patient, a 10-minute reminder and a "join now" alert, live in any portal they have open.
  */
 @Injectable()
@@ -43,6 +45,7 @@ export class MeetingsService {
   constructor(
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(ENV) private readonly env: Env,
+    private readonly google: GoogleCalendar,
     private readonly alerts: Alerts,
   ) {}
 
@@ -87,14 +90,29 @@ export class MeetingsService {
     });
     if (clash) throw conflict('MEETING_CLASH', `You already have “${clash.title}” at ${fmtDhaka(clash.startsAt)}`);
 
-    const doctor = await this.prisma.doctor.findUniqueOrThrow({ where: { id: doctorId }, select: { meetLink: true, user: { select: { name: true } } } });
+    const doctor = await this.prisma.doctor.findUniqueOrThrow({ where: { id: doctorId }, select: { meetLink: true, googleToken: true, user: { select: { name: true } } } });
+    const provider = input.provider ?? (doctor.googleToken ? 'GOOGLE_MEET' : 'LINK');
     const followUp = c.status !== 'CONFIRMED';
     const title = `${followUp ? 'Follow-up' : 'Consultation'} with ${doctor.user.name}`;
-    const joinUrl = input.joinUrl ?? doctor.meetLink ?? privateRoom();
+    let joinUrl: string;
+    let calendarEventId: string | null = null;
+    if (provider === 'GOOGLE_MEET') {
+      // A kiosk's account belongs to the centre, so the student is not invited by email; they scan the QR instead.
+      const attendees = !c.organizationId && c.customer.email ? [c.customer.email] : [];
+      const ev = await this.google.createEvent(doctorId, {
+        summary: `${title} · BarakaBari ${c.code}`,
+        description: [input.agenda, `Booking ${c.code}. Join from the BarakaBari app or with this Meet link.`].filter(Boolean).join('\n\n'),
+        startsAt, endsAt, attendees,
+      });
+      joinUrl = ev.meetUrl;
+      calendarEventId = ev.eventId;
+    } else {
+      joinUrl = input.joinUrl ?? doctor.meetLink ?? privateRoom();
+    }
     const m = await this.prisma.meeting.create({
-      data: { consultationId: c.id, doctorId, customerId: c.customerId, title, agenda: input.agenda, startsAt, endsAt, joinUrl },
+      data: { consultationId: c.id, doctorId, customerId: c.customerId, title, agenda: input.agenda, startsAt, endsAt, provider, joinUrl, calendarEventId },
     });
-    await this.prisma.auditLog.create({ data: { action: 'meeting.schedule', entity: 'Meeting', entityId: m.id, data: { consultationId: c.id } } });
+    await this.prisma.auditLog.create({ data: { action: 'meeting.schedule', entity: 'Meeting', entityId: m.id, data: { consultationId: c.id, provider } } });
     const row = await this.load(m.id);
     await this.announce(row, 'scheduled');
     // Already due: the reminder and "join now" go out right away instead of on the next worker tick.
@@ -104,7 +122,7 @@ export class MeetingsService {
 
   /**
    * A scheduled booking the doctor accepts becomes a call both sides are reminded of. Best effort: the booking
-   * itself is already confirmed, so a failure here is only logged.
+   * itself is already confirmed, so a Google outage only means falling back to the doctor's own room.
    */
   async forAcceptedBooking(consultationId: string) {
     try {
@@ -115,7 +133,10 @@ export class MeetingsService {
       if (!c?.doctorId || c.kind !== 'SCHEDULED' || c.status !== 'CONFIRMED' || c.channel === 'WHATSAPP' || c.meetings.length) return;
       const minutes = Math.max(5, Math.round((c.endsAt.getTime() - c.startsAt.getTime()) / 60_000));
       const input = { startsAt: c.startsAt.toISOString(), durationMinutes: Math.min(120, minutes), agenda: '' };
-      await this.schedule(c.doctorId, c.id, input);
+      await this.schedule(c.doctorId, c.id, input).catch(async (err) => {
+        this.log.warn(`Google Meet for ${c.id} failed, using the doctor's room: ${err}`);
+        await this.schedule(c.doctorId!, c.id, { ...input, provider: 'LINK' });
+      });
     } catch (err) {
       this.log.warn(`No call scheduled for ${consultationId}: ${err}`);
     }
@@ -128,6 +149,9 @@ export class MeetingsService {
     if (startsAt.getTime() < now.getTime() - 5 * 60_000) throw badRequest('IN_THE_PAST', 'Pick a time from now on');
     const minutes = input.durationMinutes ?? Math.round((m.endsAt.getTime() - m.startsAt.getTime()) / 60_000);
     const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
+    if (m.calendarEventId) {
+      await this.google.moveEvent(doctorId, m.calendarEventId, { summary: m.title, description: m.agenda, startsAt, endsAt, attendees: this.attendees(m) });
+    }
     await this.prisma.meeting.update({ where: { id }, data: { startsAt, endsAt, remindedAt: null, startedAt: null } });
     const row = await this.load(id);
     await this.announce(row, 'changed');
@@ -150,6 +174,7 @@ export class MeetingsService {
     const m = await this.ownMeeting(doctorId, id);
     if (m.status === 'ENDED' || m.status === 'CANCELLED') return this.view(m);
     await this.prisma.meeting.update({ where: { id }, data: { status: 'CANCELLED' } });
+    if (m.calendarEventId) await this.google.cancelEvent(doctorId, m.calendarEventId);
     const row = await this.load(id);
     await this.announce(row, 'cancelled');
     return this.view(row);
@@ -214,7 +239,7 @@ export class MeetingsService {
   view(m: MeetingRow, viewerId?: string) {
     return {
       id: m.id, consultationId: m.consultationId, code: m.consultation.code, title: m.title, agenda: m.agenda,
-      startsAt: m.startsAt, endsAt: m.endsAt, status: m.status, joinUrl: m.joinUrl,
+      startsAt: m.startsAt, endsAt: m.endsAt, provider: m.provider, status: m.status, joinUrl: m.joinUrl,
       doctor: { name: m.doctor.user.name },
       patient: { name: m.consultation.patientName || m.consultation.customer.name || 'Patient' },
       ...(viewerId ? { role: m.doctor.userId === viewerId ? 'doctor' : 'patient' } : {}),
@@ -252,6 +277,10 @@ export class MeetingsService {
     const m = await this.prisma.meeting.findFirst({ where: { id, doctorId }, include: MEETING_INCLUDE });
     if (!m) throw notFound('Call not found');
     return m;
+  }
+
+  private attendees(m: MeetingRow) {
+    return !m.consultation.organizationId && m.consultation.customer.email ? [m.consultation.customer.email] : [];
   }
 
   /** Tells both sides, in the inbox and live; the patient is also texted, since they may not have the app open. */

@@ -12,8 +12,9 @@ export interface Booking {
   acceptedAt?: string | null; patientName?: string | null; memberId?: string | null; organization?: KioskOrg | null;
   areaLabel?: string | null; rxPhotos?: number;
   /** The next video call the doctor scheduled for this booking (the visit itself or a follow-up). */
-  nextCall?: { id: string; title: string; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'LIVE'; joinUrl: string } | null;
+  nextCall?: { id: string; title: string; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'LIVE'; joinUrl: string; provider: 'GOOGLE_MEET' | 'LINK' } | null;
 }
+export interface GoogleStatus { configured: boolean; connected: boolean; email: string | null; connectedAt: string | null }
 /** A paid consultation waiting for the doctor to accept or decline. */
 export interface QueueItem {
   id: string; code: string; kind: 'SCHEDULED' | 'INSTANT'; startsAt: string; endsAt: string; channel: CallChannel;
