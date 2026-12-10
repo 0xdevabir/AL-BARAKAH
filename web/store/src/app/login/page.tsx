@@ -4,6 +4,7 @@ import { ApiError, Segmented } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
+import { QuickDemo } from '@/components/QuickDemo';
 import { useApi } from '@/lib/api';
 import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
 
@@ -32,13 +33,10 @@ function normalizePhone(raw: string): string | null {
   return /^(\+?88)?01[3-9]\d{8}$/.test(v) ? `+88${v.slice(-11)}` : null;
 }
 
-const DEMO_LABEL: Record<string, string> = { ADMIN: 'Admin', DOCTOR: 'Doctor', RIDER: 'Rider', PARTNER: 'Partner' };
-
 export default function LoginPage() {
   const { api, user, ready: sessionReady } = useApi();
   const router = useRouter();
   const leaving = useRef(false);
-  const [demoRoles, setDemoRoles] = useState<string[]>([]);
 
   /** The one sign-in for everyone: customers go back to the store, staff and partners to their own portal. */
   function goOn(u: { role: string; mfa?: boolean }, fallback: string) {
@@ -57,12 +55,6 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionReady, user]);
 
-  useEffect(() => {
-    api
-      .get<{ roles: string[] }>('/auth/demo-accounts')
-      .then((r) => setDemoRoles((r.roles ?? []).filter((x) => x in DEMO_LABEL)))
-      .catch(() => setDemoRoles([]));
-  }, [api]);
   const [mode, setMode] = useState<Mode>('login');
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
@@ -132,12 +124,6 @@ export default function LoginPage() {
           : await api.resetPassword(normalized!, code, password);
       goOn(u, '/account');
     }, 'Could not verify the code.');
-
-  const demo = (role = 'CUSTOMER') =>
-    run(async () => {
-      await api.demoLogin(role);
-      goOn(api.user!, '/');
-    }, 'Demo login is unavailable.');
 
   const ready =
     !!normalized &&
@@ -320,19 +306,7 @@ export default function LoginPage() {
 
       {mode === 'login' && (
         <div className="login-demo">
-          <span className="login-or">or</span>
-          <button type="button" className="btn block" disabled={busy} onClick={() => void demo()}>
-            Continue as demo customer
-          </button>
-          {demoRoles.length ? (
-            <div className="login-links">
-              {demoRoles.map((r) => (
-                <button key={r} type="button" className="link-btn" disabled={busy} onClick={() => void demo(r)}>
-                  Demo {DEMO_LABEL[r]}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <QuickDemo />
         </div>
       )}
     </div>

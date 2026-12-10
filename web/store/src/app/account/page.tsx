@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { BrandLockup } from '@/components/BrandLockup';
+import { QuickDemo } from '@/components/QuickDemo';
 import { useApi, useGet } from '@/lib/api';
 
 
@@ -31,6 +32,7 @@ export default function AccountPage() {
         <h1 className="title">Your account</h1>
         <p className="muted">Sign in to track orders, save addresses and book doctors.</p>
         <Link className="btn primary block" href="/login?next=/account">Sign in</Link>
+        <QuickDemo />
       </div>
     );
   }
