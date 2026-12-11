@@ -10,8 +10,8 @@
   "totalCount": 5679,
   "readyCount": 0,
   "staleCount": 0,
-  "dirty": true,
+  "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-10T08:57:47.600Z",
-  "lastFile": "a5d9cdb0-2d8d-497d-9306-4550aa186ff2.txt"
+  "syncedAt": "2026-12-10T15:55:22.726Z",
+  "lastFile": "api.ts"
 }

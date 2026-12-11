@@ -90,6 +90,18 @@ async function main() {
       data: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ doctorId: doctor.id, weekday, startMinute: 9 * 60, endMinute: 21 * 60, slotMinutes: 30 })),
     });
   }
+
+  // The demo partner: a medical centre and its owner, so "Demo Partner" on /login works on a fresh database.
+  const org = await prisma.organization.upsert({
+    where: { slug: 'demo' },
+    update: {},
+    create: { name: 'Demo Medical Centre', code: 'DEMO', slug: 'demo', displayName: 'Demo Medical Centre', contactName: 'Demo Partner', contactPhone: '+8801700000005' },
+  });
+  await prisma.user.upsert({
+    where: { phone: '+8801700000005' },
+    update: {},
+    create: { phone: '+8801700000005', name: 'Demo Partner', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'OWNER' },
+  });
   console.log('Seed complete');
 }
 

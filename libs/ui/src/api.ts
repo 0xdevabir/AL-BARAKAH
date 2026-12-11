@@ -20,14 +20,20 @@ export interface TokenVault {
   set(token: string | null): Promise<void>;
 }
 
+/**
+ * "This browser has a session": lets a page skip the refresh call for visitors who never signed in. Kept in
+ * localStorage and in a plain cookie (no token in it): on a dev machine every portal is its own port, and
+ * localStorage is per port while cookies are per host, so a sign-in on the store must be visible to them too.
+ */
 const HINT = 'ab_signed_in';
 const hint = {
   get: () => {
     try {
-      return localStorage.getItem(HINT) === '1';
+      if (localStorage.getItem(HINT) === '1') return true;
     } catch {
-      return false;
+      /* private mode */
     }
+    return typeof document !== 'undefined' && document.cookie.split('; ').includes(`${HINT}=1`);
   },
   set: (on: boolean) => {
     try {
@@ -35,6 +41,9 @@ const hint = {
       else localStorage.removeItem(HINT);
     } catch {
       /* private mode */
+    }
+    if (typeof document !== 'undefined') {
+      document.cookie = on ? `${HINT}=1; path=/; max-age=${30 * 24 * 3600}; samesite=lax` : `${HINT}=; path=/; max-age=0; samesite=lax`;
     }
   },
 };
