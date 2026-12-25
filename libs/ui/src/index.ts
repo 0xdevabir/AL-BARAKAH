@@ -11,7 +11,8 @@ export { loadLeaflet, type MapPin, MapView, type MapViewProps, type PinKind } fr
 export { LocationPicker, type PickedLocation } from './LocationPicker.js';
 export { DOCTOR_CHANNEL, DoctorCard, type DoctorChannel, doctorHue, DoctorPhoto, DoctorProfileView, type DoctorPublic } from './DoctorCard.js';
 export { CallAlerts, CallCard, callWhen, ChatPanel, DocPages, type Meeting, PhoneCode, QrCard, useEventStream } from './care.js';
-export { answerOnOpen, type Call, CallPanel, type CallPhase, useCall } from './call.js';
+export { answerOnOpen, type Call, type CallPhase, useCall } from './call.js';
+export { CallPanel } from './CallPanel.js';
 export { CameraShot, uploadVisitPhoto } from './camera.js';
 export { type PushState, usePush } from './push.js';
 export { chime, startRing } from './ring.js';

@@ -88,7 +88,7 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
     if (!dial || !ringable || dialled.current === dial) return;
     dialled.current = dial;
     setMin(false);
-    void start();
+    void start(true);
   }, [dial, ringable, start]);
 
   const talking = call.phase === 'outgoing' || call.phase === 'connecting' || call.phase === 'live';
@@ -199,7 +199,6 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
           canCall
           size="bar"
           idleText={b?.organization ? `Rings the kiosk at ${b.organization.name}` : 'Rings the patient’s phone'}
-          callLabel="Call"
         />
       ) : null}
       {min ? null : (

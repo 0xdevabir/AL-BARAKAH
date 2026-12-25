@@ -25,7 +25,7 @@ export interface DoctorPublic {
 }
 
 export const DOCTOR_CHANNEL: Record<DoctorChannel, { label: string; short: string; hint: string; icon: string }> = {
-  GOOGLE_MEET: { label: 'Audio call', short: 'Call', hint: 'The doctor rings you here, no other app needed', icon: '📞' },
+  GOOGLE_MEET: { label: 'Video call', short: 'Video', hint: 'See and talk to the doctor here, no other app needed', icon: '🎥' },
   WHATSAPP: { label: 'WhatsApp call', short: 'WhatsApp', hint: 'The doctor calls your number', icon: '💬' },
 };
 

@@ -7,7 +7,7 @@ import { haptic, toast } from './feedback.js';
 import { useEventStream } from './care.js';
 
 type Side = 'doctor' | 'patient';
-interface CallState { callId: string; by: Side; from: string; to: string | null; ringingAt: number; liveAt: number | null; name: string }
+interface CallState { callId: string; by: Side; from: string; to: string | null; ringingAt: number; liveAt: number | null; name: string; video?: boolean }
 type CallEvent =
   | ({ type: 'ring' } & CallState)
   | { type: 'accepted'; callId: string; to: string; from: string; liveAt: number }
@@ -22,10 +22,14 @@ const RING_MS = 45_000;
 /** How long a dropped connection may try to come back before the call ends. */
 const LOST_MS = 25_000;
 const ANSWER_KEY = 'albarakah:answer';
+const MIC: MediaTrackConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+/** Enough to see a face or a rash clearly; the browser lowers it by itself on slow internet, before the sound suffers. */
+const VIDEO: MediaTrackConstraints = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } };
+const VIDEO_BITS = 1_200_000;
 
-/** Set just before opening the visit from a ringing banner, so one tap answers the call. */
 /** Sent when a visit's own panel starts ringing, so the portal-wide banner for the same call steps aside. */
 export const RINGING_HERE = 'call:ringing-here';
+/** Set just before opening the visit from a ringing banner, so one tap answers the call. */
 export function answerOnOpen(consultationId: string) {
   try {
     sessionStorage.setItem(ANSWER_KEY, `${consultationId}|${Date.now()}`);
@@ -51,10 +55,31 @@ function micError(e: unknown) {
   if (name === 'NotReadableError') return 'Another app is using the microphone. Close it and try again.';
   return (e as Error)?.message || 'The call could not start.';
 }
+function cameraError(e: unknown) {
+  const name = (e as DOMException)?.name;
+  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it for this site to be seen.';
+  if (name === 'NotReadableError') return 'Another app is using the camera. Close it and try again.';
+  return 'No camera was found on this device.';
+}
+const stopAll = (m: MediaStream | null | undefined) => m?.getTracks().forEach((t) => t.stop());
+
+/** Sound goes first when the connection is slow, and the picture is capped so it does not eat a patient's data pack. */
+function tune(pc: RTCPeerConnection) {
+  for (const sender of pc.getSenders()) {
+    const kind = sender.track?.kind ?? 'video';
+    const p = sender.getParameters();
+    const e = p.encodings?.[0];
+    if (!e) continue;
+    if (kind === 'audio') e.priority = e.networkPriority = 'high';
+    else e.maxBitrate = VIDEO_BITS;
+    void sender.setParameters(p).catch(() => undefined);
+  }
+}
 
 /**
- * Our own audio call for one visit: WebRTC sound straight between the two devices, with the ring and the
+ * Our own audio and video call for one visit: WebRTC straight between the two devices, with the ring and the
  * handshake passed over the visit's event stream. `guest` is the token from the QR code on a patient's phone.
+ * Every call carries a video line from the start, so a camera goes on or off without dialling again.
  */
 export function useCall(api: ApiClient, consultationId: string | null, guest?: string) {
   const [phase, setPhaseState] = useState<CallPhase>('idle');
@@ -63,6 +88,18 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
   const [muted, setMuted] = useState(false);
   const [weak, setWeak] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The call shows pictures: it was started as a video call, or either side turned a camera on. */
+  const [video, setVideo] = useState(false);
+  const [localVideo, setLocalVideo] = useState<MediaStream | null>(null);
+  const [remoteVideo, setRemoteVideo] = useState<MediaStream | null>(null);
+  const [remote, setRemote] = useState({ camera: false, muted: false });
+  const [facing, setFacing] = useState<'user' | 'environment'>('user');
+  const [canFlip, setCanFlip] = useState(false);
+  const [camBusy, setCamBusy] = useState(false);
+  /** Waiting for the microphone or camera to open. */
+  const [opening, setOpening] = useState(false);
+  /** 3 good, 2 fair, 1 poor. */
+  const [quality, setQuality] = useState(3);
 
   const peer = useRef('');
   if (!peer.current && typeof crypto !== 'undefined') peer.current = crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
@@ -70,6 +107,10 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
   const s = useRef({
     callId: '', other: '', caller: false, side: null as Side | null, ice: [] as RTCIceServer[],
     pc: null as RTCPeerConnection | null, mic: null as MediaStream | null, audio: null as HTMLAudioElement | null,
+    cam: null as MediaStreamTrack | null, camOut: null as RTCRtpSender | null, line: null as RTCDataChannel | null,
+    muted: false, camBusy: false,
+    /** Goes up whenever a call is over, so a permission prompt answered late does not leave the camera or microphone on. */
+    run: 0,
     pending: [] as RTCIceCandidateInit[], chain: Promise.resolve() as Promise<unknown>,
     ringTimer: 0 as unknown as ReturnType<typeof setTimeout>, lostTimer: undefined as ReturnType<typeof setTimeout> | undefined, busy: false,
   });
@@ -80,20 +121,29 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
     setPhaseState(p);
   }, []);
 
-  /** Lets go of the microphone and the connection on this device only. */
+  /** Lets go of the microphone, the camera and the connection on this device only. */
   const reset = useCallback(() => {
     const c = s.current;
     clearTimeout(c.ringTimer);
     clearTimeout(c.lostTimer);
     c.lostTimer = undefined;
     c.pc?.close();
-    c.mic?.getTracks().forEach((t) => t.stop());
+    stopAll(c.mic);
+    if (c.cam) c.cam.onended = null;
+    c.cam?.stop();
     if (c.audio) c.audio.srcObject = null;
-    Object.assign(c, { callId: '', other: '', caller: false, pc: null, mic: null, pending: [], chain: Promise.resolve() });
+    Object.assign(c, { callId: '', other: '', caller: false, pc: null, mic: null, cam: null, camOut: null, line: null, muted: false, camBusy: false, pending: [], chain: Promise.resolve(), run: c.run + 1 });
     setPhase('idle');
     setLiveAt(null);
     setMuted(false);
     setWeak(false);
+    setVideo(false);
+    setLocalVideo(null);
+    setRemoteVideo(null);
+    setRemote({ camera: false, muted: false });
+    setFacing('user');
+    setCamBusy(false);
+    setQuality(3);
   }, [setPhase]);
 
   const hangup = useCallback(() => {
@@ -108,19 +158,67 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
     return api.post(url('signal'), { callId: c.callId, from: peer.current, to: c.other, kind, data: JSON.stringify(data) }).then(() => undefined, () => undefined);
   }, [api, url]);
 
-  const makePeer = useCallback(() => {
+  /** Tells the other device whether our camera and microphone are on, over the call's own line. */
+  const tell = useCallback(() => {
+    const c = s.current;
+    if (c.line?.readyState === 'open') c.line.send(JSON.stringify({ camera: !!c.cam, muted: c.muted }));
+  }, []);
+
+  /** Puts a camera picture on the call, or takes it off with null. */
+  const putCamera = useCallback((track: MediaStreamTrack | null) => {
+    const c = s.current;
+    if (c.cam && c.cam !== track) {
+      c.cam.onended = null;
+      c.cam.stop();
+    }
+    c.cam = track;
+    if (track) {
+      track.onended = () => putCamera(null); // unplugged, or permission taken back
+      setVideo(true);
+      setFacing(track.getSettings().facingMode === 'environment' ? 'environment' : 'user');
+      void navigator.mediaDevices.enumerateDevices().then((d) => setCanFlip(d.filter((x) => x.kind === 'videoinput').length > 1), () => undefined);
+    }
+    setLocalVideo(track ? new MediaStream([track]) : null);
+    void c.camOut?.replaceTrack(track).catch(() => undefined);
+    tell();
+  }, [tell]);
+
+  const makePeer = useCallback((offering: boolean) => {
     const c = s.current;
     const pc = new RTCPeerConnection({ iceServers: c.ice });
     c.pc = pc;
     c.mic?.getTracks().forEach((t) => pc.addTrack(t, c.mic!));
+    if (offering) {
+      c.camOut = pc.addTransceiver('video', { direction: 'sendrecv', streams: c.mic ? [c.mic] : [] }).sender;
+      void c.camOut.replaceTrack(c.cam).catch(() => undefined);
+    }
+    const line = pc.createDataChannel('state', { negotiated: true, id: 0 });
+    c.line = line;
+    line.onopen = tell;
+    line.onmessage = (e) => {
+      try {
+        const m = JSON.parse(String(e.data)) as { camera?: unknown; muted?: unknown };
+        setRemote({ camera: m.camera === true, muted: m.muted === true });
+        if (m.camera === true) setVideo(true);
+      } catch {
+        /* not ours */
+      }
+    };
     pc.onicecandidate = (e) => {
       if (e.candidate) void signal('ice', e.candidate.toJSON());
     };
     pc.ontrack = (e) => {
+      if (e.track.kind === 'video') return setRemoteVideo(new MediaStream([e.track]));
       const el = (c.audio ??= new Audio());
       el.autoplay = true;
-      el.srcObject = e.streams[0] ?? new MediaStream([e.track]);
-      void el.play().catch(() => setError('Tap the screen once to hear the call.'));
+      el.srcObject = new MediaStream([e.track]);
+      void el.play().catch(() => {
+        const text = 'Tap the screen once to hear the call.';
+        setError(text);
+        window.addEventListener('pointerdown', () => {
+          if (c.pc === pc) void el.play().then(() => setError((e) => (e === text ? null : e)), () => undefined);
+        }, { once: true });
+      });
     };
     pc.onconnectionstatechange = () => {
       if (c.pc !== pc) return;
@@ -129,6 +227,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
         clearTimeout(c.lostTimer);
         c.lostTimer = undefined;
         setWeak(false);
+        tune(pc);
         setPhase('live');
       } else if (st === 'disconnected' || st === 'failed') {
         setWeak(true);
@@ -148,7 +247,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
       hangup();
     }, LOST_MS);
     return pc;
-  }, [hangup, setPhase, signal]);
+  }, [hangup, setPhase, signal, tell]);
 
   const onSignal = useCallback(async (kind: 'offer' | 'answer' | 'ice', raw: string) => {
     const c = s.current;
@@ -158,10 +257,18 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
       else c.pending.push(data);
       return;
     }
-    const pc = c.pc ?? makePeer();
+    const pc = c.pc ?? makePeer(false);
     await pc.setRemoteDescription(data);
     for (const i of c.pending.splice(0)) await pc.addIceCandidate(i).catch(() => undefined);
     if (kind === 'offer') {
+      const line = c.camOut ? undefined : pc.getTransceivers().find((x) => x.receiver.track.kind === 'video');
+      if (line) {
+        // Take up the caller's video line in both directions, camera on or not, so it can be turned on later.
+        line.direction = 'sendrecv';
+        c.camOut = line.sender;
+        if (c.mic) line.sender.setStreams?.(c.mic);
+        await line.sender.replaceTrack(c.cam);
+      }
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       await signal('answer', answer);
@@ -171,6 +278,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
   const ringIn = useCallback((st: CallState) => {
     s.current.callId = st.callId;
     setName(st.name);
+    setVideo(!!st.video);
     setError(null);
     setPhase('incoming');
     clearTimeout(s.current.ringTimer);
@@ -186,60 +294,96 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
     c.other = e.from;
     setLiveAt(e.liveAt);
     setPhase('connecting');
-    const pc = makePeer();
+    const pc = makePeer(true);
     void pc.createOffer().then(async (o) => {
       await pc.setLocalDescription(o);
       await signal('offer', o);
     }).catch(() => hangup());
   }, [hangup, makePeer, setPhase, signal]);
 
-  const getMic = useCallback(async () => {
+  /** The microphone, with the camera when asked. A blocked or missing camera never stops the call: it goes on with sound only. */
+  const openMedia = useCallback(async (withVideo: boolean) => {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser cannot make calls. Open the page in Chrome or Safari.');
-    s.current.mic ??= await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     // Unlock sound while the tap still counts.
     s.current.audio ??= new Audio();
+    if (withVideo) {
+      try {
+        return { media: await navigator.mediaDevices.getUserMedia({ audio: MIC, video: { ...VIDEO, facingMode: 'user' } }), camProblem: null };
+      } catch (e) {
+        return { media: await navigator.mediaDevices.getUserMedia({ audio: MIC }), camProblem: cameraError(e) };
+      }
+    }
+    return { media: await navigator.mediaDevices.getUserMedia({ audio: MIC }), camProblem: null };
   }, []);
 
-  const accept = useCallback(async () => {
+  /** False when the call ended while the permission prompt was still open; everything just opened is closed again. */
+  const takeMedia = useCallback((run: number, { media, camProblem }: { media: MediaStream; camProblem: string | null }) => {
+    const c = s.current;
+    if (c.run !== run) {
+      stopAll(media);
+      return false;
+    }
+    c.mic = new MediaStream(media.getAudioTracks());
+    const cam = media.getVideoTracks()[0];
+    if (cam) putCamera(cam);
+    if (camProblem) setError(`${camProblem} The call goes on with sound.`);
+    return true;
+  }, [putCamera]);
+
+  const accept = useCallback(async (withVideo = false) => {
     const c = s.current;
     if (c.busy || !c.callId) return;
     c.busy = true;
+    setOpening(true);
     const callId = c.callId;
+    const run = c.run;
     setError(null);
     try {
-      await getMic();
-      if (c.callId !== callId) return; // the caller gave up while the microphone prompt was open
+      if (!c.mic && !takeMedia(run, await openMedia(withVideo))) return; // the caller gave up while the prompt was open
+      setOpening(false);
       clearTimeout(c.ringTimer);
       setPhase('connecting');
       const r = await api.post<{ from: string; liveAt: number }>(url('accept'), { callId, peer: peer.current });
+      if (c.run !== run) return;
       c.other = r.from;
       setLiveAt(r.liveAt);
-      if (!c.pc) makePeer();
+      if (!c.pc) makePeer(false);
     } catch (e) {
+      if (c.run !== run) return;
       const taken = (e as { code?: string }).code === 'CALL_TAKEN';
       reset();
       if (taken) setPhase('elsewhere');
       else setError(micError(e));
     } finally {
       c.busy = false;
+      setOpening(false);
     }
-  }, [api, getMic, makePeer, reset, setPhase, url]);
+  }, [api, makePeer, openMedia, reset, setPhase, takeMedia, url]);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (withVideo = false) => {
     const c = s.current;
-    if (c.busy || phaseRef.current === 'incoming') return void (phaseRef.current === 'incoming' && accept());
+    if (c.busy || phaseRef.current === 'incoming') return void (phaseRef.current === 'incoming' && accept(withVideo));
     if (phaseRef.current !== 'idle' && phaseRef.current !== 'elsewhere') return;
     c.busy = true;
+    setOpening(true);
+    const run = c.run;
     setError(null);
     try {
-      await getMic();
+      if (!takeMedia(run, await openMedia(withVideo))) return;
+      setOpening(false);
+      setVideo(withVideo);
       setPhase('outgoing');
-      const r = await api.post<{ callId: string; answer: boolean }>(url('start'), { peer: peer.current });
+      const r = await api.post<{ callId: string; answer: boolean }>(url('start'), { peer: peer.current, video: !!c.cam });
+      if (c.run !== run) {
+        // Cancelled before the server had answered: stop the other side ringing for nobody.
+        if (!r.answer) void api.post(url('hangup'), { callId: r.callId, peer: peer.current }).catch(() => undefined);
+        return;
+      }
       c.callId = r.callId;
       c.caller = !r.answer;
       if (r.answer) {
         c.busy = false;
-        await accept();
+        await accept(withVideo);
         return;
       }
       c.ringTimer = setTimeout(() => {
@@ -248,12 +392,62 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
         setError('No answer. Try again in a moment.');
       }, RING_MS);
     } catch (e) {
+      if (c.run !== run) return;
       reset();
       setError(micError(e));
     } finally {
       c.busy = false;
+      setOpening(false);
     }
-  }, [accept, api, getMic, hangup, reset, setPhase, url]);
+  }, [accept, api, hangup, openMedia, reset, setPhase, takeMedia, url]);
+
+  /** Opens a camera during the call. `pick` chooses which one. */
+  const openCamera = useCallback(async (pick: () => Promise<MediaTrackConstraints>) => {
+    const c = s.current;
+    if (c.camBusy || !c.mic) return;
+    c.camBusy = true;
+    setCamBusy(true);
+    const run = c.run;
+    try {
+      const m = await navigator.mediaDevices.getUserMedia({ video: { ...VIDEO, ...(await pick()) } });
+      if (c.run === run) putCamera(m.getVideoTracks()[0] ?? null);
+      else stopAll(m);
+    } catch (e) {
+      if (c.run !== run) return;
+      putCamera(null);
+      setError(cameraError(e));
+    } finally {
+      if (c.run === run) {
+        c.camBusy = false;
+        setCamBusy(false);
+      }
+    }
+  }, [putCamera]);
+
+  const toggleCamera = useCallback(() => {
+    haptic('light');
+    if (s.current.cam) putCamera(null);
+    else void openCamera(async () => ({ facingMode: 'user' }));
+  }, [openCamera, putCamera]);
+
+  /** Front to back on phones, or the next camera on a computer. */
+  const flipCamera = useCallback(() => {
+    const now = s.current.cam?.getSettings();
+    if (!now) return;
+    haptic('light');
+    void openCamera(async () => {
+      const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+      // Phones open one camera at a time, so the current one has to close first.
+      const cam = s.current.cam;
+      if (cam) {
+        cam.onended = null;
+        cam.stop();
+      }
+      if (now.facingMode) return { facingMode: now.facingMode === 'environment' ? 'user' : 'environment' };
+      const next = cams[(cams.findIndex((d) => d.deviceId === now.deviceId) + 1) % cams.length];
+      return next ? { deviceId: { exact: next.deviceId } } : {};
+    });
+  }, [openCamera]);
 
   const early = useRef<CallEvent[]>([]);
   const handle = useCallback((e: CallEvent) => {
@@ -264,7 +458,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
       if (phaseRef.current === 'idle' || phaseRef.current === 'elsewhere' || phaseRef.current === 'incoming') {
         ringIn(e);
         window.dispatchEvent(new CustomEvent(RINGING_HERE, { detail: consultationId }));
-        if (consultationId && takeAnswer(consultationId)) void accept();
+        if (consultationId && takeAnswer(consultationId)) void accept(!!e.video);
       }
       return;
     }
@@ -330,6 +524,32 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
     return startRing(phase === 'incoming' ? 'in' : 'out');
   }, [phase]);
 
+  // How good the line is, for the bars on the call screen.
+  useEffect(() => {
+    if (phase !== 'live') return;
+    let lost = 0;
+    let got = 0;
+    const t = setInterval(() => {
+      void s.current.pc?.getStats().then((all) => {
+        let rtt = 0;
+        let l = 0;
+        let g = 0;
+        all.forEach((r: Record<string, unknown> & { type: string }) => {
+          if (r.type === 'candidate-pair' && r.nominated && typeof r.currentRoundTripTime === 'number') rtt = r.currentRoundTripTime;
+          if (r.type === 'inbound-rtp') {
+            l += Number(r.packetsLost ?? 0);
+            g += Number(r.packetsReceived ?? 0);
+          }
+        });
+        const share = (l - lost) / Math.max(1, l - lost + g - got);
+        lost = l;
+        got = g;
+        setQuality(share > 0.08 || rtt > 0.6 ? 1 : share > 0.02 || rtt > 0.3 ? 2 : 3);
+      }, () => undefined);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [phase]);
+
   // Keep the screen on while talking.
   const talking = phase === 'live' || phase === 'connecting';
   useEffect(() => {
@@ -349,6 +569,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
   // Leaving the page ends a call this device is part of. A device that is only ringing must not decline for the others.
   useEffect(() => {
     const leave = () => {
+      s.current.run++;
       if (phaseRef.current !== 'incoming' && s.current.callId) hangup();
       else if (phaseRef.current !== 'idle') reset();
     };
@@ -360,95 +581,16 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
   }, [hangup, reset]);
 
   const toggleMute = useCallback(() => {
-    setMuted((m) => {
-      s.current.mic?.getAudioTracks().forEach((t) => { t.enabled = m; });
-      return !m;
-    });
+    const c = s.current;
+    c.muted = !c.muted;
+    c.mic?.getAudioTracks().forEach((t) => { t.enabled = !c.muted; });
+    setMuted(c.muted);
+    tell();
     haptic('light');
-  }, []);
+  }, [tell]);
 
-  return { phase, name, liveAt, muted, weak, error, start, accept, hangup, toggleMute, clearError: () => setError(null) };
+  return { phase, name, liveAt, muted, weak, error, start, accept, hangup, toggleMute, clearError: () => setError(null),
+    video, localVideo, remoteVideo, peerCamera: remote.camera, peerMuted: remote.muted, facing, canFlip, camBusy, opening, quality, toggleCamera, flipCamera };
 }
 
 export type Call = ReturnType<typeof useCall>;
-
-const Phone = ({ down = false }: { down?: boolean }) => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={down ? { rotate: '135deg' } : undefined}>
-    <path d="M6.6 10.8a15.2 15.2 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z" />
-  </svg>
-);
-const Mic = ({ off }: { off: boolean }) => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0014 0M12 18v3" />{off ? <path d="M4 4l16 16" /> : null}
-  </svg>
-);
-
-/** "4:07" since the call was answered. */
-function Clock({ from }: { from: number }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const sec = Math.max(0, Math.floor((now - from) / 1000));
-  return <span className="tnum">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span>;
-}
-
-/**
- * The call, as a panel: call button when idle, then ringing, talking, mute and end in the same place. `size`:
- * `big` for the kiosk and phones, `bar` for the doctor's floating visit panel.
- */
-export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, size = 'big', idleText, callLabel }: {
-  call: Call;
-  consultationId: string;
-  peerName: string;
-  peerPhoto?: string | null;
-  canCall: boolean;
-  size?: 'big' | 'bar';
-  idleText?: string;
-  callLabel?: string;
-}) {
-  const { phase } = call;
-  const who = peerName || call.name;
-  const status =
-    phase === 'incoming' ? 'is calling you'
-      : phase === 'outgoing' ? 'Ringing…'
-        : phase === 'connecting' ? 'Connecting…'
-          : phase === 'live' ? (call.weak ? 'Weak connection, reconnecting…' : null)
-            : phase === 'elsewhere' ? 'Call is on another device'
-              : call.error ?? idleText ?? (canCall ? 'Audio call' : 'The call opens when the visit starts');
-  const active = phase !== 'idle' && phase !== 'elsewhere';
-  return (
-    <section className={`acall ${size} ${phase}`} data-call={consultationId} data-phase={phase} aria-label="Audio call">
-      <span className="acall-face" aria-hidden="true">
-        {peerPhoto
-          // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
-          ? <img src={peerPhoto} alt="" />
-          : <span>{who.replace(/^(Dr\.?|Prof\.?)\s+/i, '').slice(0, 1).toUpperCase() || '?'}</span>}
-      </span>
-      <span className="acall-text" role="status">
-        <strong>{who}</strong>
-        <small className={!active && call.error ? 'bad' : undefined}>
-          {phase === 'live' && !call.weak && call.liveAt ? <>{call.muted ? 'Muted · ' : ''}<Clock from={call.liveAt} /></> : status}
-        </small>
-        {active && call.error ? <small className="bad">{call.error}</small> : null}
-      </span>
-      {phase === 'live' ? <span className={`acall-wave${call.muted ? ' off' : ''}`} aria-hidden="true"><i /><i /><i /><i /><i /></span> : null}
-      <span className="acall-actions">
-        {phase === 'incoming' ? (
-          <>
-            <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>Decline</span></button>
-            <button type="button" className="acall-btn go pulse" onClick={() => void call.accept()}><Phone /><span>Answer</span></button>
-          </>
-        ) : active ? (
-          <>
-            {phase !== 'outgoing' ? <button type="button" className={`acall-btn${call.muted ? ' on' : ''}`} aria-pressed={call.muted} onClick={call.toggleMute}><Mic off={call.muted} /><span>{call.muted ? 'Unmute' : 'Mute'}</span></button> : null}
-            <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>{phase === 'outgoing' ? 'Cancel' : 'End'}</span></button>
-          </>
-        ) : !canCall && size === 'bar' ? null : (
-          <button type="button" className="acall-btn go" disabled={!canCall} onClick={() => void call.start()}><Phone /><span>{phase === 'elsewhere' ? 'Call from here' : callLabel ?? 'Call'}</span></button>
-        )}
-      </span>
-    </section>
-  );
-}

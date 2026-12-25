@@ -49,7 +49,7 @@ const STEPS = [
 
 const CARE_POINTS = [
   'BMDC-registered doctors only, checked by our team',
-  'A private audio call, with chat for photos and reports',
+  'A private video or audio call, with chat for photos and reports',
   'Digital prescription you can show at any pharmacy',
   'Follow-up calls booked by your doctor',
 ];

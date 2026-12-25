@@ -223,7 +223,7 @@ export default function NewVisitPage() {
               {d.redFlags.length ? (
                 <div className="np-alarm" role="alert">
                   <strong>This may be an emergency. Tell the staff here now.</strong>
-                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An audio call cannot examine or treat this.</span>
+                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An online call cannot examine or treat this.</span>
                   <label className="row" style={{ gap: 10, alignItems: 'center' }}>
                     <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
                     <span>Staff know. Find a doctor for advice while help is arranged.</span>

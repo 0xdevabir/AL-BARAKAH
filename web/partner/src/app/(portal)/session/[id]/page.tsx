@@ -138,7 +138,7 @@ export default function SessionPage() {
 
       {s.doctor && (stage === 'live' || (stage === 'done' && call.phase !== 'idle')) ? (
         <div className="no-print">
-          <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText="The doctor calls you here. You can also call them." callLabel="Call the doctor" />
+          <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText="The doctor calls you here. You can also call them." />
         </div>
       ) : null}
       {stage === 'live' ? (
@@ -232,7 +232,7 @@ export default function SessionPage() {
               ) : null}
               <span className="rx-valid">
                 {s.rxValidUntil ? <>Valid until {fmtDay(s.rxValidUntil)}</> : null}
-                <small>Audio consultation via BarakaBari</small>
+                <small>Online consultation via BarakaBari</small>
               </span>
             </footer>
           </article>

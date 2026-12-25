@@ -29,6 +29,7 @@ const env = {
   SMS_PROVIDER: 'console',
   BKASH_MODE: 'fake',
   DEMO_LOGIN: 'true',
+  CORS_ORIGINS: 'http://localhost:3000,http://localhost:3001,http://localhost:3002',
   AUTH_SERVICE_URL: 'http://127.0.0.1:4010',
   CORE_SERVICE_URL: 'http://127.0.0.1:4020',
 };

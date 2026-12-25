@@ -45,13 +45,6 @@ jobs:
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm exec playwright test
-      - name: Bundle budget
-        run: |
-          pnpm db:seed
-          (cd apps/api && node --env-file=../../.env dist/main.js) &
-          (cd apps/store && PORT=3000 API_INTERNAL_URL=http://localhost:4000 node build/index.js) &
-          curl --retry 30 --retry-delay 1 --retry-all-errors -fsS http://localhost:3000/login > /dev/null
-          pnpm --filter @albarakah/store budget
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

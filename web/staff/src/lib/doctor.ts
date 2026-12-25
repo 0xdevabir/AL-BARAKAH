@@ -38,7 +38,7 @@ export interface PatientHistory {
   visits: Pick<Booking, 'id' | 'code' | 'startsAt' | 'status' | 'channel' | 'reason' | 'notes' | 'prescription'>[];
 }
 
-export const CHANNEL: Record<CallChannel, string> = { GOOGLE_MEET: 'Audio call', WHATSAPP: 'WhatsApp', IN_APP: 'Instant call' };
+export const CHANNEL: Record<CallChannel, string> = { GOOGLE_MEET: 'Video call', WHATSAPP: 'WhatsApp', IN_APP: 'Instant call' };
 export const TIER: Record<Tier, string> = { SPECIALIST: 'Specialist', INTERN: 'Duty doctor (intern)' };
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

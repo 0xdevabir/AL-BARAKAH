@@ -12,7 +12,7 @@ const INVITE_DAYS = 7;
 const MAX_SENDS = 5;
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const CHANNEL_LABEL: Record<string, string> = { GOOGLE_MEET: 'Audio call in BarakaBari', WHATSAPP: 'WhatsApp call' };
+const CHANNEL_LABEL: Record<string, string> = { GOOGLE_MEET: 'Video call in BarakaBari', WHATSAPP: 'WhatsApp call' };
 
 /**
  * The doctor lifecycle: a superadmin invites by email → the doctor opens the link, confirms a phone

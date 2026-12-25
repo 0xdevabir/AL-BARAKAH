@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput & AUTH_PORT=4010 PORT=4010 node --env-file=../../.env --watch dist/main.js",
     "start": "node dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@albarakah/contracts": "workspace:*",

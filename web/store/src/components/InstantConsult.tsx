@@ -244,7 +244,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
               {d.redFlags.length ? (
                 <div className="triage-alarm" role="alert">
                   <strong>This may be an emergency.</strong>
-                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An audio call cannot examine or treat this.</span>
+                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An online call cannot examine or treat this.</span>
                   <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
                     <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
                     <span className="small">I understand. I still want a doctor’s advice while I arrange help.</span>

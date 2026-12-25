@@ -81,7 +81,7 @@ export interface Meeting {
   endsAt: string;
   provider: 'GOOGLE_MEET' | 'LINK';
   status: 'SCHEDULED' | 'LIVE' | 'ENDED' | 'CANCELLED';
-  /** Our own audio call: opened from the visit, so there is no outside link. */
+  /** Our own call: opened from the visit, so there is no outside link. */
   own: boolean;
   joinUrl: string;
   doctor: { name: string };
@@ -92,7 +92,7 @@ export interface Meeting {
 type UserEvent =
   | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.link' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
   | { type: 'chat.message'; consultationId: string; from: string; preview: string }
-  | { type: 'call.ring'; consultationId: string; from: string; link: string }
+  | { type: 'call.ring'; consultationId: string; from: string; link: string; video?: boolean }
   | { type: 'call.over'; consultationId: string };
 
 function desktopNotice(title: string, body: string, url?: string) {
@@ -127,12 +127,12 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
   enabled: boolean;
   /** Where a chat toast takes the user. */
   onOpenChat?: (consultationId: string) => void;
-  /** This portal's page for a visit, where its audio call lives. */
+  /** This portal's page for a visit, where its call lives. */
   visitLink: (consultationId: string) => string;
   /** The portal's own router. */
   go: (link: string) => void;
 }) {
-  const [ring, setRing] = useState<{ id: string; from: string; link: string } | null>(null);
+  const [ring, setRing] = useState<{ id: string; from: string; link: string; video?: boolean } | null>(null);
   useEffect(() => {
     if (!ring) return;
     const stop = startRing('in');
@@ -164,7 +164,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
     if (e.type === 'call.ring') {
       // The visit's own call panel is on screen and already ringing.
       if (document.querySelector(`[data-call="${e.consultationId}"]`)) return;
-      setRing({ id: e.consultationId, from: e.from, link: e.link });
+      setRing({ id: e.consultationId, from: e.from, link: e.link, video: e.video });
       haptic('warning');
       return;
     }
@@ -204,7 +204,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
         <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
         <span className="call-text">
           <strong>{ring.from}</strong>
-          <span>is calling you</span>
+          <span>{ring.video ? 'wants to video call you' : 'is calling you'}</span>
         </span>
         <button
           type="button"
@@ -230,7 +230,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
       <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
       <span className="call-text">
         <strong>{live ? `${other} — call is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
-        <span>{m.own ? 'Audio call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+        <span>{m.own ? 'Video call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
       </span>
       {m.own ? (
         <button
@@ -283,7 +283,7 @@ export function CallCard({ m, now = Date.now(), actions, onOpen }: { m: Meeting;
         <span>
           {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
         </span>
-        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Audio call'}</span>
+        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
       </span>
       {actions}
       {closed || actions ? null : m.own ? (

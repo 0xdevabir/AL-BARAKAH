@@ -6,12 +6,12 @@ const STAFF = 'http://localhost:3001';
 // One sign-in page for every account; each lands in its own system.
 test('demo customer signs in and stays in the store', async ({ page }) => {
   await page.goto(`${STORE}/login?next=/account`);
-  await page.getByRole('button', { name: 'Continue as demo customer' }).click();
+  await page.getByRole('button', { name: 'Demo Customer' }).click();
   await expect(page).toHaveURL(`${STORE}/account`);
   await expect(page.getByText('+8801700000004')).toBeVisible();
 });
 
-for (const [role, path] of [['Rider', '/delivery'], ['Doctor', '/doctor']]) {
+for (const [role, path] of [['Rider', '/delivery'], ['Doctor', '/doctor'], ['Admin', '/admin']]) {
   test(`demo ${role} signs in at /login and lands in that portal`, async ({ page }) => {
     await page.goto(`${STORE}/login`);
     await page.getByRole('button', { name: `Demo ${role}` }).click();

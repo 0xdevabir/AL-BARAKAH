@@ -777,7 +777,7 @@ textarea.input { line-height: 1.5; }
 .phone-code strong { display: block; margin-bottom: 2px; font-size: 1rem; }
 .phone-code > span:last-child > span { color: var(--muted); }
 
-/* Our own audio call */
+/* Our own call, as a bar */
 .acall { --acall-bg: var(--forest); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--acall-bg); color: #fff; transition: background 0.35s var(--ease); }
 .acall.incoming, .acall.connecting, .acall.live { --acall-bg: #0c5f57; }
 .acall-face { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / 0.16); font-size: 1.35rem; font-weight: 700; }
@@ -815,6 +815,120 @@ textarea.input { line-height: 1.5; }
   .acall.big .acall-text { flex-basis: calc(100% - 140px); }
   .acall.big .acall-actions { flex: 1 0 100%; }
   .acall.big .acall-btn { flex: 1; min-height: 52px; }
+}
+
+.acall-btn.opening svg { animation: vc-breathe 1s ease-in-out infinite alternate; }
+
+/* Our own video call: a dark stage, the other person edge to edge, you in a corner */
+.vcall {
+  --vc-spring: cubic-bezier(0.3, 1.24, 0.4, 1);
+  position: relative; isolation: isolate; overflow: hidden; width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  aspect-ratio: 16 / 10; min-height: 300px; border-radius: var(--r-lg); color: #fff;
+  background: radial-gradient(120% 90% at 20% 0%, #1b5f86 0%, transparent 60%), radial-gradient(110% 90% at 100% 100%, #0c6a62 0%, transparent 60%), #0a2238;
+  outline: 0; user-select: none; -webkit-user-select: none; container-type: size; view-transition-name: vcall;
+  animation: vc-in 0.5s var(--ease) both;
+}
+.vcall.wide { position: fixed; inset: 0; z-index: 990; width: 100vw; height: 100dvh; aspect-ratio: auto; border-radius: 0; touch-action: none; overscroll-behavior: contain; }
+.vcall video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vc-remote { position: absolute; inset: 0; opacity: 0; scale: 1.06; transition: opacity 0.6s var(--ease), scale 0.9s var(--ease); }
+.vcall.seeing .vc-remote { opacity: 1; scale: 1; }
+.vcall .vc-remote.whole { object-fit: contain; }
+.vc-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(4 16 28 / 0.62), transparent 26%, transparent 62%, rgb(4 16 28 / 0.7)); transition: opacity 0.5s var(--ease); }
+.vcall:not(.live) .vc-shade { background: linear-gradient(rgb(4 16 28 / 0.6), rgb(4 16 28 / 0.28) 45%, rgb(4 16 28 / 0.72)); }
+
+.vc-who { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 60px 20px 120px; text-align: center; pointer-events: none; transition: opacity 0.4s var(--ease), scale 0.5s var(--ease); }
+.vc-who > * { animation: vc-rise 0.6s var(--ease) both; }
+.vc-who > strong { animation-delay: 0.08s; font-size: clamp(1.25rem, 5cqw, 2.3rem); line-height: 1.15; letter-spacing: -0.025em; text-shadow: 0 2px 18px rgb(0 0 0 / 0.35); }
+.vc-who > span:last-child { animation-delay: 0.14s; font-size: 1.05rem; color: rgb(255 255 255 / 0.82); min-height: 1.5em; text-shadow: 0 1px 10px rgb(0 0 0 / 0.4); }
+.vcall.seeing .vc-who { opacity: 0; scale: 1.08; }
+.vc-face { position: relative; display: grid; place-items: center; width: clamp(76px, 24cqmin, 168px); aspect-ratio: 1; margin-bottom: 14px; border-radius: 50%; background: linear-gradient(160deg, #4aa6dc, #0c6f86); font-size: clamp(2rem, 9cqmin, 4.2rem); font-weight: 700; box-shadow: 0 0 0 4px rgb(255 255 255 / 0.16), 0 20px 50px -12px rgb(0 0 0 / 0.55); }
+.vc-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.vcall.incoming .vc-face::before, .vcall.incoming .vc-face::after, .vcall.outgoing .vc-face::before, .vcall.outgoing .vc-face::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55); animation: vc-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite; }
+.vcall .vc-face::after { animation-delay: 1.2s !important; }
+.vcall.connecting .vc-face { animation: vc-breathe 0.9s ease-in-out infinite alternate; }
+
+.vc-self { position: absolute; z-index: 2; width: clamp(92px, 26cqmin, 200px); aspect-ratio: 3 / 4; border-radius: 20px; overflow: hidden; background: #10314c; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.28), 0 14px 34px -8px rgb(0 0 0 / 0.55); cursor: grab; touch-action: none; transition: scale 0.25s var(--ease), box-shadow 0.25s var(--ease), bottom 0.45s var(--ease), top 0.45s var(--ease); }
+.vc-self.big { inset: 0; z-index: -1; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; cursor: default; animation: fade-in 0.6s var(--ease) both; }
+.vc-self:not(.big)[data-corner^='t'] { top: calc(72px + env(safe-area-inset-top)); }
+.vc-self:not(.big)[data-corner^='b'] { bottom: calc(126px + env(safe-area-inset-bottom)); }
+.vc-self:not(.big)[data-corner$='l'] { left: 16px; }
+.vc-self:not(.big)[data-corner$='r'] { right: 16px; }
+.vc-self.held { scale: 1.05; cursor: grabbing; box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.4), 0 26px 54px -10px rgb(0 0 0 / 0.65); }
+.vc-self.mirror video { transform: scaleX(-1); }
+.vc-self video { transition: filter 0.3s var(--ease); pointer-events: none; }
+.vc-self.busy video { filter: blur(14px) brightness(0.7); }
+.vc-self-mute { position: absolute; left: 8px; bottom: 8px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #c8402b; animation: vc-pop 0.36s var(--vc-spring) both; }
+.vc-self-mute svg { width: 16px; height: 16px; }
+
+.vc-top { position: absolute; z-index: 3; inset: 0 0 auto; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; transition: opacity 0.35s var(--ease), translate 0.45s var(--ease); }
+.vc-name { flex: 1; min-width: 0; display: flex; flex-direction: column; text-shadow: 0 1px 12px rgb(0 0 0 / 0.5); transition: opacity 0.3s; }
+.vcall:not(.live) .vc-name { opacity: 0; }
+.vc-name strong { font-size: 1.08rem; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-name small { display: flex; align-items: center; gap: 10px; min-height: 1.4em; font-size: 0.92rem; color: rgb(255 255 255 / 0.85); }
+.vc-name em { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 6px; border-radius: 99px; background: rgb(200 64 43 / 0.9); font-style: normal; font-size: 0.82rem; font-weight: 600; animation: vc-pop 0.36s var(--vc-spring) both; }
+.vc-name em svg { width: 14px; height: 14px; }
+.vc-bars { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+.vc-bars i { width: 4px; border-radius: 2px; background: #fff; transition: opacity 0.3s, background 0.3s; }
+.vc-bars i:nth-child(1) { height: 7px; } .vc-bars i:nth-child(2) { height: 12px; } .vc-bars i:nth-child(3) { height: 18px; }
+.vc-bars.q2 i:nth-child(3), .vc-bars.q1 i:nth-child(n + 2) { opacity: 0.3; }
+.vc-bars.q1 i:first-child { background: #ff8f78; }
+.vc-size { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); color: #fff; cursor: pointer; transition: scale 0.2s var(--ease), background 0.2s; }
+.vc-size svg { width: 20px; height: 20px; }
+.vc-size:active { scale: 0.9; }
+
+.vc-controls { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: clamp(12px, 4cqw, 30px); padding: 18px 12px calc(20px + env(safe-area-inset-bottom)); transition: opacity 0.35s var(--ease), translate 0.45s var(--ease); }
+.vc-btn { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 66px; padding: 0; border: 0; background: none; color: #fff; font: inherit; font-size: 0.84rem; font-weight: 550; text-shadow: 0 1px 8px rgb(0 0 0 / 0.5); white-space: nowrap; cursor: pointer; animation: vc-rise 0.55s var(--ease) both; }
+.vc-btn:nth-child(2) { animation-delay: 0.05s; } .vc-btn:nth-child(3) { animation-delay: 0.1s; } .vc-btn:nth-child(4) { animation-delay: 0.15s; }
+.vc-btn i { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: rgb(255 255 255 / 0.2); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); transition: scale 0.32s var(--vc-spring), background 0.25s var(--ease), color 0.25s var(--ease); }
+.vc-btn:hover i { background: rgb(255 255 255 / 0.28); }
+.vc-btn:active i { scale: 0.88; transition-duration: 0.1s; }
+.vc-btn.on i { background: #fff; color: #12304a; }
+.vc-btn.end i { background: #dc3f2c; }
+.vc-btn.go i { background: #1c9d63; }
+.vcall.incoming .vc-btn.go i { animation: vc-call 1.5s ease-in-out infinite; }
+.vc-btn:disabled { opacity: 0.55; cursor: default; }
+.vc-btn:focus-visible, .vc-size:focus-visible { outline: 0; }
+.vc-btn:focus-visible i, .vc-size:focus-visible { box-shadow: 0 0 0 3px #fff; }
+.vc-slash { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.3s var(--ease), opacity 0.1s 0.2s; }
+.vc-slash.on { stroke-dashoffset: 0; opacity: 1; transition: stroke-dashoffset 0.3s var(--ease), opacity 0s; }
+
+.vc-note { position: absolute; z-index: 4; left: 50%; top: calc(70px + env(safe-area-inset-top)); translate: -50% 0; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 32px); padding: 10px 8px 10px 16px; border-radius: 18px; background: rgb(10 28 46 / 0.82); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 0.92rem; line-height: 1.35; animation: vc-pop 0.4s var(--vc-spring) both; }
+.vc-note button { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.14); color: #fff; font-size: 1.05rem; cursor: pointer; }
+
+/* Left alone, the controls step aside and the tile slides into the space. A tap, a mouse move or the Tab key brings them back. */
+.vcall.quiet:not(:focus-within) .vc-top, .vcall.quiet:focus .vc-top { opacity: 0; translate: 0 -14px; pointer-events: none; }
+.vcall.quiet:not(:focus-within) .vc-controls, .vcall.quiet:focus .vc-controls { opacity: 0; translate: 0 18px; pointer-events: none; }
+.vcall.quiet .vc-shade { opacity: 0; }
+.vcall.quiet:not(:focus-within) .vc-self[data-corner^='t'], .vcall.quiet:focus .vc-self[data-corner^='t'] { top: calc(16px + env(safe-area-inset-top)); }
+.vcall.quiet:not(:focus-within) .vc-self[data-corner^='b'], .vcall.quiet:focus .vc-self[data-corner^='b'] { bottom: calc(16px + env(safe-area-inset-bottom)); }
+.vcall.ended .vc-face { filter: saturate(0.5); }
+.vcall.ended { animation: vc-out 1.7s var(--ease) both; }
+
+/* The doctor's floating panel: same call, tighter */
+@container (max-width: 480px) and (max-height: 420px) {
+  .vc-btn { font-size: 0; gap: 0; min-width: 0; }
+  .vc-btn i { width: 50px; height: 50px; }
+  .vc-btn i svg { width: 21px; height: 21px; }
+  .vc-controls { padding-bottom: 14px; }
+  .vc-top { padding: 10px 12px; }
+  .vc-who { padding: 34px 16px 80px; }
+  .vc-face { margin-bottom: 6px; }
+  .vc-self:not(.big) { border-radius: 14px; }
+  .vc-self:not(.big)[data-corner^='t'] { top: 62px; }
+  .vc-self:not(.big)[data-corner^='b'] { bottom: 78px; }
+}
+
+::view-transition-group(vcall) { animation-duration: 0.52s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-old(vcall), ::view-transition-new(vcall) { height: 100%; object-fit: cover; }
+@keyframes vc-in { from { opacity: 0; scale: 0.95; } }
+@keyframes vc-out { 0%, 78% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 0.96; } }
+@keyframes vc-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes vc-pop { from { opacity: 0; scale: 0.6; } }
+@keyframes vc-ring { from { opacity: 0.9; scale: 1; } to { opacity: 0; scale: 1.95; } }
+@keyframes vc-breathe { to { scale: 1.06; } }
+@keyframes vc-call { 0%, 100% { rotate: 0deg; box-shadow: 0 0 0 0 rgb(28 157 99 / 0.6); } 10%, 30% { rotate: -9deg; } 20%, 40% { rotate: 9deg; } 50% { rotate: 0deg; } 70% { box-shadow: 0 0 0 16px rgb(28 157 99 / 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .vcall, .vcall *, .vcall *::before, .vcall *::after, .acall-btn.opening svg { animation: none !important; transition-duration: 0.01s !important; }
 }
 
 /* Camera step */

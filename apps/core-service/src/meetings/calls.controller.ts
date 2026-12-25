@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { Body, Controller, Inject, Injectable, Param, Post, Query } from '@nestjs/common';
-import { callPeerSchema, callRefSchema, callSignalSchema } from '@albarakah/contracts';
+import { callRefSchema, callSignalSchema, callStartSchema } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { type AuthUser, conflict, CurrentUser, ENV, type Env, notFound, PRISMA, Public, REDIS, RequirePermission, ZodPipe } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
@@ -18,10 +18,10 @@ const stateKey = (id: string) => `callstate:${id}`;
 export type CallSide = 'doctor' | 'patient';
 /** A signed-in user, or the patient's own phone holding the token from the chat QR code. */
 type Caller = { userId: string } | { token: string | undefined };
-export type CallState = { callId: string; by: CallSide; from: string; to: string | null; ringingAt: number; liveAt: number | null; name: string };
+export type CallState = { callId: string; by: CallSide; from: string; to: string | null; ringingAt: number; liveAt: number | null; name: string; video: boolean };
 
 /**
- * Our own audio call between a doctor and a patient (or the centre's kiosk). The sound goes browser to browser over
+ * Our own audio and video call between a doctor and a patient (or the centre's kiosk). It goes browser to browser over
  * WebRTC, encrypted; this controller only rings the other side and passes the connection messages through Redis.
  * One call per consultation: starting again replaces a call that was left hanging.
  */
@@ -82,7 +82,7 @@ export class CallsService {
     return { ticket, side: a.side, iceServers: this.iceServers(), state: await this.state(id) };
   }
 
-  async start(who: Caller, id: string, body: z.output<typeof callPeerSchema>) {
+  async start(who: Caller, id: string, body: z.output<typeof callStartSchema>) {
     const a = await this.access(who, id);
     const open = (a.c.status === 'CONFIRMED' && !!a.c.acceptedAt) || (a.c.status === 'COMPLETED' && a.side === 'doctor');
     if (!open) throw conflict('CALL_CLOSED', a.c.status === 'CONFIRMED' ? 'The call opens once the doctor accepts the patient' : 'This visit is over');
@@ -93,13 +93,13 @@ export class CallsService {
       await this.finish(id, old, 'replaced', a.users);
     }
     const name = a.side === 'doctor' ? a.doctorName : a.patientName;
-    const state: CallState = { callId: randomUUID(), by: a.side, from: body.peer, to: null, ringingAt: Date.now(), liveAt: null, name };
+    const state: CallState = { callId: randomUUID(), by: a.side, from: body.peer, to: null, ringingAt: Date.now(), liveAt: null, name, video: body.video };
     await this.redis.set(stateKey(id), JSON.stringify(state), 'EX', RING_SECONDS);
     await this.publish(id, { type: 'ring', ...state });
     const peer = a.side === 'doctor' ? a.c.customerId : a.doctorUserId;
     const link = a.side === 'patient' ? `/doctor/bookings?id=${id}` : a.c.organizationId ? `/session/${id}` : `/doctors/bookings/${id}`;
-    await this.alerts.push(peer, { type: 'call.ring', consultationId: id, from: name, link });
-    void this.push.send([peer], { title: `${name} is calling`, body: 'Tap to answer the audio call', link, tag: `call-${id}` }, RING_SECONDS);
+    await this.alerts.push(peer, { type: 'call.ring', consultationId: id, from: name, link, video: body.video });
+    void this.push.send([peer], { title: `${name} is calling`, body: body.video ? 'Tap to answer the video call' : 'Tap to answer the audio call', link, tag: `call-${id}` }, RING_SECONDS);
     return { callId: state.callId, answer: false as const };
   }
 
@@ -161,7 +161,7 @@ export class CallsController {
 
   @RequirePermission('self:read')
   @Post(':id/start')
-  start(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(callPeerSchema)) body: z.output<typeof callPeerSchema>) {
+  start(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(callStartSchema)) body: z.output<typeof callStartSchema>) {
     return this.calls.start({ userId: u.id }, id, body);
   }
 
@@ -196,7 +196,7 @@ export class GuestCallsController {
   }
 
   @Post(':id/start')
-  start(@Param('id') id: string, @Query('t') t: string, @Body(new ZodPipe(callPeerSchema)) body: z.output<typeof callPeerSchema>) {
+  start(@Param('id') id: string, @Query('t') t: string, @Body(new ZodPipe(callStartSchema)) body: z.output<typeof callStartSchema>) {
     return this.calls.start({ token: t }, id, body);
   }
 

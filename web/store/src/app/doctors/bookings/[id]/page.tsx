@@ -215,7 +215,6 @@ export default function BookingDetailPage() {
           canCall={joinable && b.callOpen}
           size={joinable || call.phase !== 'idle' ? 'big' : 'bar'}
           idleText={joinable ? 'The doctor calls you here. You can also call them.' : 'The doctor will ring you here at your time'}
-          callLabel="Call the doctor"
         />
       ) : null}
       {seeking && !seekHidden ? (

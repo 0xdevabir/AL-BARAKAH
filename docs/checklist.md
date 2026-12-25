@@ -1,0 +1,64 @@
+# BarakaBari checklist
+
+One line per part. A box is ticked only when the part is built, checked in a real browser, tested and pushed to `main`.
+Pushing to `main` does not update the live site; that is a separate deploy.
+
+## A. Video calling (own system, no Google Meet)
+- [x] Doctor picks up → the kiosk or phone rings full screen; answer with video, answer with sound only, or decline
+- [x] Live video and sound both ways, mute, camera on/off, switch front/back camera, signal bars, call timer
+- [x] Full screen ↔ small panel without dropping the call; movable self view; controls hide when idle
+- [x] Two-browser test of a whole call (`apps/e2e/tests/call.spec.ts`)
+- [ ] TURN server on the live site, needed for many calls on mobile data (`TURN_URLS`, `TURN_SECRET`)
+
+## B. Medical centre kiosk
+- [ ] Desk: today's patients and the start button
+- [ ] New visit: name, photo, area, symptoms, how long, warning signs, with motion in both directions
+- [ ] Finding a doctor → doctor found → call
+- [ ] Prescription, QR hand-over and finish screen
+- [ ] Patients, patient record, history, reports, billing, bill, team
+
+## 1. Foundation
+- [ ] CI green on `main`
+- [ ] Rewrite `apps/e2e/tests/flows.spec.ts` for the current screens, area by area (orders, admin, rider, doctor, 320–1280 px)
+- [ ] Shared tokens and motion; buttons, lists, sheets, tab bars, skeletons, toasts
+- [ ] Loading, error and not-found screens in all three apps
+
+## 2. Front page and doctors
+- [ ] `/` hero with doctor portraits, online-now strip, specialties, how it works, reviews, pharmacy, FAQ, footer
+- [ ] `/doctors` portrait cards, search, filters, sorting, instant consult
+- [ ] `/doctors/[id]` shareable profile with next free times and a sticky Book button
+- [ ] Doctor photo tool: crop, resize, admin upload
+- [ ] Page titles, share previews, sitemap
+
+## 3. Consultation
+- [ ] Booking: slot picker, hold timer, health check, bKash; instant triage and waiting
+- [ ] `/doctors/bookings`, `/doctors/bookings/[id]`
+- [ ] `/c` guest call, `/r` shared prescription
+- [ ] Follow-up and medicine reminders
+
+## 4. Pharmacy
+- [ ] `/search`, `/medicine/[slug]`
+- [ ] `/cart`, `/checkout`
+- [ ] `/orders`, `/orders/[id]`
+- [ ] `/prescription`, `/requests`
+
+## 5. Account
+- [ ] `/login`, `/account`, `/account/health`, `/notifications`
+- [ ] Android: safe areas, back button, haptics, push
+
+## 6. Doctor portal
+- [ ] `/doctor`, bookings, visit panel, prescription writer, photo reading
+- [ ] Patients, availability, earnings, insights, inbox, profile
+- [ ] `/join`, `/onboarding`
+
+## 7. Rider
+- [ ] `/delivery`, history, earnings
+
+## 8. Admin
+- [ ] Dashboard, orders, deliveries, medicines, zones, customers, prescriptions
+- [ ] Consultations, people, doctors, partners, invoices, payouts
+- [ ] Finance, mail, inbox, audit, settings
+
+## 9. Finish
+- [ ] Bangla / English, if wanted
+- [ ] Speed, accessibility and security pass; full browser run of every role

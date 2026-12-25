@@ -100,8 +100,10 @@ describe('a visit at a medical centre', () => {
     const doc = pair[claims.findIndex((c) => c.status === 201)]!;
     await off(pair[0]!);
 
-    const ring = await call('POST', `/calls/${id}/start`, doc, { peer: 'doctor-laptop-1' });
+    const ring = await call('POST', `/calls/${id}/start`, doc, { peer: 'doctor-laptop-1', video: true });
     expect(ring.status, JSON.stringify(ring.json)).toBe(201);
+    // Whoever joins while it rings is told whether to answer with a camera.
+    expect((await call('POST', `/calls/${id}/ticket`, desk)).json.state).toMatchObject({ callId: ring.json.callId, video: true });
     const card = await call('GET', `/chat/${id}/phone`, desk);
     expect(card.json.qrSvg).toContain('<svg');
     const token = decodeURIComponent(card.json.url.split('#')[1]).slice(id.length + 1);

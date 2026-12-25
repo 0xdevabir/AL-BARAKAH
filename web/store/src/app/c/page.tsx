@@ -45,7 +45,7 @@ function Conversation({ id, t }: { id: string; t: string }) {
   return (
     <div className="phone-chat">
       <header className="phone-chat-head"><BrandLockup size={24} />{data ? <span className="muted small mono">{data.code}</span> : null}</header>
-      {data ? <CallPanel call={call} consultationId={id} peerName={data.peer.name} peerPhoto={data.peer.photoUrl} canCall={false} size="bar" idleText="If the doctor calls, answer it here" /> : <Skeleton h={64} r={18} />}
+      {data ? <CallPanel call={call} consultationId={id} peerName={data.peer.name} peerPhoto={data.peer.photoUrl} canCall={false} size="bar" immersive idleText="If the doctor calls, answer it here" /> : <Skeleton h={64} r={18} />}
       <div className="phone-chat-body"><ChatPanel api={api} consultationId={id} guest={t} /></div>
     </div>
   );

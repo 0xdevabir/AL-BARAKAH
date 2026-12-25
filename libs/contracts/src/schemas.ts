@@ -457,11 +457,13 @@ export const chatMessageSchema = z.object({
   }).optional(),
 }).refine((m) => m.body.length > 0 || !!m.file, { message: 'Write a message or attach a file' });
 
-// ---- our own audio call ------------------------------------------------------------------------
+// ---- our own audio and video call ------------------------------------------------------------------------
 
 const peerId = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 /** Identifies one open browser tab, so a call answered on one device stops ringing on the others. */
 export const callPeerSchema = z.object({ peer: peerId });
+/** `video`: the caller starts with their camera on. Either side can still turn theirs on or off during the call. */
+export const callStartSchema = callPeerSchema.extend({ video: z.boolean().default(false) });
 export const callRefSchema = z.object({ callId: z.uuid(), peer: peerId });
 export const callSignalSchema = z.object({
   callId: z.uuid(),

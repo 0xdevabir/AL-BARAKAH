@@ -12,7 +12,7 @@ export const userChannel = (userId: string) => `user:${userId}`;
 export type UserEvent =
   | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.link' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
   | { type: 'chat.message'; consultationId: string; from: string; preview: string }
-  | { type: 'call.ring'; consultationId: string; from: string; link: string }
+  | { type: 'call.ring'; consultationId: string; from: string; link: string; video: boolean }
   | { type: 'call.over'; consultationId: string };
 
 export interface Alert {

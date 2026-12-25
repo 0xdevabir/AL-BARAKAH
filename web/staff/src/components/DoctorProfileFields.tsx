@@ -137,7 +137,7 @@ export function CallFields({ me, f, set }: { me: DoctorMe; f: ProfileForm; set: 
     <>
       {me.channels.includes('GOOGLE_MEET') ? (
         <div className="notice">
-          <strong>Audio calls inside BarakaBari</strong>
+          <strong>Video and audio calls inside BarakaBari</strong>
           <span className="muted small" style={{ display: 'block' }}>You ring patients from this portal and they answer in theirs. Nothing to set up: just allow the microphone the first time.</span>
         </div>
       ) : null}

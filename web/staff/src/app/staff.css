@@ -600,6 +600,9 @@ body { background: var(--bg); font-size: 15.5px; }
 .vdock-bar .rec { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #4fd1c0; box-shadow: 0 0 0 0 rgb(79 209 192 / 0.6); animation: live 1.8s infinite; }
 .vdock-btn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.08); color: #fff; cursor: pointer; font-size: 0.95rem; }
 .vdock-btn:hover { background: rgb(255 255 255 / 0.16); }
+.vdock .vcall:not(.wide) { flex: none; aspect-ratio: 16 / 10; min-height: 0; border-radius: 0; }
+/* The panel's title bar already names the patient. */
+.vdock .vcall:not(.wide) .vc-name strong { display: none; }
 .vdock-tabs { display: flex; gap: 2px; padding: 6px 8px 0; background: #0f2236; }
 .vdock-tabs button { position: relative; flex: 1; min-height: 36px; border: 0; border-radius: 9px 9px 0 0; background: none; color: rgb(219 229 238 / 0.7); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .vdock-tabs button[aria-selected='true'] { background: var(--bg); color: var(--ink); }
