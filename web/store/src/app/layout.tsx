@@ -6,6 +6,7 @@ import './store.css';
 import './front.css';
 import './visit.css';
 import './order.css';
+import './account.css';
 import { Shell } from '@/components/Shell';
 import { SITE } from '@/lib/server';
 

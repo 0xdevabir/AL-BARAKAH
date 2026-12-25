@@ -17,10 +17,12 @@ export function OrderRoad({ status }: { status: string }) {
     const path = line.current!;
     const total = path.getTotalLength();
     const put = (p: number) => {
+      // The last frame can come after the page has gone.
+      if (!parcel.current) return;
       const at = path.getPointAtLength(total * p);
       seen.current = p;
       path.style.strokeDasharray = `${total * p} ${total}`;
-      parcel.current!.setAttribute('transform', `translate(${at.x.toFixed(2)} ${at.y.toFixed(2)})`);
+      parcel.current.setAttribute('transform', `translate(${at.x.toFixed(2)} ${at.y.toFixed(2)})`);
     };
     const from = seen.current;
     if (from === to || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(to);

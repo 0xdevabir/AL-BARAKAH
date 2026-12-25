@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState, Icon, Link } from '@albarakah/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Medicine } from '@/lib/cart';
@@ -83,6 +84,8 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
   }, [run]);
 
   const stale = loaded && shownKey !== key;
+  // Results that answer a new search or category come in; the first page is simply there.
+  const [firstKey] = useState(key);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -120,15 +123,26 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
 
   if (items.length === 0) {
     return (
-      <div className="empty" aria-busy={stale} style={stale ? { opacity: 0.55 } : undefined}>
-        <p>{stale ? 'Searching…' : 'No medicines matched that search.'}</p>
+      <div className="none" aria-busy={stale} style={stale ? { opacity: 0.55 } : undefined}>
+        <EmptyState
+          icon="search"
+          title={stale ? 'Searching…' : q ? `We don’t have “${q}” yet` : 'Nothing in this group yet'}
+          action={(
+            <span className="none-do">
+              <Link className="btn primary" href={`/requests${q ? `?name=${encodeURIComponent(q)}` : ''}`}><Icon name="bell" size={18} />Ask us to get it</Link>
+              <Link className="btn" href="/prescription"><Icon name="rx" size={18} />Send a prescription</Link>
+            </span>
+          )}
+        >
+          Check the spelling or try the generic name. If we still don’t have it, our pharmacy can look for it.
+        </EmptyState>
       </div>
     );
   }
 
   return (
     <div aria-busy={loading}>
-      <div className="pgrid" style={stale ? { opacity: 0.55, transition: 'opacity 120ms' } : undefined}>
+      <div key={shownKey} className={shownKey === firstKey ? 'pgrid' : 'pgrid turn'} style={stale ? { opacity: 0.55, transition: 'opacity 120ms' } : undefined}>
         {items.map((med) => (
           <ProductCard key={med.id} medicine={med} />
         ))}

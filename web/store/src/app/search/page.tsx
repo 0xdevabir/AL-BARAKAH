@@ -1,8 +1,9 @@
 'use client';
 
-import { Link } from '@albarakah/ui';
+import { Icon, Link, SearchField } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { ProductGrid } from '@/components/ProductGrid';
 import { api } from '@/lib/api';
 
@@ -31,6 +32,14 @@ function SearchInner() {
     return () => clearTimeout(t);
   }, [q, category]);
 
+  // A category opened from the home page may be far along the row: bring it into view.
+  const chips = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = chips.current;
+    const on = row?.querySelector<HTMLElement>('.primary');
+    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [category, categories]);
+
   const chipHref = (slug: string) => {
     const next = new URLSearchParams({
       ...(q.trim() ? { q: q.trim() } : {}),
@@ -43,24 +52,15 @@ function SearchInner() {
     <div className="page wide">
       <h1 className="title">Pharmacy</h1>
       <div className="search-head">
-        <input
-          className="input find"
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by brand or generic name"
-          aria-label="Search"
-          autoComplete="off"
-          enterKeyHint="search"
-        />
+        <SearchField value={q} onChange={setQ} placeholder="Search by brand or generic name" />
         {categories.length > 0 ? (
-          <div className="chips">
+          <div className="chips" ref={chips}>
             <Link className={`btn small${!category ? ' primary' : ''}`} href={chipHref('')}>
               All
             </Link>
             {categories.map((c) => (
               <Link key={c.id} className={`btn small${category === c.slug ? ' primary' : ''}`} href={chipHref(c.slug)}>
-                {c.name}
+                <CategoryIcon slug={c.slug} />{c.name}
               </Link>
             ))}
           </div>
@@ -71,9 +71,16 @@ function SearchInner() {
         <ProductGrid q={appliedQ} category={category} />
       </div>
       {appliedQ.trim() ? (
-        <p className="hint muted">
-          Can&rsquo;t find it? <Link href={`/requests?name=${encodeURIComponent(appliedQ.trim())}`}>Request a medicine</Link> or <Link href="/prescription">upload your prescription</Link>.
-        </p>
+        <div className="group more-help">
+          <Link className="chev" href={`/requests?name=${encodeURIComponent(appliedQ.trim())}`}>
+            <span className="row-ic" data-hue="amber"><Icon name="pill" size={19} /></span>
+            <span className="grow"><strong>Not the one you need?</strong><small>Ask us to get it for you</small></span>
+          </Link>
+          <Link className="chev" href="/prescription">
+            <span className="row-ic" data-hue="green"><Icon name="rx" size={19} /></span>
+            <span className="grow"><strong>Have a prescription?</strong><small>Send a photo and we pack it</small></span>
+          </Link>
+        </div>
       ) : null}
     </div>
   );

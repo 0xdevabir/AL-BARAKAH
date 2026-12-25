@@ -4,7 +4,9 @@ import { ApiError, Segmented, Icon } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
+import { CodeBoxes } from '@/components/CodeBoxes';
 import { KioskPair } from '@/components/KioskPair';
+import { OrderRoad } from '@/components/OrderRoad';
 import { QuickDemo } from '@/components/QuickDemo';
 import { useApi } from '@/lib/api';
 import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
@@ -242,16 +244,7 @@ export default function LoginPage() {
 
           <label className="field">
             6-digit code
-            <input
-              className="input code-input"
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="••••••"
-              maxLength={6}
-              autoFocus
-            />
+            <CodeBoxes value={code} onChange={setCode} autoFocus bad={!!error} />
           </label>
 
           {error && (
@@ -279,15 +272,25 @@ export default function LoginPage() {
     );
   }
 
+  // The parcel on the picture gets further with every step that is done.
+  const reached = busy && ready && needsPassword ? 'DELIVERED' : ready && needsPassword ? 'OUT_FOR_DELIVERY' : normalized ? 'ASSIGNED' : 'PLACED';
+  const step = sent ? 'code' : mode === 'reset' ? 'reset' : 'number';
+
   return (
-    <div className="login-screen">
-      <header className="login-head">
+    <div className="login-screen two">
+      <aside className="login-side">
         <BrandLockup size={30} />
+        <p>Medicine at your door, a doctor on your screen.</p>
+        <OrderRoad status={reached} />
+      </aside>
+      <div className="login-main">
+      <header className="login-head" key={`${mode}${sent}`}>
         <h1 className="title">{COPY[mode].title}</h1>
         <p className="muted">
           {sent ? (
             <>
-              We sent a 6-digit code to <strong>{normalized}</strong>.
+              We sent a 6-digit code to <strong>{normalized}</strong>.{' '}
+              <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}>Change number</button>
             </>
           ) : (
             COPY[mode].blurb
@@ -315,7 +318,10 @@ export default function LoginPage() {
           />
         )}
 
-        <label className="field">
+        <div className="login-step" key={step} data-step={step}>
+        {/* Kept on the page after the first step so password managers save the right number. */}
+        {sent ? <input className="sr-only" type="text" autoComplete="username" value={phone} readOnly tabIndex={-1} aria-hidden="true" /> : null}
+        {sent ? null : <label className="field">
           Mobile number
           <input
             className="input"
@@ -325,38 +331,32 @@ export default function LoginPage() {
             onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
             onBlur={() => setPhoneTouched(true)}
             inputMode="tel"
-            autoComplete="tel"
+            autoComplete={mode === 'login' ? 'username' : 'tel'}
             autoFocus
             maxLength={16}
-            disabled={sent}
             aria-invalid={phoneInvalid || undefined}
           />
           {phoneInvalid && <span className="field-hint bad">Enter a Bangladeshi mobile number, like 01712345678.</span>}
-        </label>
+        </label>}
 
         {sent && (
           <label className="field">
             6-digit code
-            <input
-              ref={codeRef}
-              className="input code-input"
+            <CodeBoxes
+              inputRef={codeRef}
               value={code}
-              onChange={(e) => {
-                const v = e.target.value.replace(/\D/g, '').slice(0, 6);
+              bad={!!error && /CODE|OTP/.test(error.code ?? '')}
+              onChange={(v) => {
                 setCode(v);
                 if (v.length === 6) passwordRef.current?.focus();
               }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="••••••"
-              maxLength={6}
             />
           </label>
         )}
 
         {sent && mode === 'register' && (
           <label className="field">
-            Your name <span className="field-opt">optional</span>
+            Your name (optional)
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
           </label>
         )}
@@ -398,6 +398,7 @@ export default function LoginPage() {
             )}
           </div>
         )}
+        </div>
 
         {error && (
           <div className="login-error" role="alert">
@@ -418,9 +419,6 @@ export default function LoginPage() {
           <div className="login-links">
             <button type="button" className="link-btn" disabled={busy || cooldown > 0} onClick={() => void sendCode()}>
               {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
-            </button>
-            <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}>
-              Change number
             </button>
           </div>
         )}
@@ -444,6 +442,7 @@ export default function LoginPage() {
           <button type="button" className="link-btn" onClick={() => { leaving.current = true; setKiosk(''); }}>Set up a kiosk for a medical centre</button>
         </div>
       )}
+      </div>
     </div>
   );
 }

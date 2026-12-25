@@ -35,7 +35,7 @@ export function QuickDemo() {
   return (
     <div className="stack" style={{ gap: 10, marginTop: 8 }}>
       <p className="group-label">Quick demo sign-in</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
         {roles.map((r) => (
           <button key={r} type="button" className="btn block" disabled={!!busy} onClick={() => void signIn(r)}>
             {busy === r ? 'Signing in…' : `Demo ${LABEL[r]}`}

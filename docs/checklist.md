@@ -23,8 +23,8 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 ## 1. Foundation
 - [ ] CI green on `main`
 - [ ] Rewrite `apps/e2e/tests/flows.spec.ts` for the current screens, area by area (orders, admin, rider, doctor, 320–1280 px)
-- [ ] Shared tokens and motion; buttons, lists, sheets, tab bars, skeletons, toasts
-- [ ] Loading, error and not-found screens in all three apps
+- [x] Shared tokens and motion; buttons, lists, sheets, tab bars, skeletons, toasts
+- [x] Loading, error and not-found screens in all three apps
 
 ## 2. Front page and doctors
 - [x] `/` call panel that rings and ends in a prescription, online-now button, doctor portraits, help areas, how it works, pharmacy, FAQ, footer
@@ -35,19 +35,19 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [x] Page titles, share previews, sitemap
 
 ## 3. Consultation
-- [ ] Booking: slot picker, hold timer, health check, bKash; instant triage and waiting
+- [x] Booking: slot picker, hold timer, health check, bKash; instant triage and waiting
 - [x] `/doctors/bookings`, `/doctors/bookings/[id]`
 - [x] `/c` guest call, `/r` shared prescription
 - [x] Medicine plan with daily ticks; follow-up and medicine reminders
 
 ## 4. Pharmacy
-- [ ] `/search`, `/medicine/[slug]`
-- [ ] `/cart`, `/checkout`
-- [ ] `/orders`, `/orders/[id]`
-- [ ] `/prescription`, `/requests`
+- [x] `/search`, `/medicine/[slug]`
+- [x] `/cart`, `/checkout`
+- [x] `/orders`, `/orders/[id]`
+- [x] `/prescription`, `/requests`
 
 ## 5. Account
-- [ ] `/login`, `/account`, `/account/health`, `/notifications`
+- [x] `/login`, `/account`, `/account/health`, `/notifications`
 - [ ] Android: safe areas, back button, haptics, push
 
 ## 6. Doctor portal

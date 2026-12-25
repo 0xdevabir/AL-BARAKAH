@@ -619,11 +619,9 @@
 }
 .login-panel .input[aria-invalid='true'] { box-shadow: inset 0 0 0 1.5px var(--danger); }
 .login-panel .field-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.login-panel .field-opt { font-weight: 400; font-size: 0.85rem; opacity: 0.8; }
 .login-panel .field-hint { font-weight: 400; font-size: 0.88rem; color: var(--muted); }
 .login-panel .field-hint.ok { color: var(--accent-ink); }
 .login-panel .field-hint.bad { color: var(--danger); }
-.login-panel .code-input { letter-spacing: 0.5em; font-variant-numeric: tabular-nums; font-size: 22px; }
 .pw-wrap { position: relative; }
 .pw-wrap .input { padding-right: 72px; }
 .pw-toggle {
@@ -731,7 +729,6 @@
 .product .form-glyph { width: 100%; height: 100%; border-radius: 16px; background: color-mix(in srgb, var(--sage-soft) 62%, #fff); }
 .product .form-glyph svg { width: 44%; stroke-width: 1.1; }
 .wide { max-width: 1320px; }
-.find { background: var(--raised); }
 .hint { margin: 4px 0 0; font-size: 0.95rem; }
 .results { margin-top: 16px; }
 .chips { display: flex; gap: 10px; margin: 14px -20px 0; padding: 2px 20px 6px; overflow-x: auto; scrollbar-width: none; }
@@ -831,7 +828,6 @@ html[data-scrolled='1'] .search-head {
   box-shadow: 0 0.5px 0 var(--glass-line);
 }
 
-.search-head .find { min-height: 50px; border-radius: 16px; }
 .chips { margin: 12px -20px 0; padding: 2px 20px 2px; gap: 8px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
 .chips a { scroll-snap-align: start; }
 .chips .btn.small { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 0.95rem; box-shadow: inset 0 0 0 0.5px var(--glass-line); }
@@ -1179,14 +1175,7 @@ html[data-scrolled='1'] .search-head {
 @media (min-width: 900px) and (max-width: 1099px) { .topbar-nav a.topbar-hotline span { display: none; } }
 
 /* Notifications */
-.note-list { margin: 0; padding: 0; list-style: none; }
-.note-list > li { padding: 0; }
-.note-list > li > a, .note-list > li > div { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 18px; color: inherit; }
-.note-list .grow { display: flex; flex-direction: column; gap: 2px; }
 .note-body { white-space: pre-line; }
-.note-list > li > * { position: relative; }
-.note-dot { position: absolute; top: 22px; left: 5px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
-.note-dot.on { background: var(--accent); }
 
 /* Instant doctor */
 .instant-card {

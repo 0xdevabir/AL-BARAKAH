@@ -19,9 +19,10 @@ const KIND: [RegExp, keyof typeof SHAPES][] = [
 ];
 
 export function FormGlyph({ form }: { form: string }) {
-  const s = SHAPES[KIND.find(([re]) => re.test(form ?? ''))?.[1] ?? 'tablet'];
+  const kind = KIND.find(([re]) => re.test(form ?? ''))?.[1] ?? 'tablet';
+  const s = SHAPES[kind];
   return (
-    <span className="form-glyph" aria-hidden="true">
+    <span className="form-glyph" data-form={kind} aria-hidden="true">
       <svg viewBox="0 0 24 24"><path className="fg-body" d={s.body} /><path d={s.line} /></svg>
     </span>
   );
