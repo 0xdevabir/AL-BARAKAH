@@ -8,3 +8,4 @@ allowBuilds:
   "@prisma/engines": true
   sharp: true
   msgpackr-extract: true
+  tesseract.js: false

@@ -7,9 +7,28 @@ import { DoctorCommand } from '@/components/DoctorCommand';
 import { useDutyHeartbeat } from '@/components/DoctorQueue';
 import { useUnread } from '@/components/Inbox';
 import { Portal, type Tab } from '@/components/Portal';
-import { VisitDockProvider } from '@/components/VisitDock';
+import { useVisitDock, VisitDockProvider } from '@/components/VisitDock';
 import { api, useApi, useGet } from '@/lib/api';
 import type { DoctorMe, DoctorSummary } from '@/lib/doctor';
+
+/** Calls and new messages from patients. Answering opens the visit panel, wherever the doctor is in the portal. */
+function PatientAlerts() {
+  const router = useRouter();
+  const dock = useVisitDock();
+  return (
+    <CallAlerts
+      api={api}
+      enabled
+      onOpenChat={(id) => router.push(`/doctor/bookings?id=${id}&chat=1`)}
+      visitLink={(id) => `/doctor/bookings?id=${id}`}
+      go={(link) => {
+        const id = new URLSearchParams(link.split('?')[1] ?? '').get('id');
+        if (id) dock.open(id);
+        else router.push(link);
+      }}
+    />
+  );
+}
 
 export default function DoctorLayout({ children }: { children: React.ReactNode }) {
   const { user } = useApi();
@@ -41,7 +60,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
         <VisitDockProvider>
           {children}
           <DoctorCommand />
-          <CallAlerts api={api} enabled={isDoctor} onOpenChat={(id) => router.push(`/doctor/bookings?id=${id}&chat=1`)} />
+          {isDoctor ? <PatientAlerts /> : null}
         </VisitDockProvider>
       ) : me ? null : children}
     </Portal>

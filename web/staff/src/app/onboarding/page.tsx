@@ -4,7 +4,7 @@ import { DoctorCard, DoctorProfileView, haptic, invalidate, Segmented, SkeletonL
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AboutFields, bodyFrom, CallFields, formFrom, meetLinkBad, phoneBad, PhotoPicker, previewOf, type ProfileForm,
+  AboutFields, bodyFrom, CallFields, formFrom, phoneBad, PhotoPicker, previewOf, type ProfileForm,
 } from '@/components/DoctorProfileFields';
 import { api, useApi, useGet } from '@/lib/api';
 import { toSignIn } from '@/lib/portal';
@@ -55,7 +55,7 @@ export default function DoctorOnboarding() {
     const form = formFrom(me);
     setF(form);
     const aboutDone = !!form.qualifications.trim() && form.bio.trim().length >= 30;
-    const callsDone = (!me.channels.includes('GOOGLE_MEET') || !!me.meetLink) && (!me.channels.includes('WHATSAPP') || !!me.whatsapp);
+    const callsDone = !me.channels.includes('WHATSAPP') || !!me.whatsapp;
     setStep(!aboutDone ? 0 : !callsDone ? 1 : !me.availability.length ? 2 : 3);
   }, [me, f, router]);
 
@@ -69,7 +69,6 @@ export default function DoctorOnboarding() {
       if (f.bio.trim().length < 30) return 'Write a little more about yourself';
     }
     if (step === 1) {
-      if (me.channels.includes('GOOGLE_MEET') && (!f.meetLink.trim() || meetLinkBad(f.meetLink))) return 'Add your Google Meet room link';
       if (me.channels.includes('WHATSAPP') && (!f.whatsapp.trim() || phoneBad(f.whatsapp))) return 'Add your WhatsApp number';
     }
     if (step === 2 && !preset && !me.availability.length) return 'Choose when you can consult';
@@ -149,7 +148,7 @@ export default function DoctorOnboarding() {
           <section className="stack">
             <div>
               <h1 className="ob-title">How you’ll talk to patients</h1>
-              <p className="muted">BarakaBari set you up for {me.channels.map((c) => CHANNEL[c]).join(' and ')} consultations. Patients get these details only after they pay.</p>
+              <p className="muted">Patients reach you by {me.channels.map((c) => CHANNEL[c].toLowerCase()).join(' and ')}. They never see your number until they have paid.</p>
             </div>
             <CallFields me={me} f={f} set={set} />
           </section>

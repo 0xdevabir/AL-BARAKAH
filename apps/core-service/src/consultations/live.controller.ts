@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import {
-  kioskAccountSchema, ledgerAdjustSchema, organizationFullSchema, payoutPaySchema, productImageUploadSchema, rxPhotoConfirmSchema, rxPhotoUploadSchema,
+  kioskAccountSchema, ledgerAdjustSchema, organizationFullSchema, payoutPaySchema, productImageUploadSchema, rxPhotoConfirmSchema, rxPhotoUploadSchema, rxReadSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { careArea, dhakaMonthKey, dhakaMonthRange, previousMonthKey } from '@albarakah/domain';
@@ -13,7 +13,9 @@ import { z } from 'zod';
 import { notify } from '../notifications/notify.js';
 import { StorageService } from '../storage/storage.module.js';
 import { DoctorLedger, DOCTORS_LIVE_CHANNEL, LiveDesk } from './live-desk.module.js';
+import { PartnerBilling } from './partner-billing.js';
 import { addPartnerMember, removePartnerMember } from './partner.controller.js';
+import { RxReader } from './rx-reader.js';
 
 /** A handwritten prescription is usually one or two pages; a few spare for retakes. */
 const MAX_RX_PHOTOS = 6;
@@ -37,12 +39,14 @@ export class LiveController {
     private readonly ledger: DoctorLedger,
     private readonly storage: StorageService,
     private readonly sessions: SessionService,
+    private readonly partnerBilling: PartnerBilling,
+    private readonly reader: RxReader,
   ) {}
 
   private async doctorFor(userId: string) {
     const d = await this.prisma.doctor.findUnique({
       where: { userId },
-      select: { id: true, userId: true, specialty: true, tier: true, meetLink: true, isActive: true, onboardedAt: true, user: { select: { name: true } } },
+      select: { id: true, userId: true, specialty: true, tier: true, isActive: true, onboardedAt: true, user: { select: { name: true } } },
     });
     if (!d) throw notFound('Doctor profile not found');
     return d;
@@ -74,7 +78,6 @@ export class LiveController {
   async claim(@CurrentUser() u: AuthUser, @Param('id') id: string) {
     const d = await this.doctorFor(u.id);
     if (!d.isActive || !d.onboardedAt) throw conflict('NOT_ACTIVE', 'Your profile is not active for live calls');
-    if (!d.meetLink) throw badRequest('MEET_REQUIRED', 'Add your Google Meet link in your profile before picking up patients');
     return this.desk.claim(d, id);
   }
 
@@ -277,6 +280,57 @@ export class LiveController {
       byArea: [...byArea].map(([label, sessions]) => ({ label, sessions })).sort((a, b) => b.sessions - a.sessions),
       sessions: rows.map((r) => ({ ...r, areaLabel: careArea(r.specialty).label, doctor: r.doctor?.user.name ?? null })),
     };
+  }
+
+  // ---- admin: partner bills ---------------------------------------------------------------------
+
+  /** Every partner's bills, newest month first, with what is still to be collected. */
+  @RequirePermission('ledger:manage')
+  @Get('admin/partner-invoices')
+  invoices(@Query('month') month?: string) {
+    return this.partnerBilling.listAll(month && /^\d{4}-\d{2}$/.test(month) ? month : undefined);
+  }
+
+  /** Drafts last month's bills now, without waiting for the month-end job. */
+  @RequirePermission('ledger:manage')
+  @Post('admin/partner-invoices/draft')
+  async draftInvoices(@CurrentUser() actor: AuthUser) {
+    const month = previousMonthKey(dhakaMonthKey(new Date()));
+    const drafted = await this.partnerBilling.draft(month);
+    await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'partner.invoice.draft', entity: 'PartnerInvoice', data: { month, drafted } } });
+    return { month, drafted };
+  }
+
+  @RequirePermission('ledger:manage')
+  @Post('admin/partner-invoices/:id/pay')
+  payInvoice(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(payoutPaySchema)) body: z.output<typeof payoutPaySchema>) {
+    return this.partnerBilling.markPaid(id, actor.id, body.method, body.reference);
+  }
+
+  @RequirePermission('ledger:manage')
+  @Get('admin/partner-invoices/:id')
+  invoice(@Param('id') id: string) {
+    return this.partnerBilling.one(id);
+  }
+
+  // ---- doctor: reading a handwritten prescription ------------------------------------------------
+
+  /**
+   * Reads photographed pages into a draft the doctor checks. Nothing is saved: the doctor confirms or rewrites it
+   * first. The page images are deleted afterwards; the PDF kept with the visit is uploaded separately.
+   */
+  @RequirePermission('doctor:work')
+  @Post('doctor/bookings/:id/rx-read')
+  async rxReadPages(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(rxReadSchema)) body: z.output<typeof rxReadSchema>) {
+    const d = await this.doctorFor(u.id);
+    await this.rxBooking(d.id, id);
+    if (body.keys.some((k) => !k.startsWith(`consult/${id}/`) || k.includes('..'))) throw badRequest('INVALID_FILE', 'Upload the photo again');
+    if (await this.prisma.consultationFile.count({ where: { key: { in: body.keys } } })) throw badRequest('INVALID_FILE', 'Upload the photo again');
+    try {
+      return await this.reader.read(body.keys);
+    } finally {
+      await Promise.all(body.keys.map((k) => this.storage.remove(k)));
+    }
   }
 
   // ---- admin: doctor payouts --------------------------------------------------------------------

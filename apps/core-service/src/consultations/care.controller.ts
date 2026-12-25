@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import { activeAdminIds, notify } from '../notifications/notify.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
 import { StorageModule, StorageService } from '../storage/storage.module.js';
+import { pastVisits } from './centre-patients.js';
 import { ConsultationsModule, ConsultationsService } from './consultations.module.js';
 import { MeetingsService } from '../meetings/meetings.service.js';
 import { LiveDesk } from './live-desk.module.js';
@@ -225,22 +226,32 @@ export class CareController {
     const c = await this.prisma.consultation.findFirst({
       where: { id, doctor: { userId: u.id }, status: { in: ['CONFIRMED', 'COMPLETED', 'NO_SHOW'] } },
       select: {
-        id: true, doctorId: true, customerId: true, triage: true, specialty: true, patientName: true, memberId: true,
+        id: true, doctorId: true, customerId: true, triage: true, specialty: true, patientName: true, memberId: true, photoKey: true, patientId: true,
         organization: { select: { name: true, code: true } },
+        patient: true,
       },
     });
     if (!c) throw notFound('Booking not found');
     // A kiosk account is shared by many students: its health profile and history describe nobody in particular.
     const kiosk = !!c.organization;
-    const [health, files, previous] = await Promise.all([
+    // The student's own record at the centre does, and it covers every visit since the first.
+    const who = c.patientId ? { patientId: c.patientId } : kiosk ? null : { customerId: c.customerId, organizationId: null };
+    const p = c.patient;
+    const [health, files, history, previous, photoUrl] = await Promise.all([
       kiosk ? null : this.prisma.patientProfile.findUnique({ where: { userId: c.customerId } }),
       this.fileList(id),
-      kiosk ? 0 : this.prisma.consultation.count({ where: { doctorId: c.doctorId, customerId: c.customerId, status: 'COMPLETED', id: { not: id } } }),
+      who ? pastVisits(this.prisma, who, id) : [],
+      who ? this.prisma.consultation.count({ where: { ...who, status: 'COMPLETED', id: { not: id } } }) : 0,
+      c.photoKey ? this.storage.signedReadUrl(c.photoKey) : null,
     ]);
     const triage = triageSchema.safeParse(c.triage);
     return {
-      health: health ?? { userId: c.customerId, ...EMPTY_HEALTH },
-      files, previousVisits: previous,
+      health: health ?? {
+        userId: c.customerId, ...EMPTY_HEALTH,
+        ...(p ? { sex: p.sex, allergies: p.allergies, conditions: p.conditions, medications: p.medications } : {}),
+      },
+      files, previousVisits: previous, history, photoUrl,
+      firstSeenAt: p?.createdAt ?? null,
       triage: triage.success ? triage.data : null,
       triageSummary: triage.success ? triageSummary(triage.data) : null,
       areaLabel: c.specialty ? careArea(c.specialty).label : null,

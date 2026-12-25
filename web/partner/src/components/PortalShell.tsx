@@ -1,8 +1,8 @@
 'use client';
 
-import { confirmAction, haptic } from '@albarakah/ui';
+import { CallAlerts, confirmAction, haptic } from '@albarakah/ui';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { api, useApi, useGet } from '@/lib/api';
@@ -15,8 +15,10 @@ export const useMe = () => useContext(MeContext)!;
 
 const NAV = [
   { href: '/desk', label: 'Desk', icon: <path d="M4 5h16v11H4zM9 20h6M12 16v4" />, owner: false },
+  { href: '/patients', label: 'Patients', icon: <><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>, owner: false },
   { href: '/history', label: 'History', icon: <><circle cx="12" cy="12" r="8" /><path d="M12 8v4l3 2" /></>, owner: false },
   { href: '/reports', label: 'Reports', icon: <path d="M5 20V10M12 20V4M19 20v-7" />, owner: true },
+  { href: '/billing', label: 'Billing', icon: <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9.5 8.5h5M9.5 12.5h5" />, owner: true },
   { href: '/team', label: 'Team', icon: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.5a3 3 0 0 1 0 5.5M17.5 14.5A5 5 0 0 1 20.5 19" /></>, owner: true },
 ];
 
@@ -24,6 +26,7 @@ const NAV = [
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const { user, ready } = useApi();
   const pathname = usePathname();
+  const router = useRouter();
   const { data: me, error } = useGet<Me>(user?.role === 'PARTNER' ? '/partner/me' : null, { staleMs: 60_000, pollMs: 60_000 });
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   if (!me) return <div className="boot" aria-busy="true"><span className="boot-mark">+</span></div>;
 
   const owner = me.user.partnerRole === 'OWNER';
-  const nav = NAV.filter((n) => owner || !n.owner);
+  const nav = NAV.filter((n) => owner || !n.owner).map((n) => (n.href === '/patients' ? { ...n, label: `${me.org.patientNoun || 'Patient'}s` } : n));
 
   return (
     <MeContext.Provider value={me}>
@@ -95,6 +98,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
+        <CallAlerts api={api} enabled visitLink={(id) => `/session/${id}`} go={(link) => router.push(link)} />
         {!me.org.isActive ? <p className="paused">This desk is paused by BarakaBari. You can look at past sessions, but cannot send new patients.</p> : null}
         <main className="main" key={pathname}>{children}</main>
         <nav className="tabs" aria-label="Main" style={{ '--n': nav.length } as React.CSSProperties}>

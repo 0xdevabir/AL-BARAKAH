@@ -83,7 +83,7 @@ export function DoctorCommand() {
     const next = (upcoming ?? []).find((b) => new Date(b.endsAt).getTime() >= Date.now());
     const out: Item[] = [];
     if (next && match('next patient', patientOf(next))) {
-      out.push({ id: `n-${next.id}`, group: 'Now', label: `Open next visit · ${patientOf(next)}`, sub: `${fmtDay(next.startsAt)} ${fmtTime(next.startsAt)}`, icon: 'video', href: `/doctor/bookings?id=${next.id}` });
+      out.push({ id: `n-${next.id}`, group: 'Now', label: `Open next visit · ${patientOf(next)}`, sub: `${fmtDay(next.startsAt)} ${fmtTime(next.startsAt)}`, icon: 'phone', href: `/doctor/bookings?id=${next.id}` });
     }
     out.push(...(upcoming ?? []).filter((b) => b.id !== next?.id && match(patientOf(b), b.code, b.reason, b.patientPhone)).slice(0, s ? 6 : 3).map((b) => ({
       id: `b-${b.id}`, group: 'Bookings', label: patientOf(b), sub: `${fmtDay(b.startsAt)} ${fmtTime(b.startsAt)}${b.reason ? ` · ${b.reason}` : ''}`, icon: 'calendar', href: `/doctor/bookings?id=${b.id}`,

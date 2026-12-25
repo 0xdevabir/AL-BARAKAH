@@ -1,20 +1,22 @@
 'use client';
 
-import { ChatPanel, fmtTime, haptic, invalidate } from '@albarakah/ui';
+import { CallPanel, ChatPanel, confirmAction, fmtTime, invalidate, useCall } from '@albarakah/ui';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { api, useApi, useGet } from '@/lib/api';
-import { type Booking, canClose, type DoctorMe, patientOf, type RxPhoto } from '@/lib/doctor';
+import { api, useGet } from '@/lib/api';
+import { type Booking, canClose, canRing, type DoctorMe, outsideCall, patientOf, type RxPhoto } from '@/lib/doctor';
 import { savedLabel, useVisitDraft } from '@/lib/draft';
-import { Composer, PatientContext, RxPhotos } from './Consult';
+import { type CareContext, Composer, PatientContext, RxPhotos } from './Consult';
 
 interface DockApi {
   openId: string | null;
   open: (bookingId: string) => void;
+  /** Opens the visit and rings the patient. */
+  call: (bookingId: string) => void;
   close: () => void;
 }
 
-const DockContext = createContext<DockApi>({ openId: null, open: () => undefined, close: () => undefined });
+const DockContext = createContext<DockApi>({ openId: null, open: () => undefined, call: () => undefined, close: () => undefined });
 export const useVisitDock = () => useContext(DockContext);
 
 const STORE = 'visit-dock';
@@ -22,6 +24,7 @@ const STORE = 'visit-dock';
 /** Keeps one visit's note taker open across every screen of the doctor portal, and across reloads. */
 export function VisitDockProvider({ children }: { children: React.ReactNode }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [dial, setDial] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   useEffect(() => {
     try {
       setOpenId(sessionStorage.getItem(STORE));
@@ -37,6 +40,10 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
       /* storage blocked */
     }
   }, []);
+  const call = useCallback((id: string) => {
+    open(id);
+    setDial((d) => ({ id, n: d.n + 1 }));
+  }, [open]);
   const close = useCallback(() => {
     setOpenId(null);
     try {
@@ -46,9 +53,9 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
   return (
-    <DockContext.Provider value={{ openId, open, close }}>
+    <DockContext.Provider value={{ openId, open, call, close }}>
       {children}
-      {openId ? <VisitDock key={openId} id={openId} onClose={close} /> : null}
+      {openId ? <VisitDock key={openId} id={openId} dial={dial.id === openId ? dial.n : 0} onClose={close} /> : null}
     </DockContext.Provider>
   );
 }
@@ -56,18 +63,39 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
 type Tab = 'notes' | 'rx' | 'files' | 'chat';
 type DocPiP = { requestWindow: (o: { width: number; height: number }) => Promise<Window> };
 
-/** The movable panel itself; pops out to an always-on-top window where the browser allows (Chrome, Edge). */
-function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
+/**
+ * The movable panel itself: the call, notes, prescription, patient and chat for one visit. It owns the call, so the
+ * doctor keeps talking while they move around the portal. Pops out to an always-on-top window in Chrome and Edge.
+ */
+function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: () => void }) {
   const { data: b, error } = useGet<Booking>(`/doctor/bookings/${id}`, { staleMs: 15_000, pollMs: 60_000 });
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
   const { data: photos } = useGet<RxPhoto[]>(`/doctor/bookings/${id}/rx-photos`, { staleMs: 60_000 });
   const { data: unread } = useGet<{ byConsultation: Record<string, number> }>('/chat/unread', { staleMs: 20_000, pollMs: 60_000 });
-  const { user } = useApi();
-  const [tab, setTab] = useState<Tab>('notes');
+  const { data: ctx } = useGet<CareContext>(`/doctor/bookings/${id}/context`, { staleMs: 30_000 });
+  const ringable = !!b && canRing(b);
+  const call = useCall(api, ringable ? id : null);
+  const [tab, setTab] = useState<Tab>('rx');
   const [min, setMin] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [pip, setPip] = useState<Window | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+
+  // "Call the patient" was tapped somewhere in the portal: ring as soon as the visit has loaded.
+  const dialled = useRef(0);
+  const { start } = call;
+  useEffect(() => {
+    if (!dial || !ringable || dialled.current === dial) return;
+    dialled.current = dial;
+    setMin(false);
+    void start();
+  }, [dial, ringable, start]);
+
+  const talking = call.phase === 'outgoing' || call.phase === 'connecting' || call.phase === 'live';
+  async function shut() {
+    if (talking && !(await confirmAction({ title: 'End the call?', message: 'Closing this panel hangs up. Minimise it to keep talking.', confirm: 'End call', destructive: true }))) return;
+    onClose();
+  }
 
   // Start bottom-right, or where the doctor last left it.
   useEffect(() => {
@@ -141,8 +169,8 @@ function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
 
   const writable = !!b && b.status === 'CONFIRMED' && canClose(b);
   const chatUnread = unread?.byConsultation[id] ?? 0;
-  const call = b?.nextCall ?? null;
-  const join = call?.joinUrl ?? b?.videoLink ?? me?.meetLink ?? null;
+  const outside = b?.status === 'CONFIRMED' ? outsideCall(b) : null;
+  const photosOpen = writable || (b?.status === 'COMPLETED' && Date.now() - new Date(b.endsAt).getTime() < 48 * 3_600_000);
 
   const body = (
     <div
@@ -150,7 +178,7 @@ function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
       className={`vdock${min ? ' min' : ''}`}
       style={pip ? { position: 'static', width: '100%', height: '100dvh', borderRadius: 0, boxShadow: 'none', animation: 'none' } : pos ? { left: pos.x, top: pos.y } : { right: 20, bottom: 20 }}
       role="dialog"
-      aria-label="Floating note taker"
+      aria-label="Visit panel"
     >
       <div className="vdock-bar" onPointerDown={drag} onDoubleClick={() => !pip && setMin((m) => !m)}>
         <span className="rec" aria-hidden="true" />
@@ -158,28 +186,40 @@ function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
           <strong>{b ? patientOf(b) : error ? 'Visit' : 'Loading…'}</strong>
           <small>{b ? `${b.code} · ${b.status === 'CONFIRMED' ? `${fmtTime(b.startsAt)}–${fmtTime(b.endsAt)}` : b.status === 'COMPLETED' ? 'Completed' : 'Closed'}` : 'Notes and prescription'}</small>
         </span>
-        {canPop && !pip ? <button type="button" className="vdock-btn" title="Pop out over the Meet window" aria-label="Pop out" onClick={() => void popOut()}>⧉</button> : null}
+        {canPop && !pip ? <button type="button" className="vdock-btn" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}>⧉</button> : null}
         {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => setMin((m) => !m)}>{min ? '▢' : '–'}</button> : null}
-        <button type="button" className="vdock-btn" aria-label="Close the note taker" onClick={() => (pip ? pip.close() : onClose())}>×</button>
+        <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}>×</button>
       </div>
+      {ringable ? (
+        <CallPanel
+          call={call}
+          consultationId={id}
+          peerName={b ? patientOf(b) : ''}
+          peerPhoto={ctx?.photoUrl}
+          canCall
+          size="bar"
+          idleText={b?.organization ? `Rings the kiosk at ${b.organization.name}` : 'Rings the patient’s phone'}
+          callLabel="Call"
+        />
+      ) : null}
       {min ? null : (
         <>
           <div className="vdock-tabs" role="tablist">
-            {([['notes', 'Notes'], ['rx', '℞ Rx'], ['files', 'Patient'], ['chat', 'Chat']] as const).map(([k, label]) => (
+            {([['rx', '℞ Rx'], ['notes', 'Notes'], ['files', 'Patient'], ['chat', 'Chat']] as const).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {label}
                 {k === 'chat' && chatUnread ? <span className="badge">{chatUnread}</span> : null}
               </button>
             ))}
           </div>
-          {join && b?.status === 'CONFIRMED' ? (
+          {outside ? (
             <div className="vdock-call">
-              <span className="grow">{call?.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Video call'}{call ? ` · ${fmtTime(call.startsAt)}` : ''}</span>
-              <a className="btn small care" href={join} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>Join call</a>
+              <span className="grow">{outside.label}{b?.nextCall ? ` · ${fmtTime(b.nextCall.startsAt)}` : ''}</span>
+              <a className="btn small" href={outside.href} target="_blank" rel="noreferrer">Open</a>
             </div>
           ) : null}
           {tab === 'chat' ? (
-            <div className="vdock-body flush"><ChatPanel api={api} consultationId={id} me={user?.id} compact /></div>
+            <div className="vdock-body flush"><ChatPanel api={api} consultationId={id} compact /></div>
           ) : (
             <div className="vdock-body">
               {!b ? (
@@ -187,27 +227,27 @@ function VisitDock({ id, onClose }: { id: string; onClose: () => void }) {
               ) : tab === 'notes' ? (
                 <NotesPad id={id} startsAt={b.startsAt} />
               ) : tab === 'rx' ? (
-                writable ? (
-                  <Composer
-                    b={b}
-                    me={me}
-                    lastRx={null}
-                    photos={photos?.length ?? 0}
-                    showNotes={false}
-                    onDone={() => {
-                      invalidate('/doctor');
-                      pip?.close();
-                      onClose();
-                    }}
-                  />
-                ) : (
-                  <p className="muted">{b.status === 'CONFIRMED' ? 'The prescription opens 15 minutes before the start time.' : 'This visit is closed. Its prescription is on the booking.'}</p>
-                )
-              ) : (
                 <div className="stack">
-                  <RxPhotos id={id} photos={photos ?? []} editable={writable || (b.status === 'COMPLETED' && Date.now() - new Date(b.endsAt).getTime() < 48 * 3_600_000)} />
-                  <PatientContext id={id} />
+                  {photosOpen || photos?.length ? <RxPhotos id={id} photos={photos ?? []} editable={photosOpen} readable={writable} /> : null}
+                  {writable ? (
+                    <Composer
+                      b={b}
+                      me={me}
+                      lastRx={null}
+                      photos={photos?.length ?? 0}
+                      showNotes={false}
+                      onDone={() => {
+                        invalidate('/doctor');
+                        pip?.close();
+                        onClose();
+                      }}
+                    />
+                  ) : (
+                    <p className="muted">{b.status === 'CONFIRMED' ? 'The prescription opens 15 minutes before the start time.' : 'This visit is closed. Its prescription is on the booking.'}</p>
+                  )}
                 </div>
+              ) : (
+                <PatientContext id={id} />
               )}
             </div>
           )}

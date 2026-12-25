@@ -1,6 +1,7 @@
 import type { Rx } from './types';
 import type { Triage } from '@albarakah/domain';
 
+/** GOOGLE_MEET is the stored name for calls inside BarakaBari; only a call the doctor books on Google Meet leaves the app. */
 export type Channel = 'GOOGLE_MEET' | 'WHATSAPP';
 /** IN_APP is only used for instant calls; doctors never pick it as one of their call types. */
 export type CallChannel = Channel | 'IN_APP';
@@ -8,11 +9,11 @@ export type Tier = 'SPECIALIST' | 'INTERN';
 export interface Booking {
   id: string; code: string; startsAt: string; endsAt: string; status: 'CONFIRMED' | 'COMPLETED' | 'NO_SHOW';
   channel: CallChannel; reason: string | null; patientPhone: string; notes: string | null; prescription: Rx | null;
-  customerId: string; customer: { name: string }; kind?: 'SCHEDULED' | 'INSTANT'; videoLink?: string | null;
+  customerId: string; customer: { name: string }; kind?: 'SCHEDULED' | 'INSTANT';
   acceptedAt?: string | null; patientName?: string | null; memberId?: string | null; organization?: KioskOrg | null;
   areaLabel?: string | null; rxPhotos?: number;
-  /** The next video call the doctor scheduled for this booking (the visit itself or a follow-up). */
-  nextCall?: { id: string; title: string; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'LIVE'; joinUrl: string; provider: 'GOOGLE_MEET' | 'LINK' } | null;
+  /** The next call the doctor scheduled for this booking (the visit itself or a follow-up). `own` calls run in the portal. */
+  nextCall?: { id: string; title: string; startsAt: string; endsAt: string; status: 'SCHEDULED' | 'LIVE'; joinUrl: string; own: boolean; provider: 'GOOGLE_MEET' | 'LINK' } | null;
 }
 export interface GoogleStatus { configured: boolean; connected: boolean; email: string | null; connectedAt: string | null }
 /** A paid consultation waiting for the doctor to accept or decline. */
@@ -37,7 +38,7 @@ export interface PatientHistory {
   visits: Pick<Booking, 'id' | 'code' | 'startsAt' | 'status' | 'channel' | 'reason' | 'notes' | 'prescription'>[];
 }
 
-export const CHANNEL: Record<CallChannel, string> = { GOOGLE_MEET: 'Google Meet', WHATSAPP: 'WhatsApp', IN_APP: 'Instant video' };
+export const CHANNEL: Record<CallChannel, string> = { GOOGLE_MEET: 'Audio call', WHATSAPP: 'WhatsApp', IN_APP: 'Instant call' };
 export const TIER: Record<Tier, string> = { SPECIALIST: 'Specialist', INTERN: 'Duty doctor (intern)' };
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -45,11 +46,14 @@ export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
 export const canClose = (b: Pick<Booking, 'status' | 'startsAt'>, now = Date.now()) =>
   b.status === 'CONFIRMED' && new Date(b.startsAt).getTime() - 15 * 60_000 <= now;
 
-/** Where the doctor taps to start the call. WhatsApp calls go to the patient's number; instant calls use the in-app room. */
-export function joinLink(channel: CallChannel, me: Pick<DoctorMe, 'meetLink'> | undefined, patientPhone: string, videoLink?: string | null) {
-  if (channel === 'IN_APP') return videoLink ?? null;
-  if (channel === 'GOOGLE_MEET') return me?.meetLink ?? null;
-  return `https://wa.me/${patientPhone.replace(/\D/g, '')}`;
+/** The doctor can ring the patient from the portal once they have taken the visit, and for a follow-up after it. */
+export const canRing = (b: Pick<Booking, 'status' | 'acceptedAt'>) => b.status === 'COMPLETED' || (b.status === 'CONFIRMED' && !!b.acceptedAt);
+
+/** A call that happens outside the portal: a Google Meet the doctor booked, or a WhatsApp visit. */
+export function outsideCall(b: Pick<Booking, 'channel' | 'patientPhone' | 'nextCall'>): { href: string; label: string } | null {
+  if (b.nextCall && !b.nextCall.own) return { href: b.nextCall.joinUrl, label: b.nextCall.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Meeting link' };
+  if (b.channel === 'WHATSAPP') return { href: `https://wa.me/${b.patientPhone.replace(/\D/g, '')}`, label: 'WhatsApp' };
+  return null;
 }
 
 export type RxDoctor = Pick<DoctorMe, 'bmdcNo' | 'specialty'> & { user: { name: string } };
@@ -147,6 +151,7 @@ export type LiveEvent =
   | { type: 'request.gone'; id: string; reason: 'claimed' | 'cancelled' | 'expired' };
 
 /** A page of a handwritten prescription, photographed and uploaded for the patient. */
+export interface PastVisit { id: string; code: string; startsAt: string; specialty: string | null; reason: string | null; patientName: string | null; doctor: string | null; diagnosis: string; medicines: string[] }
 export interface RxPhoto { id: string; name: string; contentType: string; createdAt: string; url: string }
 
 export interface LedgerEntry { id: string; type: 'EARNING' | 'ADJUSTMENT' | 'PAYOUT'; amountPoisha: number; note: string | null; consultationId: string | null; payoutId: string | null; createdAt: string }

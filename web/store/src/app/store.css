@@ -1158,6 +1158,8 @@ html[data-scrolled='1'] .search-head {
   transition: bottom 0.45s var(--spring-soft);
 }
 .shell:has(.page .dock) .fabs { bottom: calc(var(--dock-bottom) + 84px); }
+/* During a visit the chat needs the corner the floating buttons use. */
+.shell:has(.in-visit) .fabs { display: none; }
 .fab {
   position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
   border: 0; border-radius: 50%; color: var(--accent-ink); cursor: pointer;
@@ -1740,3 +1742,59 @@ body { background: var(--bg); }
   .shared-rx > :not(.rx-pad) { display: none !important; }
   .rx-pad { box-shadow: none; border-radius: 0; }
 }
+
+/* ---- talk to a doctor now: one question per screen ---- */
+.flow { position: fixed; inset: 0; z-index: 700; display: grid; background: var(--bg); }
+.flow-card { display: flex; flex-direction: column; width: 100%; min-height: 0; margin: 0; background: var(--bg); }
+.flow-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
+.flow-round { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--raised); color: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.flow-progress { flex: 1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.flow-progress i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.45s var(--ease); }
+.flow-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding: 14px 20px 24px; animation: dh-side 0.35s var(--ease) both; }
+.flow-body h1 { margin: 0; font-size: clamp(1.75rem, 7.4vw, 2.3rem); line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.flow-body h2 { margin: 6px 0 -4px; font-size: 1.05rem; }
+.flow-body p { margin: 0; }
+.flow-q { color: var(--accent-ink); font-weight: 700; margin-bottom: -10px !important; }
+.flow-body .input { min-height: 52px; font-size: 1.06rem; }
+.flow-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.flow-row button { min-height: 52px; border: 0; border-radius: 16px; background: var(--raised); color: inherit; font: inherit; font-weight: 650; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; }
+.flow-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.flow-choices.one, .flow-choices:has(> :only-child) { grid-template-columns: 1fr; }
+.flow-choices button { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 78px; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--raised); color: inherit; font: inherit; text-align: left; box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: transform 0.15s var(--ease); }
+.flow-choices strong { font-size: 1.06rem; } .flow-choices small { color: var(--muted); line-height: 1.35; }
+.flow-choices button:active, .flow-row button:active { transform: scale(0.98); }
+.flow-choices button[aria-checked='true'], .flow-row button[aria-checked='true'] { background: var(--sage-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.flow-body .triage-pills button { min-height: 46px; padding: 0 16px; }
+.flow-sum { margin: 0; padding: 4px 18px; border-radius: 20px; background: var(--raised); }
+.flow-sum div { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.flow-sum div:last-child { border: 0; }
+.flow-sum dt { color: var(--muted); } .flow-sum dd { margin: 0; text-align: right; font-weight: 600; }
+.flow-sum .total dd { font-size: 1.25rem; font-weight: 800; }
+.flow-foot { flex: none; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); }
+.flow-foot .btn { min-height: 56px; font-size: 1.08rem; }
+@media (min-width: 720px) {
+  .flow { place-items: center; padding: 24px; background: rgb(10 34 56 / 0.5); backdrop-filter: blur(8px); }
+  .flow-card { width: min(560px, 100%); height: min(780px, 100%); border-radius: 30px; overflow: hidden; box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.5); }
+}
+
+/* ---- the whole screen while doctors are being rung ---- */
+.seeking { position: fixed; inset: 0; z-index: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); overflow-y: auto; color: #fff; text-align: center; background: radial-gradient(80% 55% at 50% 32%, #1277cf, #0b3a5c); }
+.seeking-radar { position: relative; flex: none; display: grid; place-items: center; width: min(300px, 74vw, 42vh); aspect-ratio: 1; }
+.seeking-radar i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55); animation: seek-out 3.6s cubic-bezier(0, 0, 0.2, 1) infinite; }
+.seeking-radar i:nth-child(2) { animation-delay: 1.2s; } .seeking-radar i:nth-child(3) { animation-delay: 2.4s; }
+@keyframes seek-out { from { transform: scale(0.42); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.seeking-face { display: grid; place-items: center; width: 44%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: #fff; color: var(--forest); font-size: 2.8rem; font-weight: 800; box-shadow: 0 0 0 5px rgb(255 255 255 / 0.9), 0 20px 44px rgb(0 0 0 / 0.32); }
+.seeking-face img { width: 100%; height: 100%; object-fit: cover; }
+.seeking h1 { margin: 4px 0 0; font-size: 2rem; letter-spacing: -0.035em; }
+.seeking p { max-width: 36ch; margin: 0; color: rgb(255 255 255 / 0.88); line-height: 1.5; }
+.seeking-time { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.seeking-push { display: flex; align-items: center; max-width: 400px; padding: 12px 14px; border-radius: 18px; background: rgb(255 255 255 / 0.14); text-align: left; font-size: 0.94rem; }
+.seeking-push .btn { background: #fff; color: var(--forest); }
+.seeking-hide { min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: none; color: #fff; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .seeking-radar i { animation: none; opacity: 0.35; } .seeking-radar i:nth-child(2) { transform: scale(0.8); } .seeking-radar i:nth-child(3) { transform: scale(0.6); } .flow-body { animation: none; } }
+
+/* ---- a centre's chat, on the patient's own phone ---- */
+.phone-chat { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; max-width: 620px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); }
+.phone-chat-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.phone-chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.phone-chat-body > * { flex: 1; min-height: 0; }

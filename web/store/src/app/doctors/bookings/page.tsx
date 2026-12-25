@@ -20,7 +20,7 @@ interface Row {
 export default function BookingsPage() {
   const user = useSignedIn('/doctors/bookings');
   const { data: rows, error, pending } = useGet<Row[]>(user ? '/consultations' : null, { pollMs: 60_000 });
-  const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
+  const [picked, setTab] = useState<'upcoming' | 'past' | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -37,6 +37,8 @@ export default function BookingsPage() {
     up.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
     return [up, done];
   }, [rows, now]);
+  // With nothing coming up, the past visits and prescriptions are what they came for.
+  const tab = picked ?? (!upcoming.length && past.length ? 'past' : 'upcoming');
   const shown = tab === 'upcoming' ? upcoming : past;
 
   return (

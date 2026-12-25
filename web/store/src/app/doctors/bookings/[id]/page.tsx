@@ -1,15 +1,16 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { CallCard, ChatPanel, DocPages, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { CallCard, CallPanel, ChatPanel, DocPages, haptic, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { calendarLink, CHANNEL, countdown, dayName } from '@/lib/doctors';
 import { addRxToCart, announceRxAdded, type RxCartItem, rxLinePrice } from '@/lib/rxcart';
 import { BookingCare } from '@/components/BookingCare';
+import { Seeking } from '@/components/Seeking';
 
 interface RxItem { medicine: string; dose: string; frequency: string; days: number; instructions: string }
 interface Booking {
@@ -21,11 +22,15 @@ interface Booking {
   patientName?: string | null;
   /** A handwritten prescription the doctor photographed and uploaded. */
   rxPhotos?: { id: string; name?: string; contentType: string; createdAt: string; url: string }[];
-  /** Video calls the doctor scheduled: the visit itself or follow-ups. */
+  /** Calls the doctor scheduled: the visit itself or follow-ups. */
   meetings?: Meeting[];
   nextCall?: Meeting | null;
   rating?: number | null; review?: string | null; cancelledBy?: string | null; rescheduledCount?: number;
-  /** The in-app video room, once the doctor has accepted. */
+  /** Either side can ring the other, from the moment the doctor takes the visit until it is closed. */
+  callOpen: boolean;
+  /** The picture taken before the questions. */
+  photoUrl?: string | null;
+  /** Only when the doctor booked this call on Google Meet instead. */
   videoLink?: string | null;
   /** Set while a paid instant consult waits for a doctor to pick it up. */
   waitingSince?: string | null;
@@ -35,7 +40,7 @@ interface Booking {
   /** Until when the prescription is valid for the doctor's follow-up. */
   rxValidUntil: string | null;
   orders: { id: string; code: string; status: string; createdAt: string }[];
-  doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string; workplace: string; meetLink: string | null; whatsapp: string | null } | null;
+  doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string; workplace: string; photoUrl?: string | null; whatsapp: string | null } | null;
 }
 
 const rxText = (b: Booking) => {
@@ -55,8 +60,20 @@ export default function BookingDetailPage() {
   const [fast, setFast] = useState(false);
   const { data: b, error } = useGet<Booking>(user ? `/consultations/${id}` : null, { pollMs: fast ? 5_000 : 30_000 });
   const instant = b?.kind === 'INSTANT';
-  // Poll quickly while an instant consult waits for its doctor, so the Join button appears within seconds.
-  useEffect(() => setFast(!!b && instant && b.status !== 'COMPLETED' && b.status !== 'CANCELLED' && !b.videoLink), [b, instant]);
+  const seeking = !!b && instant && b.status === 'CONFIRMED' && !b.callOpen;
+  // Poll quickly while an instant consult waits, so the doctor appears within seconds.
+  useEffect(() => setFast(!!b && instant && b.status !== 'COMPLETED' && b.status !== 'CANCELLED'), [b, instant]);
+  const [seekHidden, setSeekHidden] = useState(false);
+  const wasSeeking = useRef(false);
+  useEffect(() => {
+    if (wasSeeking.current && b?.callOpen) {
+      haptic('success');
+      toast(`${b.doctor?.name ?? 'Your doctor'} is here and will call you now`);
+    }
+    wasSeeking.current = seeking;
+  }, [seeking, b]);
+  // After the visit the doctor can still ring for a follow-up, so keep listening.
+  const call = useCall(api, b && (b.callOpen || (b.status === 'COMPLETED' && b.doctor)) ? id : null);
   // A handwritten-prescription link expires in two minutes; refresh the booking while it is on screen.
   useEffect(() => {
     if (!b?.rxPhotos?.length || fast) return;
@@ -94,17 +111,21 @@ export default function BookingDetailPage() {
 
   const doc = b.doctor;
   const calls = (b.meetings ?? []).filter((m) => m.status === 'SCHEDULED' || m.status === 'LIVE');
+  const visitOn = b.status === 'CONFIRMED' && b.callOpen;
   const canChat = !!doc && (b.status === 'CONFIRMED' || b.status === 'COMPLETED');
+  // During an instant visit the conversation is part of the visit, so it is open from the start.
+  const showChat = chatOpen || (instant && visitOn);
   const newMsgs = unread?.byConsultation[b.id] ?? 0;
-  const join = b.videoLink ?? doc?.meetLink ?? (doc?.whatsapp ? `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}` : null);
+  const outside = b.status !== 'CONFIRMED' ? null
+    : b.videoLink ? { href: b.videoLink, label: 'Open Google Meet' }
+      : doc?.whatsapp ? { href: `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}`, label: 'Open WhatsApp' } : null;
   const startsIn = new Date(b.startsAt).getTime() - now;
   const ended = new Date(b.endsAt).getTime() <= now;
   // An instant request is not "happening" until a doctor has picked it up.
-  const live = b.status === 'CONFIRMED' && startsIn <= 0 && !ended && (!instant || !!b.videoLink);
-  const joinable = b.status === 'CONFIRMED' && (instant ? !!b.videoLink : startsIn < 10 * 60_000 && !ended);
+  const live = b.status === 'CONFIRMED' && (instant ? b.callOpen : startsIn <= 0 && !ended);
+  const joinable = b.status === 'CONFIRMED' && (instant ? b.callOpen : startsIn < 10 * 60_000 && !ended);
   const rx = b.prescription;
-  const meet = b.channel !== 'WHATSAPP';
-  const waited = b.waitingSince ? Math.max(0, Math.floor((now - new Date(b.waitingSince).getTime()) / 60_000)) : 0;
+  const whatsapp = b.channel === 'WHATSAPP';
   const rxLines = rxCart?.items ?? [];
   const buyable = rxLines.filter((i) => i.medicine && i.inStock);
   const rxTotal = buyable.reduce((n, i) => n + rxLinePrice(i), 0);
@@ -122,13 +143,32 @@ export default function BookingDetailPage() {
   const steps = [
     { t: 'Booked', d: b.status === 'HOLD' ? 'Waiting for your bKash payment' : 'Paid and confirmed' },
     { t: 'Get ready', d: 'Keep old prescriptions and test reports nearby, and find a quiet spot' },
-    { t: meet ? 'Join the video call' : 'Answer the WhatsApp call', d: instant ? 'The Join button appears as soon as a doctor picks up' : meet ? 'The Join button turns on 10 minutes before' : 'The doctor calls your number at the time' },
+    { t: whatsapp ? 'Answer the WhatsApp call' : 'Answer the doctor’s call', d: whatsapp ? 'The doctor calls your number at the time' : instant ? 'This app rings as soon as a doctor picks up' : 'This app rings at your time' },
     { t: 'Consultation done', d: 'The doctor writes your prescription' },
     { t: 'Prescription ready', d: 'Order the medicines from the store in a tap' },
   ];
 
+  // A doctor is on an instant visit right now: the call and the chat are the whole job, so they come first.
+  const inVisit = instant && visitOn && !!doc;
+  const chat = canChat ? (
+    <section id="chat" className="stack" style={{ gap: 8, scrollMarginTop: 80 }}>
+      {showChat ? (
+        <div style={{ height: 'min(560px, 72dvh)' }}><ChatPanel api={api} consultationId={b.id} /></div>
+      ) : (
+        <button type="button" className="card row press" style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => setChatOpen(true)}>
+          <span className="cell-icon" aria-hidden="true">💬</span>
+          <span className="grow">
+            <strong style={{ display: 'block' }}>Message {doc!.name}</strong>
+            <span className="muted small">Ask a question or send a photo of a report. Private to this visit.</span>
+          </span>
+          {newMsgs ? <span className="chip live">{newMsgs} new</span> : <span className="chev" />}
+        </button>
+      )}
+    </section>
+  ) : null;
+
   return (
-    <div className="page stack screen">
+    <div className={`page stack screen${inVisit ? ' in-visit' : ''}`}>
       <Link className="btn small back glass" href="/doctors/bookings">‹ Consultations</Link>
 
       <section className={`consult-hero${live ? ' live' : ''}`}>
@@ -138,27 +178,12 @@ export default function BookingDetailPage() {
           {doc ? doc.specialty : b.areaLabel ? `Looking for: ${b.areaLabel}` : 'Any available doctor'}
           {b.patientName ? ` · for ${b.patientName}` : ''}
         </p>
-        {instant && b.status === 'CONFIRMED' ? (
-          <div className="instant-wait" role="status">
-            {b.videoLink ? (
-              <>
-                <strong>{doc ? `${doc.name} is ready` : 'Your doctor is ready'}</strong>
-                <span className="muted small">Tap Join to open the Google Meet call. Allow camera and microphone when asked.</span>
-              </>
-            ) : (
-              <>
-                <span className="instant-pulse" aria-hidden="true" />
-                <strong>Connecting you to a doctor…</strong>
-                <span className="muted small">
-                  Every {b.areaLabel ? `${b.areaLabel.toLowerCase()} ` : ''}doctor online has been told. Usually within {b.responseMinutes ?? 10} minutes
-                  {waited ? ` · waiting ${waited} min` : ''}. Keep this screen open.
-                </span>
-                {waited >= 3 * (b.responseMinutes ?? 10) - 2 ? (
-                  <span className="muted small">If nobody picks up soon, the request closes and you are refunded automatically.</span>
-                ) : null}
-              </>
-            )}
-          </div>
+        {seeking ? (
+          <button type="button" className="instant-wait press" onClick={() => setSeekHidden(false)}>
+            <span className="instant-pulse" aria-hidden="true" />
+            <strong>Still finding your doctor</strong>
+            <span className="muted small">You are refunded automatically if nobody can take the call.</span>
+          </button>
         ) : null}
         <div className="consult-when" hidden={instant}>
           <div>
@@ -172,29 +197,43 @@ export default function BookingDetailPage() {
             </div>
           ) : null}
         </div>
-        {join && b.status === 'CONFIRMED' && (instant || !ended) ? (
-          <a className={`btn block${joinable ? ' primary' : ''}`} href={join} target="_blank" rel="noreferrer" aria-disabled={!joinable}>
-            {CHANNEL[b.channel].icon} {joinable ? (meet ? 'Join the video call' : 'Open WhatsApp') : `${meet ? 'Join' : 'WhatsApp'} opens 10 min before`}
-          </a>
-        ) : null}
+        {outside && joinable ? <a className="btn block" href={outside.href} target="_blank" rel="noreferrer">{outside.label}</a> : null}
         {!instant && b.status === 'CONFIRMED' && !ended && startsIn > 10 * 60_000 ? (
-          <a className="btn ghost block small" href={calendarLink(`Doctor call · ${doc?.name ?? "Doctor"}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open the Al-Barakah app to join. Booking ${b.code}`)} target="_blank" rel="noreferrer">
+          <a className="btn ghost block small" href={calendarLink(`Doctor call · ${doc?.name ?? "Doctor"}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open BarakaBari to answer. Booking ${b.code}`)} target="_blank" rel="noreferrer">
             🔔 Add a reminder to my calendar
           </a>
         ) : null}
-        {b.status === 'HOLD' ? <p className="notice" style={{ margin: 0 }}>Waiting for payment. The call link appears once it is paid.</p> : null}
+        {b.status === 'HOLD' ? <p className="notice" style={{ margin: 0 }}>Waiting for payment. The doctor is told as soon as it is paid.</p> : null}
       </section>
 
-      {/* While the visit is on, the hero's Join already covers its own call; list follow-ups or extra calls. */}
+      {b.callOpen || (call.phase !== 'idle' && call.phase !== 'elsewhere') ? (
+        <CallPanel
+          call={call}
+          consultationId={b.id}
+          peerName={doc?.name ?? 'Your doctor'}
+          peerPhoto={doc?.photoUrl}
+          canCall={joinable && b.callOpen}
+          size={joinable || call.phase !== 'idle' ? 'big' : 'bar'}
+          idleText={joinable ? 'The doctor calls you here. You can also call them.' : 'The doctor will ring you here at your time'}
+          callLabel="Call the doctor"
+        />
+      ) : null}
+      {seeking && !seekHidden ? (
+        <Seeking since={b.waitingSince ?? null} minutes={b.responseMinutes ?? 10} photoUrl={b.photoUrl} initial={(b.patientName ?? user?.name ?? '?').slice(0, 1).toUpperCase()} areaLabel={b.areaLabel} onHide={() => setSeekHidden(true)} />
+      ) : null}
+
+      {/* While the visit is on, the call panel already covers its own call; list follow-ups or extra calls. */}
       {calls.length && (b.status !== 'CONFIRMED' || calls.length > 1) ? (
         <section className="stack" style={{ gap: 8 }}>
-          <h2 className="section" style={{ margin: '4px 2px 0' }}>{b.status === 'COMPLETED' ? 'Follow-up calls' : 'Your video call'}</h2>
+          <h2 className="section" style={{ margin: '4px 2px 0' }}>{b.status === 'COMPLETED' ? 'Follow-up calls' : 'Your calls'}</h2>
           {calls.map((m) => <CallCard key={m.id} m={m} now={now} />)}
           <p className="muted small" style={{ margin: '0 2px' }}>We remind you 10 minutes before, and ring this app when the doctor starts the call.</p>
         </section>
       ) : null}
 
-      {stage >= 0 ? (
+      {inVisit ? chat : null}
+
+      {stage >= 0 && !inVisit ? (
         <ol className="journey" aria-label="What happens next">
           {steps.map((s, i) => (
             <li key={s.t} className={i < stage ? 'done' : i === stage ? 'now' : undefined}>
@@ -321,22 +360,7 @@ export default function BookingDetailPage() {
         </section>
       ) : null}
 
-      {canChat ? (
-        <section id="chat" className="stack" style={{ gap: 8, scrollMarginTop: 80 }}>
-          {chatOpen ? (
-            <div style={{ height: 'min(560px, 72dvh)' }}><ChatPanel api={api} consultationId={b.id} me={user?.id} /></div>
-          ) : (
-            <button type="button" className="card row press" style={{ border: 0, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => setChatOpen(true)}>
-              <span className="cell-icon" aria-hidden="true">💬</span>
-              <span className="grow">
-                <strong style={{ display: 'block' }}>Message {doc!.name}</strong>
-                <span className="muted small">Ask a question or send a photo of a report. Private to this visit.</span>
-              </span>
-              {newMsgs ? <span className="chip live">{newMsgs} new</span> : <span className="chev" />}
-            </button>
-          )}
-        </section>
-      ) : null}
+      {inVisit ? null : chat}
 
       {b.status === 'COMPLETED' && (rx || b.rxPhotos?.length) ? (
         <QrCard api={api} path={`/consultations/${b.id}/share`} title="Show it at a pharmacy" text="Opens this prescription and its scanned pages on any phone, without signing in. Show the code or share the link." />

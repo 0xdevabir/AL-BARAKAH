@@ -1,17 +1,17 @@
 {
-  "nodeCount": 5679,
-  "edgeCount": 8836,
+  "nodeCount": 6255,
+  "edgeCount": 9794,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 5679,
+  "totalCount": 6255,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-10T15:55:22.726Z",
-  "lastFile": "api.ts"
+  "syncedAt": "2026-12-25T07:53:52.432Z",
+  "lastFile": "schema.py"
 }

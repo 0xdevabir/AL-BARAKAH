@@ -53,6 +53,9 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Organization: 'Organization',
+  CentrePatient: 'CentrePatient',
+  PartnerInvoice: 'PartnerInvoice',
+  PushSubscription: 'PushSubscription',
   OtpCode: 'OtpCode',
   RefreshToken: 'RefreshToken',
   Category: 'Category',
@@ -146,6 +149,57 @@ export const OrganizationScalarFieldEnum = {
 } as const
 
 export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
+
+
+export const CentrePatientScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  name: 'name',
+  phone: 'phone',
+  memberId: 'memberId',
+  birthYear: 'birthYear',
+  sex: 'sex',
+  photoKey: 'photoKey',
+  allergies: 'allergies',
+  conditions: 'conditions',
+  medications: 'medications',
+  lastVisitAt: 'lastVisitAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CentrePatientScalarFieldEnum = (typeof CentrePatientScalarFieldEnum)[keyof typeof CentrePatientScalarFieldEnum]
+
+
+export const PartnerInvoiceScalarFieldEnum = {
+  id: 'id',
+  number: 'number',
+  organizationId: 'organizationId',
+  month: 'month',
+  sessions: 'sessions',
+  amountPoisha: 'amountPoisha',
+  status: 'status',
+  dueAt: 'dueAt',
+  method: 'method',
+  reference: 'reference',
+  paidAt: 'paidAt',
+  paidById: 'paidById',
+  createdAt: 'createdAt'
+} as const
+
+export type PartnerInvoiceScalarFieldEnum = (typeof PartnerInvoiceScalarFieldEnum)[keyof typeof PartnerInvoiceScalarFieldEnum]
+
+
+export const PushSubscriptionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  endpoint: 'endpoint',
+  p256dh: 'p256dh',
+  auth: 'auth',
+  createdAt: 'createdAt'
+} as const
+
+export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
 
 
 export const OtpCodeScalarFieldEnum = {
@@ -433,6 +487,10 @@ export const ConsultationScalarFieldEnum = {
   organizationId: 'organizationId',
   patientName: 'patientName',
   memberId: 'memberId',
+  patientId: 'patientId',
+  photoKey: 'photoKey',
+  callSeconds: 'callSeconds',
+  partnerInvoiceId: 'partnerInvoiceId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -607,6 +665,7 @@ export const ConsultationMessageScalarFieldEnum = {
   fileKey: 'fileKey',
   fileName: 'fileName',
   contentType: 'contentType',
+  viaPhone: 'viaPhone',
   readAt: 'readAt',
   createdAt: 'createdAt'
 } as const

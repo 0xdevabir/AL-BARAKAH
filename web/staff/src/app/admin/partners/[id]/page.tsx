@@ -183,7 +183,7 @@ export default function PartnerEditPage() {
                 </div>
               </div>
               <label className="field span">Welcome message <small>on the sign-in page</small>
-                <textarea className="input" rows={3} maxLength={400} placeholder="Students can see a doctor on video from the medical centre, free of charge." value={f.welcomeText} onChange={text('welcomeText')} />
+                <textarea className="input" rows={3} maxLength={400} placeholder="Students can talk to a doctor from the medical centre, free of charge." value={f.welcomeText} onChange={text('welcomeText')} />
               </label>
               <label className="field span">Help line <small>shown to the desk staff</small>
                 <input className="input" maxLength={30} placeholder="Ext. 214 or 01XXXXXXXXX" value={f.supportPhone} onChange={text('supportPhone')} />
@@ -271,7 +271,7 @@ function Preview({ f }: { f: Form }) {
       <div className="pv-hero">
         <small>Doctor desk</small>
         <strong>Send a {f.patientNoun.toLowerCase() || 'patient'} to a doctor</strong>
-        <p>{f.welcomeText || `A verified doctor joins a video call in minutes. ${f.patientNoun || 'Patients'} pay nothing at the desk.`}</p>
+        <p>{f.welcomeText || `A verified doctor calls back in minutes. ${f.patientNoun || 'Patients'} pay nothing at the desk.`}</p>
         <span className="pv-btn">+ New {f.patientNoun.toLowerCase() || 'patient'}</span>
       </div>
       <div className="pv-form">

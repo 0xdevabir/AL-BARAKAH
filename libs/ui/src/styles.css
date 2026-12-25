@@ -280,7 +280,14 @@ html.sheet-open body { overflow: hidden; }
 .toast-act { flex: none; padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.16); color: #fff; font: inherit; font-size: 0.9rem; cursor: pointer; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-18px) scale(0.96); } }
 
+.toasts[popover] { width: auto; height: auto; bottom: auto; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.toasts[popover]:not(:popover-open) { display: none; }
+
 /* Action sheet */
+dialog.as-root { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: var(--ink); }
+dialog.as-root::backdrop, dialog.call-banner::backdrop { background: none; }
+dialog.call-banner { right: auto; margin: 0; border: 0; outline: 0; }
+dialog.call-banner:not([open]) { display: none; }
 .as-root { position: fixed; z-index: 900; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: rgb(0 0 0 / 0.36); animation: fade-in 0.2s var(--ease); }
 .as-panel { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 440px; animation: as-up 0.42s var(--spring); }
 .as-root.closing { opacity: 0; transition: opacity 0.18s; }
@@ -674,7 +681,7 @@ textarea.input { line-height: 1.5; }
 
 /* Segmented, sheets, toasts: same materials, tighter corners. */
 .seg { border-radius: 11px; background: var(--surface); padding: 3px; }
-.seg button { min-height: 38px; font-size: 0.93rem; border-radius: 8px; }
+.seg button { min-height: 38px; white-space: nowrap; font-size: 0.93rem; border-radius: 8px; }
 .seg-thumb { border-radius: 8px; top: 3px; bottom: 3px; left: 3px; box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(15 34 54 / 0.12); }
 .sheet { background: var(--bg); border-radius: 22px; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(15 34 54 / 0.3); }
 @media (min-width: 720px) { .sheet { border-radius: 20px; max-width: 620px; } }
@@ -763,6 +770,70 @@ textarea.input { line-height: 1.5; }
 .chat-closed { padding: 12px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; text-align: center; }
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 
+.chat-cam { display: none; margin-left: -4px; }
+@media (pointer: coarse) { .chat-cam { display: grid; } }
+.phone-code { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--sage-soft); font-size: 0.9rem; line-height: 1.4; }
+.phone-code .qr-code { flex: none; width: 128px; height: 128px; }
+.phone-code strong { display: block; margin-bottom: 2px; font-size: 1rem; }
+.phone-code > span:last-child > span { color: var(--muted); }
+
+/* Our own audio call */
+.acall { --acall-bg: var(--forest); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--acall-bg); color: #fff; transition: background 0.35s var(--ease); }
+.acall.incoming, .acall.connecting, .acall.live { --acall-bg: #0c5f57; }
+.acall-face { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / 0.16); font-size: 1.35rem; font-weight: 700; }
+.acall-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.acall.incoming .acall-face::before, .acall.incoming .acall-face::after, .acall.outgoing .acall-face::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.6); animation: call-wave 1.8s ease-out infinite; }
+.acall.incoming .acall-face::after { animation-delay: 0.9s; }
+.acall-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.acall-text strong { font-size: 1.08rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acall-text small { font-size: 0.9rem; color: rgb(255 255 255 / 0.8); line-height: 1.35; }
+.acall-text small.bad { color: #ffd2c7; }
+.acall-actions { flex: none; display: flex; gap: 10px; }
+.acall-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.16); color: #fff; font: inherit; font-weight: 650; cursor: pointer; transition: transform 0.18s var(--ease), background 0.2s var(--ease); }
+.acall-btn:active { transform: scale(0.96); }
+.acall-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.acall-btn:disabled { opacity: 0.45; cursor: default; }
+.acall-btn.go { background: #fff; color: #0c5f57; }
+.acall-btn.end { background: #c8402b; }
+.acall-btn.on { background: #fff; color: var(--ink); }
+.acall-btn.pulse { animation: acall-pulse 1.4s ease-in-out infinite; }
+.acall-wave { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 26px; }
+.acall-wave i { width: 3px; height: 100%; border-radius: 2px; background: #8ff0e0; transform-origin: center; animation: acall-wave 0.9s ease-in-out infinite alternate; }
+.acall-wave i:nth-child(2) { animation-delay: -0.5s; } .acall-wave i:nth-child(3) { animation-delay: -0.2s; }
+.acall-wave i:nth-child(4) { animation-delay: -0.7s; } .acall-wave i:nth-child(5) { animation-delay: -0.35s; }
+.acall-wave.off i { animation: none; transform: scaleY(0.15); opacity: 0.6; }
+@keyframes acall-wave { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+@keyframes acall-pulse { 50% { box-shadow: 0 0 0 10px rgb(255 255 255 / 0.18); } }
+.acall.bar { gap: 10px; padding: 8px 10px; border-radius: 14px; }
+.acall.bar .acall-face { width: 36px; height: 36px; font-size: 1rem; }
+.acall.bar .acall-text strong { font-size: 0.94rem; } .acall.bar .acall-text small { font-size: 0.8rem; }
+.acall.bar .acall-btn { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
+.acall.bar .acall-actions { gap: 6px; }
+.acall.bar .acall-wave { display: none; }
+@media (max-width: 560px) {
+  .acall.big { flex-wrap: wrap; }
+  .acall.big .acall-text { flex-basis: calc(100% - 140px); }
+  .acall.big .acall-actions { flex: 1 0 100%; }
+  .acall.big .acall-btn { flex: 1; min-height: 52px; }
+}
+
+/* Camera step */
+.cam { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.cam-view { position: relative; width: min(420px, 100%); aspect-ratio: 1; border-radius: 32px; background: #0f2236; overflow: hidden; display: grid; place-items: center; color: rgb(255 255 255 / 0.85); text-align: center; }
+.cam-view p { max-width: 28ch; padding: 20px; line-height: 1.45; }
+.cam-view video, .cam-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-view.mirror video { transform: scaleX(-1); }
+.cam-guide { position: absolute; inset: 9% 19%; border-radius: 50%; border: 2.5px dashed rgb(255 255 255 / 0.75); box-shadow: 0 0 0 400px rgb(15 34 54 / 0.28); }
+.cam-count { position: relative; font-size: 7rem; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 4px 30px rgb(0 0 0 / 0.5); animation: cam-count 0.8s var(--ease) both; }
+.cam-flash { position: absolute; inset: 0; background: #fff; animation: cam-flash 0.26s ease-out both; }
+.cam-actions { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; }
+.cam-shutter { width: 84px; height: 84px; padding: 6px; border: 4px solid var(--accent); border-radius: 50%; background: transparent; cursor: pointer; transition: transform 0.18s var(--ease); }
+.cam-shutter i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--accent); }
+.cam-shutter:active { transform: scale(0.92); }
+.cam-shutter:disabled { opacity: 0.4; }
+@keyframes cam-count { from { opacity: 0; transform: scale(1.5); } 30% { opacity: 1; transform: none; } to { opacity: 0.5; transform: scale(0.85); } }
+@keyframes cam-flash { from { opacity: 0.95; } to { opacity: 0; } }
+
 /* QR card */
 .qr-card { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 18px; border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 .qr-code { width: 148px; height: 148px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
@@ -784,7 +855,8 @@ textarea.input { line-height: 1.5; }
 
 @media (prefers-reduced-motion: reduce) {
   .call-banner, .bubble { animation: none !important; }
-  .call-banner .call-ring::before, .call-banner .call-ring::after { animation: none; }
+  .call-banner .call-ring::before, .call-banner .call-ring::after,
+  .acall-face::before, .acall-face::after, .acall-btn.pulse, .acall-wave i { animation: none !important; }
 }
 /* On wide screens the call banner sits top-right, clear of page titles. */
 @media (min-width: 900px) {

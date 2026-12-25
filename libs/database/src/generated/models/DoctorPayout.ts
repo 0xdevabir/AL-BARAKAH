@@ -575,10 +575,6 @@ export type DoctorPayoutUpdateOneWithoutEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DoctorPayoutUpdateToOneWithWhereWithoutEntriesInput, Prisma.DoctorPayoutUpdateWithoutEntriesInput>, Prisma.DoctorPayoutUncheckedUpdateWithoutEntriesInput>
 }
 
-export type EnumPayoutStatusFieldUpdateOperationsInput = {
-  set?: $Enums.PayoutStatus
-}
-
 export type DoctorPayoutCreateWithoutDoctorInput = {
   id?: string
   month: string

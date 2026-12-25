@@ -1,9 +1,11 @@
 'use client';
 
-import { detectPaper, enhance, haptic, invalidate, loadPhoto, makePdf, type Quad, type ScanMode, Segmented, Sheet, toast, toJpeg, warp } from '@albarakah/ui';
+import { confirmAction, detectPaper, enhance, haptic, invalidate, loadPhoto, makePdf, type Quad, type ScanMode, Segmented, Sheet, toast, toJpeg, warp } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { message } from '@/lib/app';
+import { EMPTY_ITEM, EMPTY_RX, useVisitDraft } from '@/lib/draft';
+import type { Rx, RxItem } from '@/lib/types';
 
 interface Page {
   key: number;
@@ -16,22 +18,34 @@ interface Page {
   view?: string;
 }
 
+interface Reading { engine: 'claude' | 'local'; text: string; prescription: Rx }
+
 const MAX_PAGES = 10;
+/** Pages sent to be read. Longer scans are still saved whole; nobody writes a five-page prescription. */
+const READ_PAGES = 4;
 let seq = 0;
 
 /**
  * Photograph a handwritten prescription (or a report), and it comes out like a scan: the paper is found and
- * straightened, shadows are lifted, and every page goes into one PDF the patient can open on any phone.
+ * straightened, shadows are lifted, and every page goes into one PDF the patient can open on any phone. With `read`,
+ * the pages are then read and the doctor is asked "is this right?" before anything reaches the typed prescription.
  */
-export function ScanSheet({ open, bookingId, onClose }: { open: boolean; bookingId: string; onClose: () => void }) {
+export function ScanSheet({ open, bookingId, read = false, onClose }: { open: boolean; bookingId: string; read?: boolean; onClose: () => void }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [at, setAt] = useState(0);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState<Reading | 'busy' | 'failed' | null>(null);
+  const shots = useRef<Blob[]>([]);
+  /** Which opening of the sheet a reading belongs to, so a late answer never lands on the next scan. */
+  const run = useRef(0);
 
   useEffect(() => {
+    run.current += 1;
     if (!open) {
+      setReading(null);
+      shots.current = [];
       setPages([]);
       setAt(0);
       setPreview(false);
@@ -88,6 +102,24 @@ export function ScanSheet({ open, bookingId, onClose }: { open: boolean; booking
     return () => clearTimeout(t);
   }, [pages, page, at]);
 
+  async function readPages() {
+    const mine = run.current;
+    setReading('busy');
+    try {
+      const path = `/doctor/bookings/${bookingId}`;
+      const keys = await Promise.all(shots.current.map(async (blob) => {
+        const { key, url } = await api.post<{ key: string; url: string }>(`${path}/rx-photos/upload-url`, { contentType: 'image/jpeg' });
+        const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blob });
+        if (!put.ok) throw new Error('The upload failed. Please try again.');
+        return key;
+      }));
+      const r = await api.post<Reading>(`${path}/rx-read`, { keys });
+      if (mine === run.current) setReading(r);
+    } catch {
+      if (mine === run.current) setReading('failed');
+    }
+  }
+
   async function save() {
     if (!pages.length) return;
     setBusy('Making the PDF…');
@@ -105,8 +137,10 @@ export function ScanSheet({ open, bookingId, onClose }: { open: boolean; booking
       await api.post(path, { key, contentType: 'application/pdf', name: `Scanned prescription · ${done.length} page${done.length === 1 ? '' : 's'}` });
       invalidate(path);
       haptic('success');
-      toast('Scanned prescription saved — the patient can see it');
-      onClose();
+      toast(read ? 'Saved as a PDF' : 'Saved as a PDF. The patient can see it');
+      if (!read) return onClose();
+      shots.current = jpegs.slice(0, READ_PAGES).map((j) => (j instanceof Blob ? j : j.blob));
+      void readPages();
     } catch (err) {
       toast(message(err), 'bad');
     } finally {
@@ -114,8 +148,32 @@ export function ScanSheet({ open, bookingId, onClose }: { open: boolean; booking
     }
   }
 
+  if (reading) {
+    return (
+      <Sheet open={open} onClose={onClose} title={reading === 'busy' ? 'Reading your handwriting' : reading === 'failed' ? 'Could not read it' : 'Is this right?'}>
+        {typeof reading === 'string' ? (
+          <div className="stack rx-reading">
+            {pages[0]?.view ? (
+              <span className={`rx-reading-page${reading === 'busy' ? ' busy' : ''}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
+                <img src={pages[0].view} alt="Your scanned prescription" />
+              </span>
+            ) : null}
+            <p role="status">{reading === 'busy' ? 'The PDF is saved. Typing it out for you to check…' : 'The PDF is saved with the visit, so the patient still gets it. You can try reading it again or type it yourself.'}</p>
+            <div className="actions">
+              <button type="button" className="btn" onClick={onClose}>Write it myself</button>
+              {reading === 'failed' ? <button type="button" className="btn primary" onClick={() => void readPages()}>Read it again</button> : null}
+            </div>
+          </div>
+        ) : (
+          <ReadReview bookingId={bookingId} reading={reading} pages={pages.map((p) => p.view).filter((v): v is string => !!v)} onAgain={() => void readPages()} onClose={onClose} />
+        )}
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet open={open} onClose={onClose} title="Scan prescription">
+    <Sheet open={open} onClose={onClose} title={read ? 'Photograph your prescription' : 'Scan prescription'}>
       <div className="stack" style={{ gap: 14 }}>
         <input ref={input} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void add(e.target.files)} />
         {!pages.length ? (
@@ -176,13 +234,83 @@ export function ScanSheet({ open, bookingId, onClose }: { open: boolean; booking
                 Remove page {at + 1}
               </button>
               <button type="button" className="btn primary" disabled={!!busy} onClick={() => void save()}>
-                {busy ?? `Save PDF · ${pages.length} page${pages.length === 1 ? '' : 's'}`}
+                {busy ?? (read ? 'Save & read it' : `Save PDF · ${pages.length} page${pages.length === 1 ? '' : 's'}`)}
               </button>
             </div>
           </>
         )}
       </div>
     </Sheet>
+  );
+}
+
+/** The page beside what was read from it. Nothing is prescribed until the doctor has corrected it and says yes. */
+function ReadReview({ bookingId, reading, pages, onAgain, onClose }: { bookingId: string; reading: Reading; pages: string[]; onAgain: () => void; onClose: () => void }) {
+  const draft = useVisitDraft(bookingId);
+  const [rx, setRx] = useState<Rx>(() => ({ ...EMPTY_RX, ...reading.prescription }));
+  const items = rx.items;
+  const setItem = (n: number, patch: Partial<RxItem>) => setRx((r) => ({ ...r, items: r.items.map((it, i) => (i === n ? { ...it, ...patch } : it)) }));
+  const unsure = (v: string) => v.includes('[?]') || v.includes('?');
+  const doubts = [rx.diagnosis, rx.advice, ...items.flatMap((i) => [i.medicine, i.dose, i.frequency, i.instructions])].filter(unsure).length;
+  const nothing = !items.length && !rx.diagnosis && !rx.advice;
+
+  async function use() {
+    const cur = draft.rx;
+    const typed = cur.diagnosis.trim() || cur.advice.trim() || cur.items.some((i) => i.medicine.trim());
+    if (typed && !(await confirmAction({ title: 'Replace what you typed?', message: 'This visit already has a typed prescription. It will be replaced with this one.', confirm: 'Replace' }))) return;
+    const kept = items.filter((i) => i.medicine.trim());
+    draft.setRx({ ...rx, items: kept.length ? kept : [{ ...EMPTY_ITEM }] });
+    haptic('success');
+    toast('Added to the prescription. Check it once more, then send');
+    onClose();
+  }
+
+  const mark = (v: string) => `input${unsure(v) ? ' unsure' : ''}`;
+  return (
+    <div className="stack" style={{ gap: 14 }}>
+      <div className="rx-review">
+        <div className="rx-review-pages">
+          {/* eslint-disable-next-line @next/next/no-img-element -- local data URL */}
+          {pages.map((src, i) => <img key={src.length + i} src={src} alt={`Page ${i + 1}`} />)}
+        </div>
+        <div className="stack" style={{ gap: 10 }}>
+          {nothing ? <p className="notice">No medicines could be made out. Type them below, or write it yourself.</p>
+            : doubts ? <p className="notice bad">{doubts === 1 ? 'One field has' : `${doubts} fields have`} a word that could not be read, marked [?]. Compare with your page.</p>
+              : <p className="muted small" style={{ margin: 0 }}>Compare each line with your page and correct anything wrong.</p>}
+          <label className="field">
+            <span>Diagnosis</span>
+            <input className={mark(rx.diagnosis)} maxLength={300} value={rx.diagnosis} onChange={(e) => setRx({ ...rx, diagnosis: e.target.value })} />
+          </label>
+          {items.map((it, n) => (
+            <div key={n} className="rx-read-item">
+              <input className={mark(it.medicine)} aria-label={`Medicine ${n + 1}`} placeholder="Medicine" maxLength={160} value={it.medicine} onChange={(e) => setItem(n, { medicine: e.target.value, medicineId: undefined })} />
+              <button type="button" className="bare-btn muted" aria-label={`Remove medicine ${n + 1}`} onClick={() => setRx((r) => ({ ...r, items: r.items.filter((_, i) => i !== n) }))}>✕</button>
+              <input className={mark(it.dose)} aria-label="Dose" placeholder="Dose" maxLength={60} value={it.dose} onChange={(e) => setItem(n, { dose: e.target.value, medicineId: undefined })} />
+              <input className={mark(it.frequency)} aria-label="How often" placeholder="1+0+1" maxLength={40} value={it.frequency} onChange={(e) => setItem(n, { frequency: e.target.value })} />
+              <input className="input" aria-label="Days" placeholder="Days" inputMode="numeric" value={it.days || ''} onChange={(e) => setItem(n, { days: Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0) })} />
+              <input className={mark(it.instructions)} aria-label="Instructions" placeholder="After food" maxLength={200} value={it.instructions} onChange={(e) => setItem(n, { instructions: e.target.value })} />
+            </div>
+          ))}
+          {items.length < 20 ? <button type="button" className="btn small ghost" onClick={() => setRx((r) => ({ ...r, items: [...r.items, { ...EMPTY_ITEM, frequency: '', days: 0, instructions: '' }] }))}>+ Add a medicine</button> : null}
+          <label className="field">
+            <span>Advice</span>
+            <textarea className={mark(rx.advice)} rows={2} maxLength={1000} value={rx.advice} onChange={(e) => setRx({ ...rx, advice: e.target.value })} />
+          </label>
+          {reading.text.trim() ? (
+            <details className="rx-preview">
+              <summary className="muted small">All the text on the page</summary>
+              <pre className="rx-read-text">{reading.text}</pre>
+            </details>
+          ) : null}
+          {reading.engine === 'local' ? <p className="muted small" style={{ margin: 0 }}>Read by the basic reader, which copes with print but often misreads handwriting.</p> : null}
+        </div>
+      </div>
+      <div className="actions sticky-actions">
+        <button type="button" className="btn ghost" onClick={onAgain}>Read again</button>
+        <button type="button" className="btn" onClick={onClose}>Write it myself</button>
+        <button type="button" className="btn primary" disabled={!items.some((i) => i.medicine.trim()) && !rx.diagnosis.trim() && !rx.advice.trim()} onClick={() => void use()}>Yes, use this</button>
+      </div>
+    </div>
   );
 }
 

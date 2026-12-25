@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { z } from 'zod';
 import type { meetingLinkSchema, meetingRescheduleSchema, meetingScheduleSchema } from '@albarakah/contracts';
@@ -14,8 +14,6 @@ const AUTO_END_MINUTES = 30;
 /** Follow-up calls can be booked this far ahead. */
 const MAX_AHEAD_DAYS = 120;
 
-/** A private video room for calls without a Meet link; the random id makes it unguessable. */
-export const privateRoom = () => `https://meet.jit.si/barakabari-${randomUUID()}`;
 
 export const fmtDhaka = (d: Date) =>
   d.toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
@@ -33,9 +31,9 @@ const MEETING_INCLUDE = {
 type MeetingRow = Awaited<ReturnType<MeetingsService['load']>>;
 
 /**
- * Video calls the doctor schedules with a patient: the visit itself, or a follow-up after it.
- * With the doctor's Google account connected each call is a Calendar event with its own Meet link and Google's own
- * invitations; without it the doctor's Meet room or a private room is used. Either way both sides get an inbox row,
+ * Calls the doctor schedules with a patient: the visit itself, or a follow-up after it. They run on our own audio
+ * call (calls.controller.ts), so the link just opens the visit. A doctor who connected Google may choose a Meet
+ * call instead, which becomes a Calendar event with its own link. Either way both sides get an inbox row,
  * an SMS for the patient, a 10-minute reminder and a "join now" alert, live in any portal they have open.
  */
 @Injectable()
@@ -51,24 +49,40 @@ export class MeetingsService {
 
   // ---- links ----------------------------------------------------------------------------------
 
-  /** A stable, unguessable token for the QR code a kiosk patient scans to keep their prescription. */
-  shareToken(consultationId: string) {
-    return createHmac('sha256', this.env.JWT_SECRET).update(`rx-share:v1:${consultationId}`).digest('base64url').slice(0, 32);
+  /**
+   * A stable, unguessable token for a QR code: `rx-share` keeps the prescription, `phone` opens the chat and call of
+   * one visit on the patient's own phone. One never works as the other.
+   */
+  private token(purpose: 'rx-share' | 'phone', consultationId: string) {
+    return createHmac('sha256', this.env.JWT_SECRET).update(`${purpose}:v1:${consultationId}`).digest('base64url').slice(0, 32);
   }
 
-  checkShareToken(consultationId: string, token: string) {
-    const want = Buffer.from(this.shareToken(consultationId));
-    const got = Buffer.from(token ?? '');
+  private checkToken(purpose: 'rx-share' | 'phone', consultationId: string, token?: string) {
+    const want = Buffer.from(this.token(purpose, consultationId));
+    const got = Buffer.from(typeof token === 'string' ? token : '');
     return got.length === want.length && timingSafeEqual(got, want);
   }
 
-  shareUrl(consultationId: string) {
-    return `${this.env.STORE_URL.replace(/\/$/, '')}/r?c=${encodeURIComponent(consultationId)}&t=${this.shareToken(consultationId)}`;
+  checkShareToken(consultationId: string, token?: string) {
+    return this.checkToken('rx-share', consultationId, token);
   }
 
-  /** Where the patient follows the call: their booking page, or the public QR page for a kiosk patient. */
+  checkPhoneToken(consultationId: string, token?: string) {
+    return this.checkToken('phone', consultationId, token);
+  }
+
+  /** The token sits after the #, so it is never sent to a web server or written to its logs. */
+  phoneUrl(consultationId: string) {
+    return `${this.env.STORE_URL.replace(/\/$/, '')}/c#${encodeURIComponent(consultationId)}.${this.token('phone', consultationId)}`;
+  }
+
+  shareUrl(consultationId: string) {
+    return `${this.env.STORE_URL.replace(/\/$/, '')}/r?c=${encodeURIComponent(consultationId)}&t=${this.token('rx-share', consultationId)}`;
+  }
+
+  /** Where the patient takes the call: their booking page, or the chat page on their own phone for a centre's patient. */
   private patientLink(m: { consultation: { id: string; organizationId: string | null } }) {
-    return m.consultation.organizationId ? this.shareUrl(m.consultation.id) : `${this.env.STORE_URL.replace(/\/$/, '')}/doctors/bookings/${m.consultation.id}`;
+    return m.consultation.organizationId ? this.phoneUrl(m.consultation.id) : `${this.env.STORE_URL.replace(/\/$/, '')}/doctors/bookings/${m.consultation.id}`;
   }
 
   // ---- doctor actions -------------------------------------------------------------------------
@@ -90,8 +104,8 @@ export class MeetingsService {
     });
     if (clash) throw conflict('MEETING_CLASH', `You already have “${clash.title}” at ${fmtDhaka(clash.startsAt)}`);
 
-    const doctor = await this.prisma.doctor.findUniqueOrThrow({ where: { id: doctorId }, select: { meetLink: true, googleToken: true, user: { select: { name: true } } } });
-    const provider = input.provider ?? (doctor.googleToken ? 'GOOGLE_MEET' : 'LINK');
+    const doctor = await this.prisma.doctor.findUniqueOrThrow({ where: { id: doctorId }, select: { user: { select: { name: true } } } });
+    const provider = input.provider ?? 'LINK';
     const followUp = c.status !== 'CONFIRMED';
     const title = `${followUp ? 'Follow-up' : 'Consultation'} with ${doctor.user.name}`;
     let joinUrl: string;
@@ -107,7 +121,7 @@ export class MeetingsService {
       joinUrl = ev.meetUrl;
       calendarEventId = ev.eventId;
     } else {
-      joinUrl = input.joinUrl ?? doctor.meetLink ?? privateRoom();
+      joinUrl = input.joinUrl ?? this.patientLink({ consultation: c });
     }
     const m = await this.prisma.meeting.create({
       data: { consultationId: c.id, doctorId, customerId: c.customerId, title, agenda: input.agenda, startsAt, endsAt, provider, joinUrl, calendarEventId },
@@ -122,7 +136,7 @@ export class MeetingsService {
 
   /**
    * A scheduled booking the doctor accepts becomes a call both sides are reminded of. Best effort: the booking
-   * itself is already confirmed, so a Google outage only means falling back to the doctor's own room.
+   * itself is already confirmed.
    */
   async forAcceptedBooking(consultationId: string) {
     try {
@@ -132,11 +146,7 @@ export class MeetingsService {
       });
       if (!c?.doctorId || c.kind !== 'SCHEDULED' || c.status !== 'CONFIRMED' || c.channel === 'WHATSAPP' || c.meetings.length) return;
       const minutes = Math.max(5, Math.round((c.endsAt.getTime() - c.startsAt.getTime()) / 60_000));
-      const input = { startsAt: c.startsAt.toISOString(), durationMinutes: Math.min(120, minutes), agenda: '' };
-      await this.schedule(c.doctorId, c.id, input).catch(async (err) => {
-        this.log.warn(`Google Meet for ${c.id} failed, using the doctor's room: ${err}`);
-        await this.schedule(c.doctorId!, c.id, { ...input, provider: 'LINK' });
-      });
+      await this.schedule(c.doctorId, c.id, { startsAt: c.startsAt.toISOString(), durationMinutes: Math.min(120, minutes), agenda: '' });
     } catch (err) {
       this.log.warn(`No call scheduled for ${consultationId}: ${err}`);
     }
@@ -236,10 +246,18 @@ export class MeetingsService {
     return rows.map((m) => this.view(m, userId));
   }
 
+  /** Ours unless the link leads to someone else's service, such as Google Meet. */
+  isOwnCall(joinUrl: string) {
+    return joinUrl.startsWith(`${this.env.STORE_URL.replace(/\/$/, '')}/`) || joinUrl.startsWith('https://meet.jit.si/');
+  }
+
   view(m: MeetingRow, viewerId?: string) {
+    const own = this.isOwnCall(m.joinUrl);
     return {
+      /** True when the call runs in our own audio call; there is then no outside link to open. */
+      own,
       id: m.id, consultationId: m.consultationId, code: m.consultation.code, title: m.title, agenda: m.agenda,
-      startsAt: m.startsAt, endsAt: m.endsAt, provider: m.provider, status: m.status, joinUrl: m.joinUrl,
+      startsAt: m.startsAt, endsAt: m.endsAt, provider: m.provider, status: m.status, joinUrl: own ? '' : m.joinUrl,
       doctor: { name: m.doctor.user.name },
       patient: { name: m.consultation.patientName || m.consultation.customer.name || 'Patient' },
       ...(viewerId ? { role: m.doctor.userId === viewerId ? 'doctor' : 'patient' } : {}),
@@ -293,25 +311,25 @@ export class MeetingsService {
       type: `meeting.${what}` as const, meetingId: m.id, consultationId: m.consultationId, title: m.title, startsAt: m.startsAt.toISOString(),
     };
     const copy = {
-      scheduled: { p: `Video call booked: ${when}`, d: `Call with ${patient} booked for ${when}`, sms: `${doctorName} booked a video call with you for ${when}. Join here: ${patientUrl}` },
-      changed: { p: `Video call moved to ${when}`, d: `Call with ${patient} moved to ${when}`, sms: `Your video call with ${doctorName} moved to ${when}. ${patientUrl}` },
-      link: { p: 'New link for your video call', d: `New Meet link for the call with ${patient}`, sms: `${doctorName} set a new link for your video call on ${when}. Join here: ${patientUrl}` },
-      cancelled: { p: `Video call on ${when} was cancelled`, d: `Call with ${patient} on ${when} cancelled`, sms: `Your video call with ${doctorName} on ${when} was cancelled.` },
-      reminder: { p: `Your video call starts in ${REMIND_MINUTES} minutes`, d: `Call with ${patient} in ${REMIND_MINUTES} minutes`, sms: '' },
-      live: { p: `${doctorName} is ready — join your video call now`, d: `Your call with ${patient} is starting — join now`, sms: `${doctorName} is waiting on the video call. Join now: ${patientUrl}` },
+      scheduled: { p: `Call booked: ${when}`, d: `Call with ${patient} booked for ${when}`, sms: `${doctorName} booked a call with you for ${when}. Join here: ${patientUrl}` },
+      changed: { p: `Call moved to ${when}`, d: `Call with ${patient} moved to ${when}`, sms: `Your call with ${doctorName} moved to ${when}. ${patientUrl}` },
+      link: { p: 'New link for your call', d: `New link for the call with ${patient}`, sms: `${doctorName} set a new link for your call on ${when}. Join here: ${patientUrl}` },
+      cancelled: { p: `Call on ${when} was cancelled`, d: `Call with ${patient} on ${when} cancelled`, sms: `Your call with ${doctorName} on ${when} was cancelled.` },
+      reminder: { p: `Your call starts in ${REMIND_MINUTES} minutes`, d: `Call with ${patient} in ${REMIND_MINUTES} minutes`, sms: '' },
+      live: { p: `${doctorName} is ready for your call`, d: `Your call with ${patient} is starting`, sms: `${doctorName} is ready to call you. Open this page: ${patientUrl}` },
     }[what];
     const patientSms = copy.sms && m.consultation.patientPhone ? { to: m.consultation.patientPhone, text: copy.sms } : undefined;
     const alerts: Alert[] = [
       {
         userId: m.customerId, kind: `meeting.${what}`, title: copy.p, body: m.title,
-        link: `/doctors/bookings/${m.consultationId}`, event, sms: patientSms,
+        link: m.consultation.organizationId ? `/session/${m.consultationId}` : `/doctors/bookings/${m.consultationId}`, event, sms: patientSms,
         // A kiosk's account email belongs to the centre, not the student.
         email: m.consultation.organizationId ? undefined : { to: m.consultation.customer.email, subject: copy.p, text: `${copy.p}\n\n${m.title}\nJoin: ${patientUrl}` },
       },
       {
         userId: m.doctor.userId, kind: `meeting.${what}`, title: copy.d, body: m.title,
         link: `/doctor/bookings?id=${m.consultationId}`, event,
-        email: what === 'reminder' || what === 'live' ? undefined : { to: m.doctor.user.email, subject: copy.d, text: `${copy.d}\nMeet link: ${m.joinUrl}` },
+        email: what === 'reminder' || what === 'live' ? undefined : { to: m.doctor.user.email, subject: copy.d, text: this.isOwnCall(m.joinUrl) ? copy.d : `${copy.d}\nLink: ${m.joinUrl}` },
       },
     ];
     await this.alerts.send(alerts);

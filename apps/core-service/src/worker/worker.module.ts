@@ -5,6 +5,7 @@ import { dhakaMonthKey, previousMonthKey } from '@albarakah/domain';
 import { ENV, type Env, PRISMA } from '@albarakah/nest-common';
 import { ConsultationsModule, ConsultationsService } from '../consultations/consultations.module.js';
 import { DoctorLedger, LiveDesk, LiveDeskModule } from '../consultations/live-desk.module.js';
+import { PartnerBilling } from '../consultations/partner-billing.js';
 import { MailModule, MailOutbox } from '../mail/mail.module.js';
 import { MeetingsService } from '../meetings/meetings.service.js';
 import { PaymentsModule, PaymentsService } from '../payments/payments.module.js';
@@ -36,6 +37,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly consultations: ConsultationsService,
     private readonly desk: LiveDesk,
     private readonly ledger: DoctorLedger,
+    private readonly partnerBilling: PartnerBilling,
     private readonly meetings: MeetingsService,
     private readonly outbox: MailOutbox,
   ) {}
@@ -47,7 +49,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     await this.queue.upsertJobScheduler('release-holds', { every: 60_000 }, { name: 'release-holds' });
     await this.queue.upsertJobScheduler('live-desk', { every: 60_000 }, { name: 'live-desk' });
     await this.queue.upsertJobScheduler('doctor-payouts', { every: 6 * 3_600_000 }, { name: 'doctor-payouts' });
-    // Video-call reminders (10 minutes before) and "join now" alerts to both the patient and the doctor.
+    // Call reminders (10 minutes before) and "join now" alerts to both the patient and the doctor.
     await this.queue.upsertJobScheduler('meetings', { every: 60_000 }, { name: 'meetings' });
     // Emails admins wrote in the admin panel, a batch at a time.
     await this.queue.upsertJobScheduler('mail-outbox', { every: 10_000 }, { name: 'mail-outbox' });
@@ -76,12 +78,14 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Credits any missed session, then gathers last month's earnings into payouts for admins to pay. */
+  /** Credits any missed session, gathers last month's earnings into payouts, and bills the partners for theirs. */
   private async doctorPayouts() {
     await this.ledger.backfill();
     const month = previousMonthKey(dhakaMonthKey(new Date()));
     const drafted = await this.ledger.draftPayouts(month);
     if (drafted) this.log.log(`Drafted ${drafted} doctor payout(s) for ${month}`);
+    const billed = await this.partnerBilling.draft(month);
+    if (billed) this.log.log(`Billed ${billed} partner(s) for ${month}`);
   }
 
   async onModuleDestroy() {

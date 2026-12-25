@@ -163,6 +163,7 @@ model User {
   emailsReceived    EmailRecipient[] @relation("EmailReceived")
 
   @@index([kioskOrgId])
+  pushSubscriptions PushSubscription[]
 }
 
 /// A partner such as a university medical centre. Its kiosks book on its account and it is billed monthly.
@@ -199,6 +200,73 @@ model Organization {
 
   kiosks        User[]
   consultations Consultation[]
+  patients      CentrePatient[]
+  invoices      PartnerInvoice[]
+}
+
+/// One person seen at a partner centre: created on their first visit, reused on every later one.
+model CentrePatient {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  phone          String
+  /// Student or staff ID at the centre.
+  memberId       String?
+  birthYear      Int?
+  sex            String       @default("")
+  /// The latest photo, a private bucket key.
+  photoKey       String?
+  allergies      String       @default("")
+  conditions     String       @default("")
+  medications    String       @default("")
+  lastVisitAt    DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  consultations Consultation[]
+
+  @@unique([organizationId, memberId])
+  @@index([organizationId, phone])
+  @@index([organizationId, lastVisitAt(sort: Desc)])
+}
+
+/// What a partner owes for one month: every completed visit not billed before.
+model PartnerInvoice {
+  id             String       @id @default(cuid())
+  /// Printed on the bill, e.g. DIU-2026-12.
+  number         String       @unique
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  /// YYYY-MM in Dhaka time.
+  month          String
+  sessions       Int
+  amountPoisha   Int
+  status         PayoutStatus @default(PENDING)
+  dueAt          DateTime
+  method         String?
+  reference      String?
+  paidAt         DateTime?
+  paidById       String?
+  createdAt      DateTime     @default(now())
+
+  consultations Consultation[]
+
+  @@unique([organizationId, month])
+  @@index([status, month])
+}
+
+/// A browser that asked to be told about new patients even when the portal is closed.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model OtpCode {
@@ -558,6 +626,16 @@ model Consultation {
   patientName   String?
   /// Student or staff ID at the organisation.
   memberId      String?
+  /// The centre's own record of this person, so every visit adds to one history.
+  patientId     String?
+  patient       CentrePatient?      @relation(fields: [patientId], references: [id])
+  /// Private bucket key of the photo taken at the start of this visit.
+  photoKey      String?
+  /// Talk time on our own audio call, added up over every call of the visit.
+  callSeconds   Int                 @default(0)
+  /// The month-end bill this visit was charged on; empty until then.
+  partnerInvoiceId String?
+  partnerInvoice   PartnerInvoice?  @relation(fields: [partnerInvoiceId], references: [id], onDelete: SetNull)
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
@@ -573,6 +651,8 @@ model Consultation {
   @@index([kind, status])
   @@index([doctorId, ratedAt])
   @@index([organizationId, startsAt])
+  @@index([patientId, createdAt(sort: Desc)])
+  @@index([partnerInvoiceId])
 }
 
 /// What the platform owes a doctor: credited per completed session, debited when paid out.
@@ -791,6 +871,8 @@ model ConsultationMessage {
   fileKey        String?
   fileName       String?
   contentType    String?
+  /// Sent from the patient's own phone after scanning the QR code, not from the desk or a signed-in account.
+  viaPhone       Boolean      @default(false)
   /// When the other side first saw it.
   readAt         DateTime?
   createdAt      DateTime     @default(now())

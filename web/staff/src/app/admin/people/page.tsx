@@ -331,7 +331,7 @@ function TierPicker({ value, onChange }: { value: Tier; onChange: (v: Tier) => v
     <label className="field span">Doctor type
       <select className="input" value={value} onChange={(e) => onChange(e.target.value as Tier)}>
         <option value="SPECIALIST">{TIER.SPECIALIST} — booked in daily 2–4 hour slots</option>
-        <option value="INTERN">{TIER.INTERN} — takes instant prepaid video calls</option>
+        <option value="INTERN">{TIER.INTERN} — takes instant prepaid calls</option>
       </select>
     </label>
   );

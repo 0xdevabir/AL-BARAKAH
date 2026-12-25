@@ -11,20 +11,20 @@ export const LANGUAGES = ['Bangla', 'English', 'Hindi', 'Urdu', 'Arabic', 'Sylhe
 /** Everything a doctor edits about how patients see them. Numbers stay strings while typing. */
 export interface ProfileForm {
   name: string; photoUrl: string; qualifications: string; experienceYears: string; workplace: string;
-  languages: string[]; bio: string; meetLink: string; whatsapp: string;
+  languages: string[]; bio: string; whatsapp: string;
 }
 
 export const formFrom = (me: DoctorMe): ProfileForm => ({
   name: me.user.name, photoUrl: me.photoUrl ?? '', qualifications: me.qualifications ?? '',
   experienceYears: me.experienceYears ? String(me.experienceYears) : '', workplace: me.workplace ?? '',
   languages: me.languages?.length ? me.languages : ['Bangla', 'English'], bio: me.bio ?? '',
-  meetLink: me.meetLink ?? '', whatsapp: me.whatsapp ?? '',
+  whatsapp: me.whatsapp ?? '',
 });
 
 export const bodyFrom = (f: ProfileForm) => ({
   name: f.name.trim(), photoUrl: f.photoUrl.trim(), qualifications: f.qualifications.trim(),
   experienceYears: Math.min(70, Math.max(0, Math.round(Number(f.experienceYears) || 0))), workplace: f.workplace.trim(),
-  languages: f.languages, bio: f.bio.trim(), meetLink: f.meetLink.trim(), whatsapp: f.whatsapp.trim(),
+  languages: f.languages, bio: f.bio.trim(), whatsapp: f.whatsapp.trim(),
 });
 
 export const sameForm = (a: ProfileForm, b: ProfileForm) => JSON.stringify(bodyFrom(a)) === JSON.stringify(bodyFrom(b));
@@ -36,7 +36,6 @@ export const previewOf = (me: DoctorMe, f: ProfileForm, consultations = 0): Doct
   experienceYears: Number(f.experienceYears) || 0, workplace: f.workplace.trim(), languages: f.languages, consultations,
 });
 
-export const meetLinkBad = (v: string) => !!v && !/^https:\/\/\S+$/.test(v.trim());
 export const phoneBad = (v: string) => !!v && !/^(\+?88)?01[3-9]\d{8}$/.test(v.replace(/[\s-]/g, ''));
 
 type Set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => void;
@@ -137,17 +136,10 @@ export function CallFields({ me, f, set }: { me: DoctorMe; f: ProfileForm; set: 
   return (
     <>
       {me.channels.includes('GOOGLE_MEET') ? (
-        <label className="field">
-          <span>🎥 Google Meet room</span>
-          <input className="input" inputMode="url" placeholder="https://meet.google.com/abc-defg-hij" value={f.meetLink} onChange={(e) => set('meetLink', e.target.value)} />
-          {meetLinkBad(f.meetLink) ? (
-            <span className="error small">Must be a link that starts with https://</span>
-          ) : (
-            <span className="muted small">
-              Create one permanent room at <a href="https://meet.google.com/" target="_blank" rel="noreferrer">meet.google.com</a> → New meeting → Create a meeting for later, then paste it here. Every patient joins the same room at their time.
-            </span>
-          )}
-        </label>
+        <div className="notice">
+          <strong>Audio calls inside BarakaBari</strong>
+          <span className="muted small" style={{ display: 'block' }}>You ring patients from this portal and they answer in theirs. Nothing to set up: just allow the microphone the first time.</span>
+        </div>
       ) : null}
       {me.channels.includes('WHATSAPP') ? (
         <label className="field">

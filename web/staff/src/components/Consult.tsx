@@ -4,10 +4,10 @@ import { careArea, DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albaraka
 import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
-import { api, useApi, useGet } from '@/lib/api';
+import { api, useGet } from '@/lib/api';
 import { message, telLink } from '@/lib/app';
 import {
-  type Booking, canClose, CHANNEL, type DoctorMe, FREQ, freqLabel, joinLink, loadTemplates, type PatientHistory, patientOf, printRx, type RxPhoto, type RxTemplate, rxText,
+  type Booking, canClose, canRing, CHANNEL, type DoctorMe, FREQ, freqLabel, loadTemplates, outsideCall, type PastVisit, type PatientHistory, patientOf, printRx, type RxPhoto, type RxTemplate, rxText,
   rxWarnings, saveTemplates, visitLabel,
 } from '@/lib/doctor';
 import { clearDraft, EMPTY_ITEM, savedLabel, useVisitDraft } from '@/lib/draft';
@@ -32,22 +32,25 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
   const { data: hist } = useGet<PatientHistory>(b.organization ? null : `/doctor/patients/${b.customerId}`, { staleMs: 60_000 });
   const [tab, setTab] = useState<'visit' | 'history' | 'chat'>(() => (typeof location !== 'undefined' && new URLSearchParams(location.search).get('chat') ? 'chat' : 'visit'));
-  const [joined, setJoined] = useState(false);
+  const { data: ctx } = useGet<CareContext>(`/doctor/bookings/${b.id}/context`, { staleMs: 30_000 });
   const dock = useVisitDock();
   const docked = dock.openId === b.id;
-  const { user } = useApi();
   const now = Date.now();
-  // A call the doctor scheduled has its own Meet link; otherwise their room, WhatsApp, or the instant room.
-  const join = b.nextCall?.joinUrl ?? joinLink(b.channel, me, b.patientPhone, b.videoLink);
+  const outside = outsideCall(b);
   const live = b.status === 'CONFIRMED' && new Date(b.startsAt).getTime() - 10 * 60_000 <= now && new Date(b.endsAt).getTime() >= now;
   // A kiosk account is shared by many students, so its history belongs to nobody in particular.
   const past = b.organization ? [] : hist?.visits.filter((v) => v.id !== b.id) ?? [];
   const lastRx = past.find((v) => v.prescription?.items.length)?.prescription ?? null;
   const visitNo = hist ? hist.visits.filter((v) => v.status === 'COMPLETED' && v.id !== b.id).length + 1 : 0;
   const writable = b.status === 'CONFIRMED' && canClose(b, now);
-  // The guided steps: join → write → complete. Step 1 counts as done once they tap Join or the slot has begun.
-  const step = b.status !== 'CONFIRMED' ? 3 : joined || new Date(b.startsAt).getTime() <= now ? 1 : 0;
   const kiosk = !!b.organization;
+  const visits = kiosk ? ctx?.history.length ?? 0 : past.length;
+
+  /** The visit panel carries the call, so the booking sheet steps out of the way. */
+  function ring() {
+    dock.call(b.id);
+    onDone();
+  }
   // Handwritten-prescription photos can be added during the call and for two days after closing it.
   const photosOpen = b.status === 'CONFIRMED' ? writable : b.status === 'COMPLETED' && now - new Date(b.endsAt).getTime() < 48 * 3_600_000;
   const { data: photos } = useGet<RxPhoto[]>(`/doctor/bookings/${b.id}/rx-photos`, { staleMs: 60_000 });
@@ -79,18 +82,19 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
   return (
     <div className="stack">
       <div className="patient-card">
-        <span className="pt-avatar" aria-hidden="true">{initials(patientOf(b))}</span>
+        <PatientFace name={patientOf(b)} url={ctx?.photoUrl} />
         <span className="grow" style={{ minWidth: 0 }}>
           <strong className="ellipsis" style={{ display: 'block' }}>{patientOf(b)}</strong>
           <span className="muted small mono">{kiosk ? `${b.organization!.name}${b.memberId ? ` · ID ${b.memberId}` : ''}` : b.patientPhone}</span>
           <span className="pt-tags">
             {kiosk ? <span className="chip">🏫 Kiosk</span> : null}
             {b.areaLabel ? <span className="chip">{b.areaLabel}</span> : null}
-            {hist && !kiosk ? <span className={`chip${visitNo === 1 ? ' live' : ''}`}>{visitLabel(visitNo)}</span> : null}
+            {kiosk ? (ctx ? <span className={`chip${ctx.previousVisits ? '' : ' live'}`}>{visitLabel(ctx.previousVisits + 1)}</span> : null)
+              : hist ? <span className={`chip${visitNo === 1 ? ' live' : ''}`}>{visitLabel(visitNo)}</span> : null}
             {lastRx?.diagnosis ? <span className="chip">Last: {lastRx.diagnosis}</span> : null}
           </span>
         </span>
-        <a className="btn small" href={telLink(b.patientPhone)} aria-label="Call the patient"><Icon name="phone" size={16} /></a>
+        <a className="btn small" href={telLink(b.patientPhone)} aria-label="Phone number, for a mobile call">SIM</a>
       </div>
 
       <div className="consult-when">
@@ -105,29 +109,16 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
 
       {b.status === 'CONFIRMED' ? (
         <ol className="guide" aria-label="Steps">
-          <li className={step > 0 ? 'done' : 'now'}>
-            <b>{step > 0 ? '✓' : 1}</b>
+          <li className="now">
+            <b>1</b>
             <span className="grow">
-              <strong>Start the call</strong>
-              <span className="muted small">{b.nextCall ? (b.nextCall.provider === 'GOOGLE_MEET' ? 'Opens the Google Meet for this visit' : 'Opens the video room for this visit') : b.channel === 'GOOGLE_MEET' ? 'Opens your Meet room' : b.channel === 'IN_APP' ? 'Opens the video room' : 'Opens WhatsApp to the patient'}</span>
+              <strong>Call the patient</strong>
+              <span className="muted small">{kiosk ? `Rings the kiosk at ${b.organization!.name}` : 'Rings their phone in the app, with notes and prescription beside it'}</span>
             </span>
-            {join ? (
-              <a
-                className={`btn small${live ? ' care' : ''}`}
-                href={join}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => {
-                  setJoined(true);
-                  // The note taker floats over the portal while the call runs in its own tab.
-                  dock.open(b.id);
-                }}
-              >
-                <Icon name="video" size={16} /> Join
-              </a>
-            ) : null}
+            {outside ? <a className="btn small ghost" href={outside.href} target="_blank" rel="noreferrer" onClick={() => dock.open(b.id)}>{outside.label}</a> : null}
+            {canRing(b) ? <button type="button" className={`btn small${live ? ' care' : ''}`} onClick={ring}><Icon name="phone" size={16} /> Call</button> : null}
           </li>
-          <li className={step === 1 ? 'now' : undefined}>
+          <li>
             <b>2</b>
             <span className="grow">
               <strong>Write the prescription</strong>
@@ -143,10 +134,10 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
           </li>
         </ol>
       ) : null}
-      {b.channel === 'GOOGLE_MEET' && me && !me.meetLink && !b.nextCall ? <p className="error small">Add your Meet link in Profile, or connect Google there, so you can join.</p> : null}
+
       {b.status !== 'NO_SHOW' ? (
         <button type="button" className="btn" disabled={docked} onClick={() => dock.open(b.id)}>
-          <Icon name="list" size={18} /> {docked ? 'Note taker is open' : 'Open the floating note taker'}
+          <Icon name="list" size={18} /> {docked ? 'The visit panel is open' : 'Open the visit panel'}
         </button>
       ) : null}
       <BookingCalls b={b} />
@@ -163,19 +154,21 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
         options={[
           { value: 'visit', label: 'This visit' },
           { value: 'chat', label: 'Messages' },
-          ...(kiosk ? [] : [{ value: 'history' as const, label: `Past visits${past.length ? ` · ${past.length}` : ''}` }]),
+          { value: 'history', label: `Past visits${visits ? ` · ${visits}` : ''}` },
         ]}
       />
       {tab === 'chat' ? (
-        <div style={{ height: 'min(520px, 60dvh)' }}><ChatPanel api={api} consultationId={b.id} me={user?.id} /></div>
-      ) : tab === 'history' && !kiosk ? (
+        <div style={{ height: 'min(520px, 60dvh)' }}><ChatPanel api={api} consultationId={b.id} /></div>
+      ) : tab === 'history' && kiosk ? (
+        <PastVisits rows={ctx?.history ?? []} />
+      ) : tab === 'history' ? (
         <History customerId={b.customerId} exclude={b.id} me={me} />
       ) : (
         <>
-          {photosOpen || photos?.length ? <RxPhotos id={b.id} photos={photos ?? []} editable={photosOpen} /> : null}
+          {photosOpen || photos?.length ? <RxPhotos id={b.id} photos={photos ?? []} editable={photosOpen} readable={writable} /> : null}
           {b.status === 'CONFIRMED' ? (
             !writable ? <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
-            : docked ? <p className="notice">You are writing this prescription in the floating note taker. Finish and send it from there.</p>
+            : docked ? <p className="notice">You are writing this prescription in the visit panel. Finish and send it from there.</p>
             : <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={onDone} />
           ) : (
             <Outcome b={b} me={me} photos={photos?.length ?? 0} />
@@ -538,9 +531,10 @@ const RX_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 
 /**
  * Photos of a prescription written on the doctor's own paper. They reach the patient's app with the visit,
- * or straight away if added after closing it (allowed for two days).
+ * or straight away if added after closing it (allowed for two days). While the prescription is still being written
+ * (`readable`), a scan is also read into it for the doctor to check.
  */
-export function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto[]; editable: boolean }) {
+export function RxPhotos({ id, photos, editable, readable = false }: { id: string; photos: RxPhoto[]; editable: boolean; readable?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -588,7 +582,7 @@ export function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto
         <span className="small"><strong>Handwritten ℞</strong> <span className="muted">· {photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
         {editable && photos.length < 6 ? (
           <span className="row" style={{ gap: 6 }}>
-            <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>Scan to PDF</button>
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>{readable ? 'Photograph & read' : 'Scan to PDF'}</button>
             <label className={`btn small${busy ? ' disabled' : ''}`}>
               {busy ? 'Uploading…' : 'Upload'}
               <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden disabled={busy} onChange={(e) => void add(e.target.files)} />
@@ -596,7 +590,7 @@ export function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto
           </span>
         ) : null}
       </div>
-      <ScanSheet open={scanning} bookingId={id} onClose={() => setScanning(false)} />
+      <ScanSheet open={scanning} bookingId={id} read={readable} onClose={() => setScanning(false)} />
       {photos.length ? (
         <div className="rx-photos">
           {photos.map((p) => (
@@ -609,16 +603,20 @@ export function RxPhotos({ id, photos, editable }: { id: string; photos: RxPhoto
           ))}
         </div>
       ) : editable ? (
-        <p className="muted small" style={{ margin: 0 }}>Wrote it on your own pad? Take a clear photo of each page and add it here.</p>
+        <p className="muted small" style={{ margin: 0 }}>Wrote it on your own pad? {readable ? 'Photograph it: it is saved as a PDF and typed out here for you to check.' : 'Take a clear photo of each page and add it here.'}</p>
       ) : null}
     </div>
   );
 }
 
-interface CareContext {
+export interface CareContext {
   health: { dateOfBirth: string | null; sex: string; weightKg: number | null; bloodGroup: string; allergies: string; conditions: string; medications: string; updatedAt: string | null };
   files: { id: string; name: string; kind?: string; contentType: string; url: string }[];
   previousVisits: number;
+  history: PastVisit[];
+  /** The photo taken at the centre when this visit was asked for. */
+  photoUrl: string | null;
+  firstSeenAt: string | null;
   triage: Triage | null;
   areaLabel: string | null;
   kiosk: { organization: { name: string; code: string } | null; patientName: string | null; memberId: string | null } | null;
@@ -631,14 +629,35 @@ const ageOf = (dob: string) => {
 };
 
 /** What the patient told the system before the call: who it is for, the problem, how long and how bad. */
-function TriageCard({ t, area }: { t: Triage; area: string | null }) {
+function TriageCard({ t, area, name }: { t: Triage; area: string | null; name?: string | null }) {
   return (
     <div className="group">
       <div className="row between"><span className="muted small">Asked for</span><span className="small">{area ?? careArea(t.area).label}</span></div>
-      <div className="row between"><span className="muted small">Patient</span><span className="small">{t.forWhom === 'SELF' ? 'Self' : 'Someone else'} · {t.age} y · {t.sex.toLowerCase()}</span></div>
+      <div className="row between"><span className="muted small">Patient</span><span className="small">{name || (t.forWhom === 'SELF' ? 'Self' : 'Someone else')} · {t.age} y · {t.sex.toLowerCase()}</span></div>
       {t.symptoms.length ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Symptoms</span><span className="small" style={{ textAlign: 'right' }}>{t.symptoms.join(', ')}</span></div> : null}
       <div className="row between"><span className="muted small">For</span><span className="small">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span></div>
     </div>
+  );
+}
+
+function PatientFace({ name, url }: { name: string; url?: string | null }) {
+  // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+  return url ? <img className="pt-avatar" src={url} alt={name} /> : <span className="pt-avatar" aria-hidden="true">{initials(name)}</span>;
+}
+
+/** What earlier doctors found and prescribed, newest first. */
+function PastVisits({ rows }: { rows: PastVisit[] }) {
+  if (!rows.length) return <p className="muted small" style={{ margin: 0 }}>This is their first visit.</p>;
+  return (
+    <ul className="past-visits">
+      {rows.map((v) => (
+        <li key={v.id}>
+          <strong>{v.diagnosis || v.reason || 'Visit'}</strong>
+          <span className="muted small">{fmtDay(v.startsAt)}{v.doctor ? ` · ${v.doctor}` : ''} · {v.code}</span>
+          {v.medicines.length ? <span className="small">{v.medicines.join(', ')}</span> : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -662,12 +681,16 @@ export function PatientContext({ id }: { id: string }) {
       {t?.redFlags.length ? (
         <div className="error small" role="alert"><strong>Warning signs reported:</strong> {t.redFlags.join(', ')}. Consider sending the patient to emergency care.</div>
       ) : null}
+      {data.photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+        <a href={data.photoUrl} target="_blank" rel="noreferrer"><img className="visit-face" src={data.photoUrl} alt="The patient, photographed before this visit" /></a>
+      ) : null}
       {data.kiosk ? (
         <p className="muted small" style={{ margin: 0 }}>
-          🏫 Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}. The centre is billed; nothing to collect.
+          🏫 Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}{data.firstSeenAt ? ` · first seen ${fmtDay(data.firstSeenAt)}` : ''}. The centre is billed; nothing to collect.
         </p>
       ) : null}
-      {t ? <TriageCard t={t} area={data.areaLabel} /> : null}
+      {t ? <TriageCard t={t} area={data.areaLabel} name={data.kiosk?.patientName} /> : null}
       {h.allergies ? <div className="error small" role="note"><strong>Allergies:</strong> {h.allergies}</div> : null}
       {profile ? (
         <div className="group">
@@ -682,8 +705,14 @@ export function PatientContext({ id }: { id: string }) {
           ))}
         </div>
       ) : (
-        <p className="muted small" style={{ margin: 0 }}>{data.kiosk ? 'Kiosk patients have no saved health profile.' : 'The patient has not filled in a health profile.'} Ask about allergies and current medicines.</p>
+        <p className="muted small" style={{ margin: 0 }}>{data.kiosk ? 'The centre has no allergies or conditions on file.' : 'The patient has not filled in a health profile.'} Ask about allergies and current medicines.</p>
       )}
+      {data.history.length ? (
+        <>
+          <p className="group-label" style={{ margin: '6px 2px 0' }}>Past visits · {data.previousVisits}</p>
+          <PastVisits rows={data.history.slice(0, 5)} />
+        </>
+      ) : null}
     </div>
   );
 }

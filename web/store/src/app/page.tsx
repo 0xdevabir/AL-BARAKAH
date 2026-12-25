@@ -43,13 +43,13 @@ async function loadHome() {
 
 const STEPS = [
   { t: 'Tell us what’s wrong', b: 'Pick a symptom or a doctor. Takes under a minute.', icon: <path d="M4 6h16M4 12h10M4 18h7" /> },
-  { t: 'Talk on video', b: 'A BMDC-registered doctor joins the call, or calls you on WhatsApp.', icon: <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" /> },
+  { t: 'Talk on a call', b: 'A BMDC-registered doctor rings you in the app, with a chat for photos.', icon: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /> },
   { t: 'Get your prescription', b: 'It lands in the app. Order the medicines in one tap, delivered home.', icon: <><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 13l2 2 4-4" /></> },
 ];
 
 const CARE_POINTS = [
   'BMDC-registered doctors only, checked by our team',
-  'Video call or WhatsApp, whichever works for you',
+  'A private audio call, with chat for photos and reports',
   'Digital prescription you can show at any pharmacy',
   'Follow-up calls booked by your doctor',
 ];
@@ -100,7 +100,7 @@ export default async function HomePage() {
           </h1>
           <p className="dh-bn" lang="bn">ঘরে বসেই ডাক্তার দেখান</p>
           <p className="dh-lede">
-            Verified doctors on video, from home. Your prescription arrives in the app and medicines come to your door.
+            Verified doctors on call, from home. Your prescription arrives in the app and medicines come to your door.
           </p>
 
           <DoctorFinder doctors={doctors} />
@@ -253,7 +253,7 @@ export default async function HomePage() {
           <div className="dh-care-copy">
             <span className="dh-kicker">Care from home</span>
             <h2 id="dh-care">A real clinic visit, without the waiting room.</h2>
-            <p>Your doctor sees you on video, writes the prescription in the app and keeps your history in one place, so a follow-up takes one tap.</p>
+            <p>Your doctor talks to you, writes the prescription in the app and keeps your history in one place, so a follow-up takes one tap.</p>
             <ul className="dh-checks">
               {CARE_POINTS.map((t) => (
                 <li key={t}>
@@ -320,7 +320,7 @@ export default async function HomePage() {
         </section>
 
         <p className="dh-emergency">
-          <b>Emergency?</b> Chest pain, trouble breathing or heavy bleeding needs a hospital, not a video call. Call <a href="tel:999">999</a>.
+          <b>Emergency?</b> Chest pain, trouble breathing or heavy bleeding needs a hospital, not a phone call. Call <a href="tel:999">999</a>.
         </p>
       </div>
     </div>

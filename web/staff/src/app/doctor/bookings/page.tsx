@@ -88,7 +88,7 @@ function DoctorBookings() {
       <LargeTitle action={filtered.length ? <button type="button" className="btn small ghost" onClick={exportCsv}>Export CSV</button> : undefined}>Bookings</LargeTitle>
       {scope === 'upcoming' && nextCalls.length ? (
         <section className="stack" style={{ gap: 8, marginBottom: 18 }}>
-          <p className="group-label" style={{ margin: '0 2px' }}>Upcoming video calls</p>
+          <p className="group-label" style={{ margin: '0 2px' }}>Upcoming calls</p>
           {nextCalls.map((m) => <CallCard key={m.id} m={m} />)}
         </section>
       ) : null}
@@ -126,7 +126,7 @@ function DoctorBookings() {
               const msgs = unread?.byConsultation[b.id] ?? 0;
               return (
                 <button key={b.id} className="press" onClick={() => setOpen(b)}>
-                  <span className="cell-icon"><Icon name={b.channel === 'WHATSAPP' ? 'phone' : 'video'} size={18} /></span>
+                  <span className="cell-icon"><Icon name="phone" size={18} /></span>
                   <span className="cell-main">
                     <strong>{fmtTime(b.startsAt)} · {patientOf(b)}</strong>
                     <span className="cell-sub">{b.prescription?.diagnosis || b.reason || CHANNEL[b.channel]} · {b.code}{b.nextCall && b.status !== 'CONFIRMED' ? ` · follow-up ${fmtDay(b.nextCall.startsAt)}` : ''}</span>

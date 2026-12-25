@@ -41,7 +41,7 @@ const tabs = [
     match: ['/doctors/bookings'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" />
+        <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
       </svg>
     ),
   },
@@ -111,7 +111,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   // /r is the prescription a kiosk patient opens from a QR code: just the page, no app chrome.
-  const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout') || pathname === '/r';
+  const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout') || pathname === '/r' || pathname === '/c';
   const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart');
   const activeIndex = tabFor(pathname);
   // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
@@ -177,8 +177,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
-      {/* Rings when a doctor starts a video call, and drops a banner 10 minutes before. */}
-      <CallAlerts api={api} enabled={!!user && !portal} onOpenChat={(id) => router.push(`/doctors/bookings/${id}?chat=1`)} />
+      {/* Rings when the doctor calls, and drops a banner 10 minutes before a booked call. */}
+      <CallAlerts
+        api={api}
+        enabled={!!user && !portal}
+        onOpenChat={(id) => router.push(`/doctors/bookings/${id}?chat=1`)}
+        visitLink={(id) => `/doctors/bookings/${id}`}
+        go={(link) => router.push(link)}
+      />
       {!hideBar && (
         <div className="fabs">
           {farDown ? (

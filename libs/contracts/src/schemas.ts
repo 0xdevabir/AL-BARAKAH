@@ -210,7 +210,10 @@ export const instantConsultSchema = z.object({
   triage: triageSchema.optional(),
   patientName: z.string().trim().min(2).max(80).optional(),
   memberId: z.string().trim().min(1).max(40).optional(),
+  /** The picture taken before the questions, from POST visit-photos/upload-url. */
+  photoKey: z.string().min(1).max(200).optional(),
 });
+export const visitPhotoSchema = z.object({ contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']) });
 /** A doctor takes or turns down a paid consultation. */
 export const consultationRespondSchema = z.object({
   accept: z.boolean(),
@@ -227,8 +230,7 @@ export const doctorSchema = z.object({
   channels: z.array(consultationChannelSchema).min(1),
   meetLink: z.url().startsWith('https://').optional(),
   whatsapp: phoneSchema.optional(),
-}).refine((d) => !d.channels.includes('GOOGLE_MEET') || !!d.meetLink, { message: 'Add a Google Meet link', path: ['meetLink'] })
-  .refine((d) => !d.channels.includes('WHATSAPP') || !!d.whatsapp, { message: 'Add a WhatsApp number', path: ['whatsapp'] });
+}).refine((d) => !d.channels.includes('WHATSAPP') || !!d.whatsapp, { message: 'Add a WhatsApp number', path: ['whatsapp'] });
 export const availabilitySchema = z.object({
   windows: z.array(z.object({
     weekday: z.number().int().min(0).max(6),
@@ -399,6 +401,15 @@ export const partnerSessionSchema = z.object({
   triage: triageSchema,
   patientName: z.string().trim().min(2).max(80),
   memberId: z.string().trim().min(1).max(40).optional(),
+  photoKey: z.string().min(1).max(200).optional(),
+});
+/** What the centre knows about a student between visits; doctors see it before the call. */
+export const centrePatientSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  phone: z.union([z.literal(''), phoneSchema]).optional(),
+  allergies: z.string().trim().max(500).optional(),
+  conditions: z.string().trim().max(500).optional(),
+  medications: z.string().trim().max(500).optional(),
 });
 export const payoutPaySchema = z.object({
   method: z.string().trim().min(2).max(40),
@@ -445,6 +456,34 @@ export const chatMessageSchema = z.object({
     contentType: z.enum(CHAT_FILE_TYPES),
   }).optional(),
 }).refine((m) => m.body.length > 0 || !!m.file, { message: 'Write a message or attach a file' });
+
+// ---- our own audio call ------------------------------------------------------------------------
+
+const peerId = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
+/** Identifies one open browser tab, so a call answered on one device stops ringing on the others. */
+export const callPeerSchema = z.object({ peer: peerId });
+export const callRefSchema = z.object({ callId: z.uuid(), peer: peerId });
+export const callSignalSchema = z.object({
+  callId: z.uuid(),
+  from: peerId,
+  to: peerId,
+  kind: z.enum(['offer', 'answer', 'ice']),
+  /** The session description, or the network candidate as JSON. */
+  data: z.string().min(1).max(20_000),
+});
+
+// ---- notifications on the device ---------------------------------------------------------------
+
+const b64url = z.string().regex(/^[A-Za-z0-9_-]+=*$/);
+export const pushSubscribeSchema = z.object({
+  endpoint: z.url().startsWith('https://').max(1000),
+  keys: z.object({ p256dh: b64url.max(200), auth: b64url.max(60) }),
+});
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string().min(1).max(1000) });
+
+// ---- reading a handwritten prescription --------------------------------------------------------
+
+export const rxReadSchema = z.object({ keys: z.array(z.string().min(1).max(200)).min(1).max(4) });
 
 /** What the floating note taker saves while the doctor works; never shown to the patient. Lines may be half-typed. */
 const draftItemSchema = z.object({

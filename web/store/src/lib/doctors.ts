@@ -17,9 +17,9 @@ export interface Doctor extends DoctorPublic {
 }
 
 export const CHANNEL: Record<Channel, { label: string; hint: string; icon: string }> = {
-  GOOGLE_MEET: { label: 'Video call', hint: 'Google Meet link, no app needed', icon: '🎥' },
-  WHATSAPP: { label: 'WhatsApp call', hint: 'The doctor calls your number', icon: '📞' },
-  IN_APP: { label: 'Instant video call', hint: 'Opens in your browser once the doctor picks up', icon: '⚡' },
+  GOOGLE_MEET: { label: 'Audio call', hint: 'The doctor rings you here, no other app needed', icon: '📞' },
+  WHATSAPP: { label: 'WhatsApp call', hint: 'The doctor calls your number', icon: '💬' },
+  IN_APP: { label: 'Instant call', hint: 'The first free doctor rings you here', icon: '⚡' },
 };
 
 /** Calendar day in Bangladesh, e.g. "2026-11-04", whatever the device timezone. */

@@ -342,6 +342,8 @@ export type OrganizationWhereInput = {
   careAreas?: Prisma.StringNullableListFilter<"Organization">
   kiosks?: Prisma.UserListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
+  patients?: Prisma.CentrePatientListRelationFilter
+  invoices?: Prisma.PartnerInvoiceListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -368,6 +370,8 @@ export type OrganizationOrderByWithRelationInput = {
   careAreas?: Prisma.SortOrder
   kiosks?: Prisma.UserOrderByRelationAggregateInput
   consultations?: Prisma.ConsultationOrderByRelationAggregateInput
+  patients?: Prisma.CentrePatientOrderByRelationAggregateInput
+  invoices?: Prisma.PartnerInvoiceOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -397,6 +401,8 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   careAreas?: Prisma.StringNullableListFilter<"Organization">
   kiosks?: Prisma.UserListRelationFilter
   consultations?: Prisma.ConsultationListRelationFilter
+  patients?: Prisma.CentrePatientListRelationFilter
+  invoices?: Prisma.PartnerInvoiceListRelationFilter
 }, "id" | "code" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -479,6 +485,8 @@ export type OrganizationCreateInput = {
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
   consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -505,6 +513,8 @@ export type OrganizationUncheckedCreateInput = {
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientUncheckedCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -531,6 +541,8 @@ export type OrganizationUpdateInput = {
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
   consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -557,6 +569,8 @@ export type OrganizationUncheckedUpdateInput = {
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUncheckedUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -722,6 +736,11 @@ export type OrganizationSumOrderByAggregateInput = {
   ratePoisha?: Prisma.SortOrder
 }
 
+export type OrganizationScalarRelationFilter = {
+  is?: Prisma.OrganizationWhereInput
+  isNot?: Prisma.OrganizationWhereInput
+}
+
 export type OrganizationCreateNestedOneWithoutKiosksInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutKiosksInput, Prisma.OrganizationUncheckedCreateWithoutKiosksInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutKiosksInput
@@ -753,6 +772,34 @@ export type NullableIntFieldUpdateOperationsInput = {
 export type OrganizationUpdatecareAreasInput = {
   set?: string[]
   push?: string | string[]
+}
+
+export type OrganizationCreateNestedOneWithoutPatientsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPatientsInput, Prisma.OrganizationUncheckedCreateWithoutPatientsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPatientsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutPatientsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPatientsInput, Prisma.OrganizationUncheckedCreateWithoutPatientsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPatientsInput
+  upsert?: Prisma.OrganizationUpsertWithoutPatientsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPatientsInput, Prisma.OrganizationUpdateWithoutPatientsInput>, Prisma.OrganizationUncheckedUpdateWithoutPatientsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutInvoicesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutInvoicesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutInvoicesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutInvoicesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutInvoicesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutInvoicesInput
+  upsert?: Prisma.OrganizationUpsertWithoutInvoicesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutInvoicesInput, Prisma.OrganizationUpdateWithoutInvoicesInput>, Prisma.OrganizationUncheckedUpdateWithoutInvoicesInput>
 }
 
 export type OrganizationCreateNestedOneWithoutConsultationsInput = {
@@ -794,6 +841,8 @@ export type OrganizationCreateWithoutKiosksInput = {
   memberIdRequired?: boolean
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutKiosksInput = {
@@ -819,6 +868,8 @@ export type OrganizationUncheckedCreateWithoutKiosksInput = {
   memberIdRequired?: boolean
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientUncheckedCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutKiosksInput = {
@@ -860,6 +911,8 @@ export type OrganizationUpdateWithoutKiosksInput = {
   memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutKiosksInput = {
@@ -885,6 +938,256 @@ export type OrganizationUncheckedUpdateWithoutKiosksInput = {
   memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUncheckedUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutPatientsInput = {
+  id?: string
+  name: string
+  code: string
+  contactName?: string
+  contactEmail?: string
+  contactPhone?: string
+  ratePoisha?: number | null
+  isActive?: boolean
+  createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
+  kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutPatientsInput = {
+  id?: string
+  name: string
+  code: string
+  contactName?: string
+  contactEmail?: string
+  contactPhone?: string
+  ratePoisha?: number | null
+  isActive?: boolean
+  createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
+  kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutPatientsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPatientsInput, Prisma.OrganizationUncheckedCreateWithoutPatientsInput>
+}
+
+export type OrganizationUpsertWithoutPatientsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutPatientsInput, Prisma.OrganizationUncheckedUpdateWithoutPatientsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPatientsInput, Prisma.OrganizationUncheckedCreateWithoutPatientsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutPatientsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutPatientsInput, Prisma.OrganizationUncheckedUpdateWithoutPatientsInput>
+}
+
+export type OrganizationUpdateWithoutPatientsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  contactEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  contactPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
+  kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutPatientsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  contactEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  contactPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
+  kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutInvoicesInput = {
+  id?: string
+  name: string
+  code: string
+  contactName?: string
+  contactEmail?: string
+  contactPhone?: string
+  ratePoisha?: number | null
+  isActive?: boolean
+  createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
+  kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
+  consultations?: Prisma.ConsultationCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutInvoicesInput = {
+  id?: string
+  name: string
+  code: string
+  contactName?: string
+  contactEmail?: string
+  contactPhone?: string
+  ratePoisha?: number | null
+  isActive?: boolean
+  createdAt?: Date | string
+  slug: string
+  displayName?: string
+  tagline?: string
+  logoUrl?: string | null
+  primaryColor?: string
+  accentColor?: string
+  welcomeText?: string
+  supportPhone?: string
+  patientNoun?: string
+  memberIdLabel?: string
+  memberIdRequired?: boolean
+  careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
+  kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
+  consultations?: Prisma.ConsultationUncheckedCreateNestedManyWithoutOrganizationInput
+  patients?: Prisma.CentrePatientUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutInvoicesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutInvoicesInput>
+}
+
+export type OrganizationUpsertWithoutInvoicesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutInvoicesInput, Prisma.OrganizationUncheckedUpdateWithoutInvoicesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutInvoicesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutInvoicesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutInvoicesInput, Prisma.OrganizationUncheckedUpdateWithoutInvoicesInput>
+}
+
+export type OrganizationUpdateWithoutInvoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  contactEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  contactPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
+  kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
+  consultations?: Prisma.ConsultationUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutInvoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  contactName?: Prisma.StringFieldUpdateOperationsInput | string
+  contactEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  contactPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  ratePoisha?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  tagline?: Prisma.StringFieldUpdateOperationsInput | string
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryColor?: Prisma.StringFieldUpdateOperationsInput | string
+  accentColor?: Prisma.StringFieldUpdateOperationsInput | string
+  welcomeText?: Prisma.StringFieldUpdateOperationsInput | string
+  supportPhone?: Prisma.StringFieldUpdateOperationsInput | string
+  patientNoun?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdLabel?: Prisma.StringFieldUpdateOperationsInput | string
+  memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
+  kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
+  consultations?: Prisma.ConsultationUncheckedUpdateManyWithoutOrganizationNestedInput
+  patients?: Prisma.CentrePatientUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutConsultationsInput = {
@@ -910,6 +1213,8 @@ export type OrganizationCreateWithoutConsultationsInput = {
   memberIdRequired?: boolean
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserCreateNestedManyWithoutKioskOrgInput
+  patients?: Prisma.CentrePatientCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutConsultationsInput = {
@@ -935,6 +1240,8 @@ export type OrganizationUncheckedCreateWithoutConsultationsInput = {
   memberIdRequired?: boolean
   careAreas?: Prisma.OrganizationCreatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedCreateNestedManyWithoutKioskOrgInput
+  patients?: Prisma.CentrePatientUncheckedCreateNestedManyWithoutOrganizationInput
+  invoices?: Prisma.PartnerInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutConsultationsInput = {
@@ -976,6 +1283,8 @@ export type OrganizationUpdateWithoutConsultationsInput = {
   memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUpdateManyWithoutKioskOrgNestedInput
+  patients?: Prisma.CentrePatientUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutConsultationsInput = {
@@ -1001,6 +1310,8 @@ export type OrganizationUncheckedUpdateWithoutConsultationsInput = {
   memberIdRequired?: Prisma.BoolFieldUpdateOperationsInput | boolean
   careAreas?: Prisma.OrganizationUpdatecareAreasInput | string[]
   kiosks?: Prisma.UserUncheckedUpdateManyWithoutKioskOrgNestedInput
+  patients?: Prisma.CentrePatientUncheckedUpdateManyWithoutOrganizationNestedInput
+  invoices?: Prisma.PartnerInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 
@@ -1011,11 +1322,15 @@ export type OrganizationUncheckedUpdateWithoutConsultationsInput = {
 export type OrganizationCountOutputType = {
   kiosks: number
   consultations: number
+  patients: number
+  invoices: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   kiosks?: boolean | OrganizationCountOutputTypeCountKiosksArgs
   consultations?: boolean | OrganizationCountOutputTypeCountConsultationsArgs
+  patients?: boolean | OrganizationCountOutputTypeCountPatientsArgs
+  invoices?: boolean | OrganizationCountOutputTypeCountInvoicesArgs
 }
 
 /**
@@ -1040,6 +1355,20 @@ export type OrganizationCountOutputTypeCountKiosksArgs<ExtArgs extends runtime.T
  */
 export type OrganizationCountOutputTypeCountConsultationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.ConsultationWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountPatientsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CentrePatientWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountInvoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PartnerInvoiceWhereInput
 }
 
 
@@ -1067,6 +1396,8 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   careAreas?: boolean
   kiosks?: boolean | Prisma.Organization$kiosksArgs<ExtArgs>
   consultations?: boolean | Prisma.Organization$consultationsArgs<ExtArgs>
+  patients?: boolean | Prisma.Organization$patientsArgs<ExtArgs>
+  invoices?: boolean | Prisma.Organization$invoicesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -1146,6 +1477,8 @@ export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   kiosks?: boolean | Prisma.Organization$kiosksArgs<ExtArgs>
   consultations?: boolean | Prisma.Organization$consultationsArgs<ExtArgs>
+  patients?: boolean | Prisma.Organization$patientsArgs<ExtArgs>
+  invoices?: boolean | Prisma.Organization$invoicesArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1156,6 +1489,8 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
   objects: {
     kiosks: Prisma.$UserPayload<ExtArgs>[]
     consultations: Prisma.$ConsultationPayload<ExtArgs>[]
+    patients: Prisma.$CentrePatientPayload<ExtArgs>[]
+    invoices: Prisma.$PartnerInvoicePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1593,6 +1928,8 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   readonly [Symbol.toStringTag]: "PrismaPromise"
   kiosks<T extends Prisma.Organization$kiosksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$kiosksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   consultations<T extends Prisma.Organization$consultationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$consultationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConsultationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  patients<T extends Prisma.Organization$patientsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$patientsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CentrePatientPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  invoices<T extends Prisma.Organization$invoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$invoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PartnerInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2081,6 +2418,54 @@ export type Organization$consultationsArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.ConsultationScalarFieldEnum | Prisma.ConsultationScalarFieldEnum[]
+}
+
+/**
+ * Organization.patients
+ */
+export type Organization$patientsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the CentrePatient
+   */
+  select?: Prisma.CentrePatientSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the CentrePatient
+   */
+  omit?: Prisma.CentrePatientOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CentrePatientInclude<ExtArgs> | null
+  where?: Prisma.CentrePatientWhereInput
+  orderBy?: Prisma.CentrePatientOrderByWithRelationInput | Prisma.CentrePatientOrderByWithRelationInput[]
+  cursor?: Prisma.CentrePatientWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CentrePatientScalarFieldEnum | Prisma.CentrePatientScalarFieldEnum[]
+}
+
+/**
+ * Organization.invoices
+ */
+export type Organization$invoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PartnerInvoice
+   */
+  select?: Prisma.PartnerInvoiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PartnerInvoice
+   */
+  omit?: Prisma.PartnerInvoiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PartnerInvoiceInclude<ExtArgs> | null
+  where?: Prisma.PartnerInvoiceWhereInput
+  orderBy?: Prisma.PartnerInvoiceOrderByWithRelationInput | Prisma.PartnerInvoiceOrderByWithRelationInput[]
+  cursor?: Prisma.PartnerInvoiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PartnerInvoiceScalarFieldEnum | Prisma.PartnerInvoiceScalarFieldEnum[]
 }
 
 /**

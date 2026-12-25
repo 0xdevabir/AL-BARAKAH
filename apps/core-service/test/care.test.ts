@@ -72,7 +72,8 @@ describe('scheduled video calls', () => {
     const r = await call('POST', `/doctor/bookings/${c.id}/meetings`, doc, { startsAt: new Date(Date.now() + 60 * 60_000).toISOString(), durationMinutes: 20, agenda: 'Bring reports' });
     expect(r.status).toBe(201);
     expect(r.json.provider).toBe('LINK');
-    expect(r.json.joinUrl).toBe('https://meet.google.com/abc-defg-hij');
+    // Calls run on our own audio call unless the doctor picks an outside service.
+    expect(r.json).toMatchObject({ own: true, joinUrl: '' });
     const notes = await prisma.notification.findMany({ where: { userId: { in: [doc.id, patient.id] }, kind: 'meeting.scheduled' } });
     expect(notes.map((n) => n.userId).sort()).toEqual([doc.id, patient.id].sort());
 

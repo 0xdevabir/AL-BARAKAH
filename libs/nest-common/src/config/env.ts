@@ -70,6 +70,19 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   /** Defaults to PUBLIC_API_BASE + /integrations/google/callback; register exactly this URL with Google. */
   GOOGLE_REDIRECT_URI: z.url().optional(),
+  /** Audio calls: public servers that help two devices find each other. Comma separated. */
+  STUN_URLS: z.string().default('stun:stun.l.google.com:19302').transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
+  /**
+   * Relay for audio calls on networks that block direct connections (common on mobile data), such as
+   * turn:turn.example.com:3478. Works with coturn's use-auth-secret; TURN_SECRET is its static-auth-secret.
+   */
+  TURN_URLS: z.string().default('').transform((v) => v.split(',').map((s) => s.trim()).filter(Boolean)),
+  TURN_SECRET: z.string().transform((v) => v || undefined).optional(),
+  /**
+   * Lets Claude read photos of handwritten prescriptions. Setting it sends those photos to Anthropic. Without it
+   * they are read on this server, which copes with print and neat capitals but not most handwriting.
+   */
+  ANTHROPIC_API_KEY: z.string().transform((v) => v || undefined).optional(),
 }).superRefine((e, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   if (e.NODE_ENV === 'production') {
@@ -84,6 +97,7 @@ const schema = z.object({
   if (e.BKASH_MODE !== 'fake' && !(e.BKASH_APP_KEY && e.BKASH_APP_SECRET && e.BKASH_USERNAME && e.BKASH_PASSWORD)) {
     fail('bKash credentials are required unless BKASH_MODE=fake');
   }
+  if (!!e.TURN_URLS.length !== !!e.TURN_SECRET) fail('TURN_URLS and TURN_SECRET must be set together');
   if (!!e.GOOGLE_CLIENT_ID !== !!e.GOOGLE_CLIENT_SECRET) fail('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
   if (e.SMS_PROVIDER === 'bulksmsbd' &&!(e.SMS_API_KEY && e.SMS_SENDER_ID)) fail('SMS_API_KEY and SMS_SENDER_ID are required when SMS_PROVIDER=bulksmsbd');
   if (e.EMAIL_PROVIDER === 'smtp' && !(e.SMTP_HOST && e.SMTP_PORT && e.EMAIL_FROM)) {

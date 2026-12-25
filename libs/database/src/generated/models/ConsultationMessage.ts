@@ -32,6 +32,7 @@ export type ConsultationMessageMinAggregateOutputType = {
   fileKey: string | null
   fileName: string | null
   contentType: string | null
+  viaPhone: boolean | null
   readAt: Date | null
   createdAt: Date | null
 }
@@ -44,6 +45,7 @@ export type ConsultationMessageMaxAggregateOutputType = {
   fileKey: string | null
   fileName: string | null
   contentType: string | null
+  viaPhone: boolean | null
   readAt: Date | null
   createdAt: Date | null
 }
@@ -56,6 +58,7 @@ export type ConsultationMessageCountAggregateOutputType = {
   fileKey: number
   fileName: number
   contentType: number
+  viaPhone: number
   readAt: number
   createdAt: number
   _all: number
@@ -70,6 +73,7 @@ export type ConsultationMessageMinAggregateInputType = {
   fileKey?: true
   fileName?: true
   contentType?: true
+  viaPhone?: true
   readAt?: true
   createdAt?: true
 }
@@ -82,6 +86,7 @@ export type ConsultationMessageMaxAggregateInputType = {
   fileKey?: true
   fileName?: true
   contentType?: true
+  viaPhone?: true
   readAt?: true
   createdAt?: true
 }
@@ -94,6 +99,7 @@ export type ConsultationMessageCountAggregateInputType = {
   fileKey?: true
   fileName?: true
   contentType?: true
+  viaPhone?: true
   readAt?: true
   createdAt?: true
   _all?: true
@@ -179,6 +185,7 @@ export type ConsultationMessageGroupByOutputType = {
   fileKey: string | null
   fileName: string | null
   contentType: string | null
+  viaPhone: boolean
   readAt: Date | null
   createdAt: Date
   _count: ConsultationMessageCountAggregateOutputType | null
@@ -212,6 +219,7 @@ export type ConsultationMessageWhereInput = {
   fileKey?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   fileName?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   contentType?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
+  viaPhone?: Prisma.BoolFilter<"ConsultationMessage"> | boolean
   readAt?: Prisma.DateTimeNullableFilter<"ConsultationMessage"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ConsultationMessage"> | Date | string
   consultation?: Prisma.XOR<Prisma.ConsultationScalarRelationFilter, Prisma.ConsultationWhereInput>
@@ -226,6 +234,7 @@ export type ConsultationMessageOrderByWithRelationInput = {
   fileKey?: Prisma.SortOrderInput | Prisma.SortOrder
   fileName?: Prisma.SortOrderInput | Prisma.SortOrder
   contentType?: Prisma.SortOrderInput | Prisma.SortOrder
+  viaPhone?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   consultation?: Prisma.ConsultationOrderByWithRelationInput
@@ -243,6 +252,7 @@ export type ConsultationMessageWhereUniqueInput = Prisma.AtLeast<{
   fileKey?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   fileName?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   contentType?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
+  viaPhone?: Prisma.BoolFilter<"ConsultationMessage"> | boolean
   readAt?: Prisma.DateTimeNullableFilter<"ConsultationMessage"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ConsultationMessage"> | Date | string
   consultation?: Prisma.XOR<Prisma.ConsultationScalarRelationFilter, Prisma.ConsultationWhereInput>
@@ -257,6 +267,7 @@ export type ConsultationMessageOrderByWithAggregationInput = {
   fileKey?: Prisma.SortOrderInput | Prisma.SortOrder
   fileName?: Prisma.SortOrderInput | Prisma.SortOrder
   contentType?: Prisma.SortOrderInput | Prisma.SortOrder
+  viaPhone?: Prisma.SortOrder
   readAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.ConsultationMessageCountOrderByAggregateInput
@@ -275,6 +286,7 @@ export type ConsultationMessageScalarWhereWithAggregatesInput = {
   fileKey?: Prisma.StringNullableWithAggregatesFilter<"ConsultationMessage"> | string | null
   fileName?: Prisma.StringNullableWithAggregatesFilter<"ConsultationMessage"> | string | null
   contentType?: Prisma.StringNullableWithAggregatesFilter<"ConsultationMessage"> | string | null
+  viaPhone?: Prisma.BoolWithAggregatesFilter<"ConsultationMessage"> | boolean
   readAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ConsultationMessage"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ConsultationMessage"> | Date | string
 }
@@ -285,6 +297,7 @@ export type ConsultationMessageCreateInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
   consultation: Prisma.ConsultationCreateNestedOneWithoutMessagesInput
@@ -299,6 +312,7 @@ export type ConsultationMessageUncheckedCreateInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -309,6 +323,7 @@ export type ConsultationMessageUpdateInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consultation?: Prisma.ConsultationUpdateOneRequiredWithoutMessagesNestedInput
@@ -323,6 +338,7 @@ export type ConsultationMessageUncheckedUpdateInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -335,6 +351,7 @@ export type ConsultationMessageCreateManyInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -345,6 +362,7 @@ export type ConsultationMessageUpdateManyMutationInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -357,6 +375,7 @@ export type ConsultationMessageUncheckedUpdateManyInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -379,6 +398,7 @@ export type ConsultationMessageCountOrderByAggregateInput = {
   fileKey?: Prisma.SortOrder
   fileName?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
+  viaPhone?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -391,6 +411,7 @@ export type ConsultationMessageMaxOrderByAggregateInput = {
   fileKey?: Prisma.SortOrder
   fileName?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
+  viaPhone?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -403,6 +424,7 @@ export type ConsultationMessageMinOrderByAggregateInput = {
   fileKey?: Prisma.SortOrder
   fileName?: Prisma.SortOrder
   contentType?: Prisma.SortOrder
+  viaPhone?: Prisma.SortOrder
   readAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
@@ -497,6 +519,7 @@ export type ConsultationMessageCreateWithoutSenderInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
   consultation: Prisma.ConsultationCreateNestedOneWithoutMessagesInput
@@ -509,6 +532,7 @@ export type ConsultationMessageUncheckedCreateWithoutSenderInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -550,6 +574,7 @@ export type ConsultationMessageScalarWhereInput = {
   fileKey?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   fileName?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
   contentType?: Prisma.StringNullableFilter<"ConsultationMessage"> | string | null
+  viaPhone?: Prisma.BoolFilter<"ConsultationMessage"> | boolean
   readAt?: Prisma.DateTimeNullableFilter<"ConsultationMessage"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ConsultationMessage"> | Date | string
 }
@@ -560,6 +585,7 @@ export type ConsultationMessageCreateWithoutConsultationInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
   sender: Prisma.UserCreateNestedOneWithoutConsultationMessagesInput
@@ -572,6 +598,7 @@ export type ConsultationMessageUncheckedCreateWithoutConsultationInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -609,6 +636,7 @@ export type ConsultationMessageCreateManySenderInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -619,6 +647,7 @@ export type ConsultationMessageUpdateWithoutSenderInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   consultation?: Prisma.ConsultationUpdateOneRequiredWithoutMessagesNestedInput
@@ -631,6 +660,7 @@ export type ConsultationMessageUncheckedUpdateWithoutSenderInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -642,6 +672,7 @@ export type ConsultationMessageUncheckedUpdateManyWithoutSenderInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -653,6 +684,7 @@ export type ConsultationMessageCreateManyConsultationInput = {
   fileKey?: string | null
   fileName?: string | null
   contentType?: string | null
+  viaPhone?: boolean
   readAt?: Date | string | null
   createdAt?: Date | string
 }
@@ -663,6 +695,7 @@ export type ConsultationMessageUpdateWithoutConsultationInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sender?: Prisma.UserUpdateOneRequiredWithoutConsultationMessagesNestedInput
@@ -675,6 +708,7 @@ export type ConsultationMessageUncheckedUpdateWithoutConsultationInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -686,6 +720,7 @@ export type ConsultationMessageUncheckedUpdateManyWithoutConsultationInput = {
   fileKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   fileName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   contentType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  viaPhone?: Prisma.BoolFieldUpdateOperationsInput | boolean
   readAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -700,6 +735,7 @@ export type ConsultationMessageSelect<ExtArgs extends runtime.Types.Extensions.I
   fileKey?: boolean
   fileName?: boolean
   contentType?: boolean
+  viaPhone?: boolean
   readAt?: boolean
   createdAt?: boolean
   consultation?: boolean | Prisma.ConsultationDefaultArgs<ExtArgs>
@@ -714,6 +750,7 @@ export type ConsultationMessageSelectCreateManyAndReturn<ExtArgs extends runtime
   fileKey?: boolean
   fileName?: boolean
   contentType?: boolean
+  viaPhone?: boolean
   readAt?: boolean
   createdAt?: boolean
   consultation?: boolean | Prisma.ConsultationDefaultArgs<ExtArgs>
@@ -728,6 +765,7 @@ export type ConsultationMessageSelectUpdateManyAndReturn<ExtArgs extends runtime
   fileKey?: boolean
   fileName?: boolean
   contentType?: boolean
+  viaPhone?: boolean
   readAt?: boolean
   createdAt?: boolean
   consultation?: boolean | Prisma.ConsultationDefaultArgs<ExtArgs>
@@ -742,11 +780,12 @@ export type ConsultationMessageSelectScalar = {
   fileKey?: boolean
   fileName?: boolean
   contentType?: boolean
+  viaPhone?: boolean
   readAt?: boolean
   createdAt?: boolean
 }
 
-export type ConsultationMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "consultationId" | "senderId" | "body" | "fileKey" | "fileName" | "contentType" | "readAt" | "createdAt", ExtArgs["result"]["consultationMessage"]>
+export type ConsultationMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "consultationId" | "senderId" | "body" | "fileKey" | "fileName" | "contentType" | "viaPhone" | "readAt" | "createdAt", ExtArgs["result"]["consultationMessage"]>
 export type ConsultationMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   consultation?: boolean | Prisma.ConsultationDefaultArgs<ExtArgs>
   sender?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -777,6 +816,10 @@ export type $ConsultationMessagePayload<ExtArgs extends runtime.Types.Extensions
     fileKey: string | null
     fileName: string | null
     contentType: string | null
+    /**
+     * Sent from the patient's own phone after scanning the QR code, not from the desk or a signed-in account.
+     */
+    viaPhone: boolean
     /**
      * When the other side first saw it.
      */
@@ -1214,6 +1257,7 @@ export interface ConsultationMessageFieldRefs {
   readonly fileKey: Prisma.FieldRef<"ConsultationMessage", 'String'>
   readonly fileName: Prisma.FieldRef<"ConsultationMessage", 'String'>
   readonly contentType: Prisma.FieldRef<"ConsultationMessage", 'String'>
+  readonly viaPhone: Prisma.FieldRef<"ConsultationMessage", 'Boolean'>
   readonly readAt: Prisma.FieldRef<"ConsultationMessage", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"ConsultationMessage", 'DateTime'>
 }

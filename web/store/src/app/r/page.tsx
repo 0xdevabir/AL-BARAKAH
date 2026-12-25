@@ -19,7 +19,7 @@ interface Shared {
   rxValidUntil: string | null;
   followUpOn: string | null;
   files: { id: string; name: string; contentType: string; url: string }[];
-  meetings: Pick<Meeting, 'id' | 'title' | 'startsAt' | 'endsAt' | 'status' | 'joinUrl' | 'provider'>[];
+  meetings: Pick<Meeting, 'id' | 'title' | 'startsAt' | 'endsAt' | 'status' | 'joinUrl' | 'provider' | 'own'>[];
   bookAgainUrl: string;
 }
 
@@ -71,7 +71,7 @@ export default function SharedRx() {
         ) : <BrandLockup size={28} />}
         <span className="grow">
           <strong>{s.organization?.name ?? 'BarakaBari'}</strong>
-          <small>Video consultation · Ref <span className="mono">{s.code}</span></small>
+          <small>Doctor consultation · Ref <span className="mono">{s.code}</span></small>
         </span>
       </header>
 
@@ -79,7 +79,7 @@ export default function SharedRx() {
         <section className="stack" style={{ gap: 8 }}>
           <h2 className="section" style={{ margin: 0 }}>Your follow-up call</h2>
           {calls.map((m) => <CallCard key={m.id} m={m} now={now} />)}
-          <p className="muted small" style={{ margin: 0 }}>Keep this page saved. Open it at the time and tap Join.</p>
+          <p className="muted small" style={{ margin: 0 }}>Keep this page saved. {calls.some((m) => !m.own) ? 'Open it at the time and tap Join.' : 'The doctor will ring you at that time.'}</p>
         </section>
       ) : null}
 

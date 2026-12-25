@@ -3,7 +3,6 @@
 import { fmtTime } from '@albarakah/ui';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { NewPatient } from '@/components/NewPatient';
 import { useMe } from '@/components/PortalShell';
 import { useGet } from '@/lib/api';
 import { type SessionRow, since, type Stage, stageOf } from '@/lib/brand';
@@ -18,7 +17,7 @@ const LANES: { stage: Stage; title: string; empty: string }[] = [
 export default function DeskPage() {
   const me = useMe();
   const noun = me.org.patientNoun || 'Patient';
-  const [open, setOpen] = useState(false);
+
   const { data: rows, pending } = useGet<SessionRow[]>('/partner/sessions', { staleMs: 5_000, pollMs: 8_000 });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -41,18 +40,15 @@ export default function DeskPage() {
         <span className="hero-glow" aria-hidden="true" />
         <div className="hero-copy">
           <p className="eyebrow light">{greet}, {me.user.name.split(' ')[0] || 'there'}</p>
-          <h1>Send a {noun.toLowerCase()} to a doctor</h1>
-          <p>A verified doctor joins a video call in about {me.responseMinutes} minutes. Nothing to pay at the desk.</p>
-          <button type="button" className="hero-btn" disabled={!me.org.isActive} onClick={() => setOpen(true)}>
-            <span aria-hidden="true">+</span> New {noun.toLowerCase()}
-          </button>
+          <h1>Not feeling well?</h1>
+          <p>Talk to a verified doctor on a call from here, usually within {me.responseMinutes} minutes. Nothing to pay at the desk.</p>
         </div>
-        <div className="hero-stats">
-          <div><b>{lanes.waiting.length}</b><span>waiting</span></div>
-          <div><b>{lanes.live.length}</b><span>with doctor</span></div>
-          <div><b>{lanes.done.length}</b><span>seen today</span></div>
-          <div className={me.doctorsOnline ? 'on' : undefined}><b>{me.doctorsOnline}</b><span>doctors online</span></div>
-        </div>
+        {me.org.isActive ? (
+          <Link href="/new" className="hero-btn">
+            <span className="hero-btn-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></span>
+            <span className="hero-btn-text"><strong>See a doctor now</strong><small>Tap here to start</small></span>
+          </Link>
+        ) : null}
       </section>
 
       {pending && !rows ? <div className="lanes">{[0, 1, 2].map((i) => <span key={i} className="skel" style={{ height: 180, borderRadius: 22 }} />)}</div> : null}
@@ -79,7 +75,7 @@ export default function DeskPage() {
                             {l.stage === 'waiting' ? ` · waiting ${since(r.createdAt, now)}` : l.stage === 'live' ? ` · ${r.doctor ?? 'Doctor'}` : ` · ${fmtTime(r.createdAt)}`}
                           </small>
                         </span>
-                        {l.stage === 'live' ? <span className="ticket-tag live">Join</span> : l.stage === 'done' ? <span className="ticket-tag done">℞</span> : <span className="ticket-pulse" aria-hidden="true" />}
+                        {l.stage === 'live' ? <span className="ticket-tag live">Open</span> : l.stage === 'done' ? <span className="ticket-tag done">℞</span> : <span className="ticket-pulse" aria-hidden="true" />}
                       </Link>
                     </li>
                   ))}
@@ -96,7 +92,6 @@ export default function DeskPage() {
         </p>
       ) : null}
 
-      <NewPatient open={open} onClose={() => setOpen(false)} />
     </div>
   );
 }

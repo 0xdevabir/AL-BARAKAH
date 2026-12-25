@@ -7,7 +7,7 @@
 FROM node:22.21.1-alpine AS app
 RUN apk add --no-cache openssl && corepack enable
 WORKDIR /app
-ENV CI=trueNEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1
+ENV CI=true NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1
 # Download dependencies from the lockfile alone, so this layer (the slow one) is reused until
 # pnpm-lock.yaml changes. The cache mount keeps the store across builds even when it doesn't.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

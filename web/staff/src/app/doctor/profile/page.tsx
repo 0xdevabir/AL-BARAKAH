@@ -4,7 +4,7 @@ import { formatTk } from '@albarakah/domain';
 import { confirmAction, DoctorCard, DoctorProfileView, haptic, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import {
-  AboutFields, bodyFrom, CallFields, formFrom, meetLinkBad, phoneBad, PhotoPicker, previewOf, type ProfileForm, sameForm,
+  AboutFields, bodyFrom, CallFields, formFrom, phoneBad, PhotoPicker, previewOf, type ProfileForm, sameForm,
 } from '@/components/DoctorProfileFields';
 import { GoogleConnect } from '@/components/Calls';
 import { api, useGet } from '@/lib/api';
@@ -25,7 +25,7 @@ export default function DoctorProfile() {
 
   const set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => setF((prev) => (prev ? { ...prev, [k]: v } : prev));
   const dirty = !!me && !!f && !sameForm(f, formFrom(me));
-  const invalid = !!f && (meetLinkBad(f.meetLink) || phoneBad(f.whatsapp) || f.name.trim().length < 2 || !f.qualifications.trim());
+  const invalid = !!f && (phoneBad(f.whatsapp) || f.name.trim().length < 2 || !f.qualifications.trim());
 
   async function save() {
     if (!f) return;

@@ -5,7 +5,9 @@ import { careArea, dhakaMonthKey, dhakaMonthRange, doctorSharePoisha, doctorSuit
 import { conflict, notFound, PRISMA, REDIS } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
 import { activeAdminIds, notify } from '../notifications/notify.js';
+import { PushModule, WebPush } from '../notifications/push.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
+import { PartnerBilling } from './partner-billing.js';
 
 /** Every live doctor's portal listens here; messages only say what changed, the portal refetches. */
 export const DOCTORS_LIVE_CHANNEL = 'doctors:live';
@@ -14,14 +16,13 @@ export const INSTANT_MINUTES = 20;
 /** A doctor's "live" flag lapses on its own if they close the portal, like a rider's online flag. */
 export const DUTY_TTL = 30 * 60;
 export const doctorDutyKey = (doctorId: string) => `doctor:duty:${doctorId}`;
-/** Fallback room when a doctor has no Meet link on file. The consultation id is unguessable, so it is private. */
-export const videoRoom = (consultationId: string) => `https://meet.jit.si/barakabari-${consultationId}`;
+
 
 export type LiveEvent =
   | { type: 'request.new'; id: string; area: string | null; widened: boolean }
   | { type: 'request.gone'; id: string; reason: 'claimed' | 'cancelled' | 'expired' };
 
-type LiveDoctor = { id: string; userId: string; specialty: string; tier: string; meetLink: string | null };
+type LiveDoctor = { id: string; userId: string; specialty: string; tier: string };
 
 /** Unclaimed instant requests: paid (or a kiosk's), not yet picked up by anyone. */
 const OPEN_REQUEST = { kind: 'INSTANT', status: 'CONFIRMED', doctorId: null } satisfies Prisma.ConsultationWhereInput;
@@ -38,13 +39,14 @@ export class LiveDesk {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     @Inject(REDIS) private readonly redis: Redis,
     private readonly settings: SettingsService,
+    private readonly push: WebPush,
   ) {}
 
   /** Doctors with the portal open and "live" switched on. Any tier can go live. */
   async liveDoctors(): Promise<LiveDoctor[]> {
     const doctors = await this.prisma.doctor.findMany({
       where: { isActive: true, onboardedAt: { not: null }, user: { isActive: true } },
-      select: { id: true, userId: true, specialty: true, tier: true, meetLink: true },
+      select: { id: true, userId: true, specialty: true, tier: true },
     });
     if (!doctors.length) return [];
     const flags = await this.redis.mget(...doctors.map((d) => doctorDutyKey(d.id))).catch(() => doctors.map(() => null));
@@ -84,13 +86,15 @@ export class LiveDesk {
     }
     const area = careArea(c.specialty);
     const t = triageSchema.safeParse(c.triage);
+    const title = `Patient waiting: ${area.label}${c.organization ? ` · ${c.organization.name}` : ''}`;
+    const link = `/doctor?request=${c.id}`;
     await notify(this.prisma, targets.map((d) => ({
-      userId: d.userId, kind: 'consult.request',
-      title: `Patient waiting: ${area.label}${c.organization ? ` · ${c.organization.name}` : ''}`,
-      body: t.success ? triageSummary(t.data) : (c.reason ?? ''),
-      link: `/doctor?request=${c.id}`,
+      userId: d.userId, kind: 'consult.request', title, body: t.success ? triageSummary(t.data) : (c.reason ?? ''), link,
     })));
     await this.publish({ type: 'request.new', id: c.id, area: c.specialty, widened });
+    // Rings the phones and computers of suitable doctors, portal open or not. What the patient said stays out of it:
+    // it shows on a lock screen. Not awaited, so a slow push service never keeps the patient waiting.
+    void this.pushTargets(c, targets).then((ids) => this.push.send(ids, { title, body: 'Tap to pick up this patient', link, tag: `request-${c.id}` })).catch((err) => this.log.warn(`Push failed: ${err}`));
     if (!live.length) {
       const admins = await activeAdminIds(this.prisma);
       await notify(this.prisma, admins.map((a) => ({
@@ -126,10 +130,10 @@ export class LiveDesk {
 
   /**
    * First doctor to pick up a request gets it. The guarded update is the lock: a second doctor tapping at the
-   * same moment changes nothing and is told it has gone. The call runs on the doctor's own Meet room.
+   * same moment changes nothing and is told it has gone. They then talk on our own audio call.
    */
-  async claim(doctor: { id: string; userId: string; specialty: string; tier: string; meetLink: string | null; user: { name: string } }, id: string) {
-    const r = await this.prisma.consultation.findFirst({ where: { id, ...OPEN_REQUEST }, select: { id: true, specialty: true, widenedAt: true, customerId: true, rejectedBy: true } });
+  async claim(doctor: { id: string; userId: string; specialty: string; tier: string; user: { name: string } }, id: string) {
+    const r = await this.prisma.consultation.findFirst({ where: { id, ...OPEN_REQUEST }, select: { id: true, specialty: true, widenedAt: true, customerId: true, organizationId: true, rejectedBy: true } });
     if (!r) throw conflict('REQUEST_GONE', 'Another doctor already picked this patient up');
     if (!this.visibleTo(doctor, r)) throw conflict('NOT_YOUR_AREA', 'This patient needs a different kind of doctor');
     if (r.rejectedBy.includes(doctor.id)) throw conflict('DECLINED', 'You passed on this patient earlier');
@@ -142,16 +146,30 @@ export class LiveDesk {
       where: { id, ...OPEN_REQUEST },
       data: {
         doctorId: doctor.id, acceptedAt: now, startsAt: now, endsAt: new Date(now.getTime() + INSTANT_MINUTES * 60_000),
-        channel: doctor.meetLink ? 'GOOGLE_MEET' : 'IN_APP',
+        channel: 'IN_APP',
       },
     });
     if (taken.count === 0) throw conflict('REQUEST_GONE', 'Another doctor already picked this patient up');
     await this.publish({ type: 'request.gone', id, reason: 'claimed' });
     await notify(this.prisma, [{
-      userId: r.customerId, kind: 'consultation.accepted', link: `/doctors/bookings/${id}`,
-      title: `${doctor.user.name} is ready — join the video call`, body: 'Open the booking and tap Join call.',
+      userId: r.customerId, kind: 'consultation.accepted', link: r.organizationId ? `/session/${id}` : `/doctors/bookings/${id}`,
+      title: `${doctor.user.name} is ready for you`, body: 'Keep the visit open: the doctor will call you there.',
     }]);
-    return { ok: true, id, joinUrl: doctor.meetLink ?? videoRoom(id) };
+    return { ok: true, id };
+  }
+
+  /** Doctors who turned device alerts on: a patient reaches them with the portal closed. */
+  reachableDoctors(): Promise<LiveDoctor[]> {
+    return this.prisma.doctor.findMany({
+      where: { isActive: true, onboardedAt: { not: null }, user: { isActive: true, pushSubscriptions: { some: {} } } },
+      select: { id: true, userId: true, specialty: true, tier: true },
+    });
+  }
+
+  /** Everyone alerted live, plus suitable doctors who can be reached on their own devices. */
+  private async pushTargets(r: { specialty: string | null; widenedAt: Date | null }, live: LiveDoctor[]) {
+    const reachable = await this.reachableDoctors();
+    return [...new Set([...live, ...reachable.filter((d) => this.visibleTo(d, r))].map((d) => d.userId))];
   }
 
   /** A doctor who picked up a call but cannot go ahead puts it back on the board for someone else. */
@@ -337,5 +355,5 @@ export class DoctorLedger {
   }
 }
 
-@Module({ imports: [SettingsModule], providers: [LiveDesk, DoctorLedger], exports: [LiveDesk, DoctorLedger] })
+@Module({ imports: [SettingsModule, PushModule], providers: [LiveDesk, DoctorLedger, PartnerBilling], exports: [LiveDesk, DoctorLedger, PartnerBilling] })
 export class LiveDeskModule {}

@@ -2,6 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 
+/** The page behind may scroll again once no sheet is left open. */
+function release() {
+  if (!document.querySelector('dialog.sheet[open]')) document.documentElement.classList.remove('sheet-open');
+}
+
 /**
  * Bottom sheet on phones, centred card on wide screens. On touch it follows the finger
  * and dismisses past a threshold or a quick flick — the iOS card gesture.
@@ -23,6 +28,9 @@ export function Sheet({
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
 
+  // React hands a nested sheet's events to this one too; only its own may close or drag it.
+  const own = (e: React.SyntheticEvent) => (e.target as HTMLElement).closest('dialog') === dialog.current;
+
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
@@ -34,22 +42,19 @@ export function Sheet({
     if (!open && el.open) {
       el.close();
     }
-    if (!open) document.documentElement.classList.remove('sheet-open');
+    if (!open) release();
   }, [open]);
 
   useEffect(() => {
+    const el = dialog.current;
     return () => {
-      document.documentElement.classList.remove('sheet-open');
-      try {
-        dialog.current?.close();
-      } catch {
-        /* already closed */
-      }
+      el?.close();
+      release();
     };
   }, []);
 
   function onTouchStart(e: React.TouchEvent) {
-    if (!dismissible || window.matchMedia('(min-width: 720px)').matches) return;
+    if (!dismissible || !own(e) || window.matchMedia('(min-width: 720px)').matches) return;
     // Drag from the grabber/header any time, or from the content once it is scrolled to the top,
     // so inner scrolling still works.
     const onHandle = (e.target as HTMLElement).closest('.grab, .sheet-head');
@@ -88,9 +93,11 @@ export function Sheet({
       ref={dialog}
       className="sheet"
       aria-label={title}
-      onClose={onClose}
+      onClose={(e) => {
+        if (e.target === dialog.current) onClose();
+      }}
       onCancel={(e) => {
-        if (!dismissible) e.preventDefault();
+        if (!dismissible && e.target === dialog.current) e.preventDefault();
       }}
       onClick={(e) => {
         if (e.target === dialog.current && dismissible) onClose();

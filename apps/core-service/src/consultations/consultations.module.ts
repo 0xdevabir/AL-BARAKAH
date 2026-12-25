@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Injectable, Module, Param, Patch, Post, Put, Query } from '@nestjs/common';
 import {
   availabilitySchema, bookConsultationSchema, consultationRespondSchema, consultationStatusSchema, dailyMinutes, doctorDutySchema,
-  doctorProfileSchema, doctorSchema, instantConsultSchema, SPECIALIST_DAILY_MINUTES, staffActiveSchema, staffSchema,
+  doctorProfileSchema, doctorSchema, instantConsultSchema, SPECIALIST_DAILY_MINUTES, staffActiveSchema, staffSchema, visitPhotoSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { careArea, consultationSlots, doctorSuits, routeArea, dhakaDayStart, dhakaMonthKey, dhakaMonthRange, RX_VALID_DAYS } from '@albarakah/domain';
@@ -17,13 +17,15 @@ import { shortCode } from '../orders/orders.service.js';
 import { SettingsModule, SettingsService } from '../settings/settings.module.js';
 import { StorageModule, StorageService } from '../storage/storage.module.js';
 import { DoctorOnboardingController } from './doctor-onboarding.controller.js';
-import { DoctorLedger, doctorDutyKey, DUTY_TTL, INSTANT_MINUTES, LiveDesk, LiveDeskModule, videoRoom } from './live-desk.module.js';
+import { DoctorLedger, doctorDutyKey, DUTY_TTL, INSTANT_MINUTES, LiveDesk, LiveDeskModule } from './live-desk.module.js';
 import { LiveController } from './live.controller.js';
 import { PartnerController } from './partner.controller.js';
 import { PracticeController } from './practice.controller.js';
 import { readRx, rxCart } from './rx.js';
 
-export { doctorDutyKey, videoRoom } from './live-desk.module.js';
+import { trackCentrePatient } from './centre-patients.js';
+import { RxReader } from './rx-reader.js';
+export { doctorDutyKey } from './live-desk.module.js';
 
 const HOLD_MS = 10 * 60_000;
 const BOOKING_DAYS = 14;
@@ -47,6 +49,8 @@ export class ConsultationsService {
     const org = user.kioskOrgId ? await this.prisma.organization.findFirst({ where: { id: user.kioskOrgId, isActive: true } }) : null;
     if (user.kioskOrgId && !org) throw conflict('KIOSK_INACTIVE', 'This kiosk is switched off. Please contact the medical centre.');
     if (org && !input.patientName) throw badRequest('PATIENT_NAME', 'Enter the name of the student seeing the doctor');
+    // Only a picture uploaded for this centre or this person, so nobody can attach someone else's file.
+    if (input.photoKey && (!input.photoKey.startsWith(`faces/${org?.id ?? user.id}/`) || input.photoKey.includes('..'))) throw badRequest('INVALID_FILE', 'Take the photo again');
     // One request at a time: a second tap, or a refresh mid-payment, returns the one already open. A kiosk
     // queues many students at once, so there it only catches the same student being sent twice.
     const open = await this.prisma.consultation.findFirst({
@@ -63,9 +67,12 @@ export class ConsultationsService {
     });
     if (open) return open;
     const live = await this.desk.liveDoctors();
-    if (!live.length) throw conflict('NO_DOCTOR_ON_DUTY', 'No doctor is live right now. Please try again in a few minutes, or book a specialist.');
+    // A centre's student costs nothing until a doctor sees them, so there it is enough that a doctor's device can be
+    // alerted. Someone paying first needs a doctor who is live now.
+    if (!live.length && !(org && (await this.desk.reachableDoctors()).length)) throw conflict('NO_DOCTOR_ON_DUTY', 'No doctor is live right now. Please try again in a few minutes, or book a specialist.');
     const s = await this.settings.get();
     const area = input.triage ? routeArea(input.triage) : 'general';
+    const patientId = org ? await trackCentrePatient(this.prisma, org.id, { ...input, name: input.patientName! }, now) : null;
     const c = await this.prisma.consultation.create({
       data: {
         code: shortCode('DC'), kind: 'INSTANT', channel: 'IN_APP', doctorId: null, customerId: user.id,
@@ -77,6 +84,7 @@ export class ConsultationsService {
         reason: input.reason, patientPhone: input.patientPhone ?? user.phone,
         specialty: area, triage: input.triage ?? undefined,
         organizationId: org?.id ?? null, patientName: input.patientName ?? null, memberId: input.memberId ?? null,
+        photoKey: input.photoKey ?? null, patientId,
       },
     });
     if (org) await this.desk.broadcast(c.id);
@@ -102,7 +110,7 @@ export class ConsultationsService {
       if (r.count === 0) throw conflict('NOT_PENDING', 'This consultation is not waiting for you any more');
       await notify(this.prisma, [{
         userId: c.customerId, kind: 'consultation.accepted', link: `/doctors/bookings/${id}`,
-        title: c.kind === 'INSTANT' ? 'Your doctor is ready — join the video call' : 'Your doctor confirmed your appointment',
+        title: c.kind === 'INSTANT' ? 'Your doctor is ready for you' : 'Your doctor confirmed your appointment',
       }]);
       // The booked slot becomes a call both sides are reminded to join (a Google Meet when the doctor connected Google).
       // Not awaited: Google can take a few seconds and the doctor should not wait on it.
@@ -269,6 +277,14 @@ export class ConsultationsController {
     return this.service.instant(user, body);
   }
 
+  /** Where the camera's picture goes before the visit exists; kept with the person's own or their centre's files. */
+  @RequirePermission('self:read')
+  @Post('visit-photos/upload-url')
+  async visitPhotoUrl(@CurrentUser() u: AuthUser, @Body(new ZodPipe(visitPhotoSchema)) body: z.output<typeof visitPhotoSchema>) {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { kioskOrgId: true } });
+    return this.storage.visitPhotoUploadUrl(user.kioskOrgId ?? u.id, body.contentType);
+  }
+
   @Public()
   @Get('doctors/:id/slots')
   slots(@Param('id') id: string) {
@@ -302,7 +318,7 @@ export class ConsultationsController {
     const c = await this.prisma.consultation.findFirst({
       where: { id, customerId: u.id },
       include: {
-        doctor: { select: { specialty: true, meetLink: true, whatsapp: true, bmdcNo: true, qualifications: true, workplace: true, user: { select: { name: true } } } },
+        doctor: { select: { specialty: true, photoUrl: true, whatsapp: true, bmdcNo: true, qualifications: true, workplace: true, user: { select: { name: true } } } },
         orders: { select: { id: true, code: true, status: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 5 },
         files: { where: { kind: 'RX' }, select: { id: true, key: true, name: true, contentType: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
       },
@@ -310,28 +326,26 @@ export class ConsultationsController {
     if (!c) throw notFound('Booking not found');
     // The call details are only revealed once the booking has been paid for.
     const paid = ['CONFIRMED', 'COMPLETED'].includes(c.status);
-    // The call opens only once the doctor has picked it up: an instant call runs in the doctor's own Meet room.
-    const picked = c.status === 'CONFIRMED' && !!c.acceptedAt;
+    // Our own audio call opens once the doctor has picked the patient up.
+    const callOpen = c.status === 'CONFIRMED' && !!c.acceptedAt;
     // Calls the doctor scheduled (the visit itself or a follow-up); the next open one supplies the join link.
     const meetings = await this.meetings.forConsultation(c.id);
     const nextCall = meetings.find((m) => m.status === 'LIVE') ?? meetings.find((m) => m.status === 'SCHEDULED');
-    const videoLink = nextCall && (c.status === 'CONFIRMED' || c.status === 'COMPLETED') ? nextCall.joinUrl
-      : !picked ? null
-      : c.channel === 'IN_APP' ? videoRoom(c.id)
-      : c.kind === 'INSTANT' && c.channel === 'GOOGLE_MEET' ? (c.doctor?.meetLink ?? videoRoom(c.id))
-      : null;
+    // Only when the doctor chose an outside service such as Google Meet for it.
+    const videoLink = (paid && nextCall?.joinUrl) || null;
     const s = await this.settings.get();
     // Until a doctor picks an instant request up, startsAt is when the patient started waiting.
     const waitingSince = c.kind === 'INSTANT' && c.status === 'CONFIRMED' && !c.acceptedAt ? c.startsAt : null;
     // The doctor's private notes and unfinished draft never reach the patient; a decline reason does.
-    const { rejectedBy: _rejectedBy, files, notes, rxDraft: _rxDraft, ...pub } = c;
+    const { rejectedBy: _rejectedBy, files, notes, rxDraft: _rxDraft, photoKey, partnerInvoiceId: _invoice, ...pub } = c;
     const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : files[0]?.createdAt ?? null;
     // A handwritten prescription the doctor photographed. Links are short-lived; the page refetches them.
     const rxPhotos = await Promise.all(files.map(async (f) => ({ id: f.id, name: f.name, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
     return {
       ...pub,
       notes: c.status === 'CANCELLED' ? notes : null,
-      videoLink,
+      videoLink, callOpen,
+      photoUrl: photoKey ? await this.storage.signedReadUrl(photoKey) : null,
       meetings,
       nextCall: nextCall ?? null,
       waitingSince,
@@ -346,7 +360,7 @@ export class ConsultationsController {
             bmdcNo: c.doctor.bmdcNo,
             qualifications: c.doctor.qualifications,
             workplace: c.doctor.workplace,
-            meetLink: paid && c.channel === 'GOOGLE_MEET' ? c.doctor.meetLink : null,
+            photoUrl: c.doctor.photoUrl,
             whatsapp: paid && c.channel === 'WHATSAPP' ? c.doctor.whatsapp : null,
           }
         : null,
@@ -380,7 +394,7 @@ export class ConsultationsController {
 
   /**
    * Any doctor can go live to take "see a doctor now" patients; the flag is refreshed while the portal is open.
-   * Live calls run on the doctor's own always-open Google Meet room, so one must be on the profile.
+   * The calls are our own audio calls, so nothing else has to be set up first.
    */
   @RequirePermission('doctor:work')
   @Put('doctor/duty')
@@ -388,7 +402,7 @@ export class ConsultationsController {
     const d = await this.doctorFor(u.id);
     if (body.onDuty && !d.isActive) throw badRequest('INACTIVE', 'Your account is paused. Please contact the pharmacy.');
     if (body.onDuty && !d.onboardedAt) throw badRequest('PROFILE_INCOMPLETE', 'Finish your profile before going live');
-    if (body.onDuty && !d.meetLink) throw badRequest('MEET_REQUIRED', 'Add your Google Meet link in your profile before going live');
+
     if (body.onDuty) await this.redis.set(doctorDutyKey(d.id), '1', 'EX', DUTY_TTL);
     else await this.redis.del(doctorDutyKey(d.id));
     return { onDuty: body.onDuty };
@@ -511,8 +525,7 @@ export class ConsultationsController {
         ...r,
         rxPhotos: _count.files,
         areaLabel: r.specialty ? careArea(r.specialty).label : null,
-        nextCall: call ?? null,
-        videoLink: call ? call.joinUrl : r.channel === 'IN_APP' && r.status === 'CONFIRMED' ? videoRoom(r.id) : null,
+        nextCall: call ? { ...call, own: this.meetings.isOwnCall(call.joinUrl) } : null,
       };
     }));
   }
@@ -612,7 +625,7 @@ export class ConsultationsController {
   @Put('doctor/profile')
   async setProfile(@CurrentUser() u: AuthUser, @Body(new ZodPipe(doctorProfileSchema)) body: z.output<typeof doctorProfileSchema>) {
     const d = await this.doctorFor(u.id);
-    if (d.onboardedAt && d.channels.includes('GOOGLE_MEET') && !body.meetLink) throw badRequest('MEET_REQUIRED', 'You take Google Meet calls, so add a Meet link');
+
     if (d.onboardedAt && d.channels.includes('WHATSAPP') && !body.whatsapp) throw badRequest('WHATSAPP_REQUIRED', 'You take WhatsApp calls, so add a WhatsApp number');
     // Once live, a doctor must keep the basics a patient chooses by.
     if (d.onboardedAt && body.qualifications !== undefined && !body.qualifications) throw badRequest('QUALIFICATIONS_REQUIRED', 'Patients need to see your qualifications');
@@ -797,7 +810,7 @@ export class ConsultationsController {
 @Module({
   imports: [SettingsModule, StorageModule, LiveDeskModule, MeetingsModule],
   controllers: [ConsultationsController, DoctorOnboardingController, LiveController, PartnerController, PracticeController],
-  providers: [ConsultationsService, MailService],
+  providers: [ConsultationsService, MailService, RxReader],
   exports: [ConsultationsService, LiveDeskModule, MeetingsModule],
 })
 export class ConsultationsModule {}

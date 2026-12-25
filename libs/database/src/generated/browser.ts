@@ -28,6 +28,21 @@ export type User = Prisma.UserModel
  */
 export type Organization = Prisma.OrganizationModel
 /**
+ * Model CentrePatient
+ * One person seen at a partner centre: created on their first visit, reused on every later one.
+ */
+export type CentrePatient = Prisma.CentrePatientModel
+/**
+ * Model PartnerInvoice
+ * What a partner owes for one month: every completed visit not billed before.
+ */
+export type PartnerInvoice = Prisma.PartnerInvoiceModel
+/**
+ * Model PushSubscription
+ * A browser that asked to be told about new patients even when the portal is closed.
+ */
+export type PushSubscription = Prisma.PushSubscriptionModel
+/**
  * Model OtpCode
  * 
  */

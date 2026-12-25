@@ -11,7 +11,9 @@ export const userChannel = (userId: string) => `user:${userId}`;
 /** What a portal is told live; it shows a banner or refetches, the inbox row is the durable copy. */
 export type UserEvent =
   | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.link' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
-  | { type: 'chat.message'; consultationId: string; from: string; preview: string };
+  | { type: 'chat.message'; consultationId: string; from: string; preview: string }
+  | { type: 'call.ring'; consultationId: string; from: string; link: string }
+  | { type: 'call.over'; consultationId: string };
 
 export interface Alert {
   userId: string;

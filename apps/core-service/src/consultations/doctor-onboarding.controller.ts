@@ -12,7 +12,7 @@ const INVITE_DAYS = 7;
 const MAX_SENDS = 5;
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const CHANNEL_LABEL: Record<string, string> = { GOOGLE_MEET: 'Google Meet video', WHATSAPP: 'WhatsApp call' };
+const CHANNEL_LABEL: Record<string, string> = { GOOGLE_MEET: 'Audio call in BarakaBari', WHATSAPP: 'WhatsApp call' };
 
 /**
  * The doctor lifecycle: a superadmin invites by email → the doctor opens the link, confirms a phone
@@ -188,7 +188,7 @@ export class DoctorOnboardingController {
     const missing: string[] = [];
     if (!d.qualifications.trim()) missing.push('your qualifications');
     if (d.bio.trim().length < 30) missing.push('a short bio (30+ characters)');
-    if (d.channels.includes('GOOGLE_MEET') && !d.meetLink) missing.push('a Google Meet link');
+
     if (d.channels.includes('WHATSAPP') && !d.whatsapp) missing.push('a WhatsApp number');
     // Duty interns are on call when they switch on; only specialists keep weekly hours.
     if (d.tier === 'SPECIALIST' && !d.availability.length) missing.push('your consulting hours');

@@ -40,8 +40,16 @@ export function Toaster() {
     () => toasts,
     () => toasts,
   );
+  const box = useRef<HTMLDivElement>(null);
+  // The browser's top layer, lifted again for each message, so a message is never hidden behind an open sheet.
+  useEffect(() => {
+    const el = box.current;
+    if (!el?.showPopover) return;
+    if (el.matches(':popover-open')) el.hidePopover();
+    if (list.length) el.showPopover();
+  }, [list]);
   return (
-    <div className="toasts" role="status" aria-live="polite">
+    <div className="toasts" role="status" aria-live="polite" popover="manual" ref={box}>
       {list.map((t) => (
         <div key={t.id} className={`toast ${t.kind}`} onClick={() => dismissToast(t.id)}>
           <span className="toast-dot" aria-hidden="true" />
@@ -125,10 +133,6 @@ export function ActionSheetHost() {
     setText(req.input?.initial ?? '');
     setClosing(false);
     if (req.input) setTimeout(() => inputRef.current?.focus(), 250);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && finish(null);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [req]);
 
   if (!req) return null;
@@ -148,8 +152,18 @@ export function ActionSheetHost() {
 
   const blocked = !!req.input?.required && !text.trim();
   return (
-    <div className={`as-root${closing ? ' closing' : ''}`} onClick={() => finish(null)}>
-      <div className="as-panel" role="dialog" aria-modal="true" aria-label={req.title} onClick={(e) => e.stopPropagation()}>
+    // A real modal: a question asked from inside a sheet has to open above it and take the taps.
+    <dialog
+      ref={openModal}
+      className={`as-root${closing ? ' closing' : ''}`}
+      aria-label={req.title}
+      onClick={() => finish(null)}
+      onCancel={(e) => {
+        e.preventDefault();
+        finish(null);
+      }}
+    >
+      <div className="as-panel" onClick={(e) => e.stopPropagation()}>
         <div className="as-group">
           {req.title || req.message ? (
             <div className="as-head">
@@ -183,6 +197,10 @@ export function ActionSheetHost() {
           Cancel
         </button>
       </div>
-    </div>
+    </dialog>
   );
+}
+
+function openModal(el: HTMLDialogElement | null) {
+  if (el && !el.open) el.showModal();
 }

@@ -10,6 +10,10 @@ export { BD_BOUNDS, currentPosition, DHAKA, distanceM, etaSeconds, fetchRoute, f
 export { loadLeaflet, type MapPin, MapView, type MapViewProps, type PinKind } from './MapView.js';
 export { LocationPicker, type PickedLocation } from './LocationPicker.js';
 export { DOCTOR_CHANNEL, DoctorCard, type DoctorChannel, doctorHue, DoctorPhoto, DoctorProfileView, type DoctorPublic } from './DoctorCard.js';
-export { CallAlerts, CallCard, callWhen, ChatPanel, DocPages, type Meeting, QrCard, useEventStream } from './care.js';
+export { CallAlerts, CallCard, callWhen, ChatPanel, DocPages, type Meeting, PhoneCode, QrCard, useEventStream } from './care.js';
+export { answerOnOpen, type Call, CallPanel, type CallPhase, useCall } from './call.js';
+export { CameraShot, uploadVisitPhoto } from './camera.js';
+export { type PushState, usePush } from './push.js';
+export { chime, startRing } from './ring.js';
 export { type JpegPage, makePdf, pdfJpegPages } from './pdf.js';
 export { detectPaper, enhance, loadPhoto, type Pt, type Quad, type ScanMode, toJpeg, warp } from './scan.js';

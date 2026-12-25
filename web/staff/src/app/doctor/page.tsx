@@ -8,9 +8,10 @@ import { BookingSheet } from '@/components/Consult';
 import { openCommand } from '@/components/DoctorCommand';
 import { DutyCard, LiveBoard, QueueList } from '@/components/DoctorQueue';
 import { Icon } from '@/components/Icon';
+import { useVisitDock } from '@/components/VisitDock';
 import { useApi, useGet } from '@/lib/api';
 import { pct } from '@/lib/app';
-import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, joinLink, type PatientRow, patientOf, type QueueItem } from '@/lib/doctor';
+import { type Booking, canClose, CHANNEL, type DoctorMe, type DoctorSummary, canRing, type PatientRow, patientOf, type QueueItem } from '@/lib/doctor';
 
 function countdown(ms: number) {
   if (ms <= 0) return 'Now';
@@ -58,7 +59,7 @@ export default function DoctorToday() {
   const next = upcoming?.find((b) => new Date(b.endsAt).getTime() >= now) ?? null;
   const toStart = next ? new Date(next.startsAt).getTime() - now : 0;
   const inCall = next && toStart <= 0;
-  const join = next ? joinLink(next.channel, me, next.patientPhone, next.videoLink) : null;
+  const dock = useVisitDock();
   const hour = Number(new Date(now).toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Dhaka' }));
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const closed = s ? s.completedMonth + s.noShowMonth : 0;
@@ -117,13 +118,13 @@ export default function DoctorToday() {
             {fmtTime(next.startsAt)} – {fmtTime(next.endsAt)}{next.reason ? ` · “${next.reason}”` : ''}
           </span>
           <ol className="hero-steps" aria-label="Steps">
-            {['Review', 'Join call', 'Write ℞'].map((t, i) => (
+            {['Review', 'Call', 'Write ℞'].map((t, i) => (
               <li key={t} className={i < nextStep ? 'done' : i === nextStep ? 'now' : undefined}>{i < nextStep ? '✓ ' : ''}{t}</li>
             ))}
           </ol>
           <div className="actions" style={{ marginTop: 12 }}>
-            <button className="btn" onClick={() => setOpen(next)}>{nextStep === 2 ? 'Write ℞' : 'Open'}</button>
-            {join ? <a className="btn primary" href={join} target="_blank" rel="noreferrer"><Icon name="video" size={18} /> Join</a> : null}
+            <button className="btn" onClick={() => (nextStep === 2 ? dock.open(next.id) : setOpen(next))}>{nextStep === 2 ? 'Write ℞' : 'Open'}</button>
+            {canRing(next) ? <button type="button" className="btn primary" onClick={() => dock.call(next.id)}><Icon name="phone" size={18} /> Call</button> : null}
           </div>
         </div>
       ) : null}
@@ -166,7 +167,7 @@ export default function DoctorToday() {
                 {nowLine ? <span className="agenda-now" aria-label="Now"><b>{fmtTime(new Date(now))}</b></span> : null}
                 <span className="agenda-time">{fmtTime(b.startsAt)}</span>
                 <button type="button" className="agenda-card press" onClick={() => setOpen(b)}>
-                  <span className={`cell-icon${nowOn ? ' live' : ''}`}><Icon name={b.channel === 'WHATSAPP' ? 'phone' : 'video'} size={18} /></span>
+                  <span className={`cell-icon${nowOn ? ' live' : ''}`}><Icon name="phone" size={18} /></span>
                   <span className="cell-main">
                     <strong>{patientOf(b)}</strong>
                     <span className="cell-sub">{b.reason || CHANNEL[b.channel]} · until {fmtTime(b.endsAt)}</span>

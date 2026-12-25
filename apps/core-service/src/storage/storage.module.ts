@@ -60,6 +60,20 @@ export class StorageService implements OnModuleInit {
     return { key, url };
   }
 
+  /** The picture of a patient taken before a visit exists. `scope` is the centre or the person it belongs to. */
+  async visitPhotoUploadUrl(scope: string, contentType: string) {
+    const key = `faces/${scope}/${randomUUID()}.${EXT[contentType]}`;
+    const url = await getSignedUrl(this.signer, new PutObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key, ContentType: contentType }), { expiresIn: 300 });
+    return { key, url };
+  }
+
+  /** A stored file's bytes, refusing anything over `maxBytes`. */
+  async read(key: string, maxBytes: number) {
+    const r = await this.s3.send(new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }));
+    if (!r.Body || (r.ContentLength ?? 0) > maxBytes) throw conflict('FILE_TOO_LARGE', 'This photo is too large. Take it again.');
+    return { bytes: Buffer.from(await r.Body.transformToByteArray()), contentType: r.ContentType ?? '' };
+  }
+
   signedReadUrl(key: string) {
     return getSignedUrl(this.signer, new GetObjectCommand({ Bucket: this.env.S3_BUCKET, Key: key }), { expiresIn: 120 });
   }

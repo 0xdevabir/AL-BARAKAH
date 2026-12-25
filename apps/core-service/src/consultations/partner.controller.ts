@@ -1,6 +1,6 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { kioskAccountSchema, partnerSessionSchema } from '@albarakah/contracts';
+import { centrePatientSchema, kioskAccountSchema, partnerSessionSchema } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { CARE_AREAS, careArea, dhakaDayStart, dhakaMonthKey, dhakaMonthRange, previousMonthKey, RX_VALID_DAYS } from '@albarakah/domain';
 import {
@@ -10,7 +10,9 @@ import type { z } from 'zod';
 import { SettingsService } from '../settings/settings.module.js';
 import { StorageService } from '../storage/storage.module.js';
 import { ConsultationsService } from './consultations.module.js';
-import { LiveDesk, videoRoom } from './live-desk.module.js';
+import { pastVisits } from './centre-patients.js';
+import { LiveDesk } from './live-desk.module.js';
+import { PartnerBilling } from './partner-billing.js';
 import { readRx } from './rx.js';
 
 /** What anyone may see of a partner: enough to paint its sign-in page. */
@@ -44,6 +46,7 @@ export class PartnerController {
     private readonly settings: SettingsService,
     private readonly storage: StorageService,
     private readonly sessions: SessionService,
+    private readonly billing: PartnerBilling,
   ) {}
 
   /** The signed-in partner staff member and their organisation; refuses accounts whose partner was removed. */
@@ -125,18 +128,16 @@ export class PartnerController {
     const c = await this.prisma.consultation.findFirst({
       where: { id, organizationId: m.org.id },
       include: {
-        doctor: { select: { specialty: true, meetLink: true, bmdcNo: true, qualifications: true, workplace: true, photoUrl: true, user: { select: { name: true } } } },
+        doctor: { select: { specialty: true, bmdcNo: true, qualifications: true, workplace: true, photoUrl: true, user: { select: { name: true } } } },
         customer: { select: { name: true } },
         files: { where: { kind: 'RX' }, select: { id: true, key: true, contentType: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!c) throw notFound('Session not found');
     const picked = c.status === 'CONFIRMED' && !!c.acceptedAt;
-    // Same rule as the patient's own page: the call opens once a doctor has picked the patient up.
-    // A call the doctor scheduled (e.g. a follow-up) has its own Meet link; otherwise the doctor's room.
+    // Same rule as the patient's own page: our audio call opens once a doctor has picked the patient up.
     const call = await this.prisma.meeting.findFirst({ where: { consultationId: c.id, status: { in: ['LIVE', 'SCHEDULED'] } }, orderBy: [{ status: 'desc' }, { startsAt: 'asc' }], select: { joinUrl: true, startsAt: true, status: true, title: true } });
-    const videoLink = call && (picked || c.status === 'COMPLETED') ? call.joinUrl
-      : !picked ? null : c.channel === 'IN_APP' ? videoRoom(c.id) : c.channel === 'GOOGLE_MEET' ? (c.doctor?.meetLink ?? videoRoom(c.id)) : null;
+
     const rxPhotos = await Promise.all(c.files.map(async (f) => ({ id: f.id, contentType: f.contentType, createdAt: f.createdAt, url: await this.storage.signedReadUrl(f.key) })));
     const writtenAt = c.prescription ? (c.prescribedAt ?? c.updatedAt) : c.files[0]?.createdAt ?? null;
     const s = await this.settings.get();
@@ -147,8 +148,10 @@ export class PartnerController {
       sentBy: c.customer.name,
       waitingSince: c.status === 'CONFIRMED' && !c.acceptedAt ? c.startsAt : null,
       responseMinutes: s.instantResponseMinutes,
-      videoLink,
-      nextCall: call,
+      callOpen: picked, callSeconds: c.callSeconds, patientId: c.patientId,
+      photoUrl: c.photoKey ? await this.storage.signedReadUrl(c.photoKey) : null,
+      doctorsOnline: c.status === 'CONFIRMED' && !c.acceptedAt ? (await this.desk.liveDoctors()).length : null,
+      nextCall: call ? { startsAt: call.startsAt, status: call.status, title: call.title } : null,
       prescription: c.status === 'COMPLETED' ? readRx(c.prescription) : null,
       rxPhotos: c.status === 'COMPLETED' ? rxPhotos : [],
       rxValidUntil: writtenAt && c.status === 'COMPLETED' ? new Date(writtenAt.getTime() + RX_VALID_DAYS * 86_400_000) : null,
@@ -156,6 +159,61 @@ export class PartnerController {
         ? { name: c.doctor.user.name, specialty: c.doctor.specialty, bmdcNo: c.doctor.bmdcNo, qualifications: c.doctor.qualifications, workplace: c.doctor.workplace, photoUrl: c.doctor.photoUrl }
         : null,
     };
+  }
+
+  // ---- the centre's students --------------------------------------------------------------------
+
+  /** Everyone the centre has sent to a doctor, most recent first. */
+  @RequirePermission('partner:desk')
+  @Get('patients')
+  async patients(@CurrentUser() u: AuthUser, @Query('q') q?: string) {
+    const m = await this.me(u.id);
+    const needle = typeof q === 'string' ? q.trim().slice(0, 80) : '';
+    const rows = await this.prisma.centrePatient.findMany({
+      where: {
+        organizationId: m.org.id,
+        ...(needle ? { OR: [{ name: { contains: needle, mode: 'insensitive' as const } }, { memberId: { contains: needle, mode: 'insensitive' as const } }, { phone: { contains: needle.replace(/^0/, '') } }] } : {}),
+      },
+      orderBy: { lastVisitAt: 'desc' }, take: 100,
+      select: { id: true, name: true, phone: true, memberId: true, sex: true, birthYear: true, lastVisitAt: true, createdAt: true, photoKey: true, _count: { select: { consultations: { where: { status: 'COMPLETED' } } } } },
+    });
+    return Promise.all(rows.map(async ({ photoKey, _count, ...r }) => ({ ...r, visits: _count.consultations, photoUrl: photoKey ? await this.storage.signedReadUrl(photoKey) : null })));
+  }
+
+  @RequirePermission('partner:desk')
+  @Get('patients/:id')
+  async patient(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    const m = await this.me(u.id);
+    const p = await this.prisma.centrePatient.findFirst({ where: { id, organizationId: m.org.id } });
+    if (!p) throw notFound('Student not found');
+    const { photoKey, organizationId: _o, ...rest } = p;
+    // The desk sees that a visit happened and its prescription is on the visit page; the same people already see that.
+    return { ...rest, photoUrl: photoKey ? await this.storage.signedReadUrl(photoKey) : null, visits: await pastVisits(this.prisma, { patientId: id }, undefined, 100) };
+  }
+
+  @RequirePermission('partner:desk')
+  @Patch('patients/:id')
+  async updatePatient(@CurrentUser() u: AuthUser, @Param('id') id: string, @Body(new ZodPipe(centrePatientSchema)) body: z.output<typeof centrePatientSchema>) {
+    const m = await this.me(u.id);
+    const r = await this.prisma.centrePatient.updateMany({ where: { id, organizationId: m.org.id }, data: body });
+    if (r.count === 0) throw notFound('Student not found');
+    await this.prisma.auditLog.create({ data: { actorId: u.id, action: 'partner.patient.update', entity: 'CentrePatient', entityId: id } });
+    return this.patient(u, id);
+  }
+
+  // ---- the centre's bill --------------------------------------------------------------------------
+
+  /** This month so far and every month-end bill. Owners only. */
+  @RequirePermission('partner:desk')
+  @Get('billing')
+  async bills(@CurrentUser() u: AuthUser) {
+    return this.billing.forPartner((await this.owner(u.id)).org.id);
+  }
+
+  @RequirePermission('partner:desk')
+  @Get('billing/:id')
+  async bill(@CurrentUser() u: AuthUser, @Param('id') id: string) {
+    return this.billing.one(id, (await this.owner(u.id)).org.id);
   }
 
   /** Takes a patient off the doctors' board while nobody has picked them up yet. */

@@ -3,90 +3,136 @@
 import {
   CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, formatTk, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage,
 } from '@albarakah/domain';
-import { invalidate, Segmented, Sheet } from '@albarakah/ui';
+import { CameraShot, confirmAction, haptic, invalidate, uploadVisitPhoto } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
 
 interface Status { available: boolean; doctorsOnDuty: number; matching: number; feePoisha: number; responseMinutes: number }
-export interface Kiosk { id: string; name: string; code: string; isActive: boolean }
+interface Health { dateOfBirth?: string; sex?: '' | Triage['sex'] }
 
-type Draft = Omit<Triage, 'age' | 'area'> & { age: string; area: CareAreaKey | null; note: string; patientName: string; memberId: string };
-
-const STEPS = ['Patient', 'Problem', 'Symptoms', 'Urgency', 'Confirm'] as const;
-const blank = (kiosk: boolean): Draft => ({
-  forWhom: kiosk ? 'OTHER' : 'SELF', age: '', sex: 'MALE', area: null, symptoms: [], duration: 'TODAY',
-  severity: 'MILD', redFlags: [], note: '', patientName: '', memberId: '',
-});
+type Draft = {
+  forWhom: Triage['forWhom']; name: string; age: string; sex: Triage['sex'] | null; photo: Blob | null;
+  area: CareAreaKey | null; symptoms: string[]; duration: Triage['duration'] | null; severity: Triage['severity'] | null; redFlags: string[]; note: string;
+};
+const BLANK: Draft = { forWhom: 'SELF', name: '', age: '', sex: null, photo: null, area: null, symptoms: [], duration: null, severity: null, redFlags: [], note: '' };
+const STEPS = ['who', 'photo', 'what', 'since', 'bad', 'pay'] as const;
+const SEVERITY_HINT: Record<Triage['severity'], string> = { MILD: 'I can go about my day', MODERATE: 'It gets in the way', SEVERE: 'It is hard to do anything' };
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+const yearsSince = (dob: string) => {
+  const y = Math.floor((Date.now() - new Date(dob).getTime()) / 31_557_600_000);
+  return y >= 0 && y <= 120 ? String(y) : '';
+};
 
 /**
- * "See a doctor now". A few quick questions decide which kind of doctor should see the patient; every
- * suitable doctor who is live gets the request and the first to pick it up starts the call. At a partner's
- * kiosk (a university medical centre) there is no payment: the centre is billed monthly.
+ * "Talk to a doctor now": a picture and three quick questions, one per screen, then the request goes to every
+ * suitable doctor who is live and the first to pick it up calls the patient in the app.
  */
-export function InstantConsult({ kiosk, autoStart = false, area: presetArea = null }: { kiosk?: Kiosk | null; autoStart?: boolean; area?: CareAreaKey | null }) {
+export function InstantConsult({ autoStart = false, area = null }: { autoStart?: boolean; area?: CareAreaKey | null }) {
   const router = useRouter();
   const { user, ready } = useApi();
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
-  const [d, setD] = useState<Draft>(() => blank(!!kiosk));
-  const [ackFlags, setAckFlags] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const age = Number(d.age);
-  const routed = d.area && d.age !== '' ? routeArea({ age, area: d.area }) : d.area;
-  const { data: s } = useGet<Status>(`/consultations/instant/status${open && routed ? `?area=${routed}` : ''}`, { staleMs: 20_000, pollMs: 30_000 });
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  const { data: s } = useGet<Status>('/consultations/instant/status', { staleMs: 20_000, pollMs: 30_000 });
 
   // "Talk now" from the home page lands here with ?now=1: open the questions straight away, once.
   const autoDone = useRef(false);
   useEffect(() => {
     if (!autoStart || autoDone.current || !ready || !s?.available) return;
     autoDone.current = true;
-    if (!user) {
-      router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`);
-      return;
-    }
-    if (presetArea) setD((x) => ({ ...x, area: presetArea }));
-    setOpen(true);
-  }, [autoStart, ready, s?.available, user, presetArea, router]);
+    if (user) setOpen(true);
+    else router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`);
+  }, [autoStart, ready, s?.available, user, router]);
 
-  const valid = [
-    d.age !== '' && Number.isInteger(age) && age >= 0 && age <= 120 && (!kiosk || d.patientName.trim().length >= 2),
-    !!d.area,
-    d.symptoms.length > 0 || d.note.trim().length >= 3,
-    !d.redFlags.length || ackFlags,
+  if (!s) return null;
+  return (
+    <>
+      <section className={`instant-card${s.available ? ' on' : ''}`}>
+        <span className="instant-glow" aria-hidden="true" />
+        <span className="instant-badge">
+          {s.available ? <><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</> : 'Offline'}
+        </span>
+        <h2>Talk to a doctor now</h2>
+        <p>Answer three quick questions and a doctor calls you in the app within about {s.responseMinutes} minutes. Your prescription follows.</p>
+        <button className="btn primary" type="button" disabled={!s.available} onClick={() => (user ? setOpen(true) : router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`))}>
+          {s.available ? <>Start now <span className="instant-fee">{formatTk(s.feePoisha)}</span></> : 'No doctor online right now'}
+        </button>
+      </section>
+      {open ? createPortal(<Flow presetArea={area} onClose={() => setOpen(false)} />, document.body) : null}
+    </>
+  );
+}
+
+/** The whole-screen questions. On a phone it is the screen; on a wider one, a card in the middle of it. */
+function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose: () => void }) {
+  const router = useRouter();
+  const [step, setStep] = useState(0);
+  const [d, setD] = useState<Draft>({ ...BLANK, area: presetArea });
+  const [tried, setTried] = useState(false);
+  const [ack, setAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  const self = d.forWhom === 'SELF';
+
+  // Already told us once, in the health profile: don't ask again.
+  const { data: health } = useGet<Health>('/me/health', { staleMs: 300_000 });
+  useEffect(() => {
+    if (!health || !self) return;
+    setD((x) => ({ ...x, age: x.age || (health.dateOfBirth ? yearsSince(health.dateOfBirth) : ''), sex: x.sex ?? (health.sex || null) }));
+  }, [health, self]);
+
+  const age = Number(d.age);
+  const routed = d.area && d.age !== '' ? routeArea({ age, area: d.area }) : d.area;
+  const { data: s } = useGet<Status>(`/consultations/instant/status${routed ? `?area=${routed}` : ''}`, { staleMs: 20_000, pollMs: 30_000 });
+  const ok = [
+    d.age !== '' && age <= 120 && !!d.sex && (self || d.name.trim().length >= 2),
     true,
-  ];
+    !!d.area && (d.symptoms.length > 0 || d.note.trim().length >= 3),
+    !!d.duration,
+    !!d.severity && (!d.redFlags.length || ack),
+    !!s?.available,
+  ][step];
 
-  function reset() {
-    setStep(0);
-    setD(blank(!!kiosk));
-    setAckFlags(false);
+  useEffect(() => {
+    const was = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => void (document.body.style.overflow = was);
+  }, []);
+
+  async function stop() {
+    if (step === 0 || (await confirmAction({ title: 'Stop here?', message: 'Your answers will be cleared.', confirm: 'Stop', destructive: true }))) onClose();
+  }
+  function next() {
+    if (!ok) return setTried(true);
+    setTried(false);
+    haptic('light');
+    if (step < STEPS.length - 1) setStep(step + 1);
+    else void send();
+  }
+  function back() {
+    setTried(false);
     setError('');
+    if (step) setStep(step - 1);
+    else onClose();
   }
 
-  async function start() {
-    if (!d.area) return;
+  async function send() {
+    if (!d.area || !d.duration || !d.severity || !d.sex) return;
     setBusy(true);
     setError('');
-    const triage: Triage = { forWhom: d.forWhom, age, sex: d.sex, area: d.area, symptoms: d.symptoms, duration: d.duration, severity: d.severity, redFlags: d.redFlags };
-    const reason = d.note.trim() || [careArea(d.area).label, ...d.symptoms].join(': ').slice(0, 500);
     try {
+      const photoKey = d.photo ? await uploadVisitPhoto(api, d.photo) : undefined;
+      const note = d.note.trim();
       const c = await api.post<{ id: string; status: string }>('/consultations/instant', {
-        reason, triage,
-        ...(kiosk ? { patientName: d.patientName.trim(), memberId: d.memberId.trim() || undefined } : {}),
+        reason: (note.length >= 3 ? note : [careArea(d.area).label, d.symptoms.join(', ')].filter(Boolean).join(': ')).slice(0, 500),
+        triage: { forWhom: d.forWhom, age, sex: d.sex, area: d.area, symptoms: d.symptoms, duration: d.duration, severity: d.severity, redFlags: d.redFlags } satisfies Triage,
+        ...(self ? {} : { patientName: d.name.trim() }),
+        ...(photoKey ? { photoKey } : {}),
       });
       invalidate('/consultations');
-      invalidate('/kiosk/sessions');
-      // A kiosk request goes straight to the doctors; an instant consult already paid for is reopened, never charged twice.
-      if (c.status !== 'HOLD') {
-        setOpen(false);
-        reset();
-        setBusy(false);
-        return router.push(`/doctors/bookings/${c.id}`);
-      }
+      // One already paid for is reopened, never charged twice.
+      if (c.status !== 'HOLD') return router.push(`/doctors/bookings/${c.id}`);
       const { redirectUrl } = await api.post<{ redirectUrl: string }>('/payments/start', { purpose: 'CONSULTATION', refId: c.id });
       location.href = redirectUrl;
     } catch (err) {
@@ -95,187 +141,148 @@ export function InstantConsult({ kiosk, autoStart = false, area: presetArea = nu
     }
   }
 
-  if (!s) return null;
-  const fee = kiosk ? null : formatTk(s.feePoisha);
-  const area = d.area ? careArea(d.area) : null;
-  const routedArea = routed ? careArea(routed) : null;
-
+  const fee = s ? formatTk(s.feePoisha) : '';
+  const area = routed ? careArea(routed) : null;
+  const you = self ? 'you' : 'them';
   return (
-    <>
-      <section className={`instant-card${s.available ? ' on' : ''}`}>
-        <span className="instant-glow" aria-hidden="true" />
-        <span className="instant-badge">
-          {s.available ? <><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</> : 'Offline'}
-        </span>
-        <h2>{kiosk ? `${kiosk.name} · doctor desk` : 'Talk to a doctor now'}</h2>
-        <p>
-          Answer four quick questions and the right kind of doctor joins a video call within about {s.responseMinutes} minutes.
-          {kiosk ? ' No payment at this desk.' : ' Prescription in the app.'}
-        </p>
-        <button
-          className="btn primary"
-          type="button"
-          disabled={!s.available}
-          onClick={() => (user ? setOpen(true) : router.push('/login?next=/doctors'))}
-        >
-          {!s.available ? 'No doctor online right now' : kiosk ? 'Start a new patient' : <>Start now <span className="instant-fee">{fee}</span></>}
-        </button>
-      </section>
+    <div className="flow" role="dialog" aria-modal="true" aria-label="Talk to a doctor">
+      <form className="flow-card" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+        <header className="flow-bar">
+          <button type="button" className="flow-round" aria-label="Back" disabled={busy} onClick={back}>‹</button>
+          <span className="flow-progress" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></span>
+          <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}>×</button>
+        </header>
 
-      <Sheet open={open} onClose={() => !busy && setOpen(false)} title={kiosk ? 'New patient' : 'See a doctor now'}>
-        <div className="stack triage">
-          <ol className="triage-steps" aria-label="Steps">
-            {STEPS.map((t, i) => (
-              <li key={t} className={i === step ? 'on' : i < step ? 'done' : undefined} aria-current={i === step ? 'step' : undefined}>
-                {i < step ? <button type="button" onClick={() => setStep(i)}>{t}</button> : t}
-              </li>
-            ))}
-          </ol>
-
+        <div className="flow-body" key={step}>
           {step === 0 ? (
-            <div className="stack">
-              {kiosk ? (
-                <>
-                  <label className="field">
-                    <span>Student's full name</span>
-                    <input className="input" value={d.patientName} onChange={(e) => set('patientName', e.target.value)} maxLength={80} autoComplete="off" autoFocus />
-                  </label>
-                  <label className="field">
-                    <span>Student ID <span className="muted small">(optional)</span></span>
-                    <input className="input" value={d.memberId} onChange={(e) => set('memberId', e.target.value)} maxLength={40} autoComplete="off" inputMode="text" />
-                  </label>
-                </>
-              ) : (
-                <div className="field">
-                  <span>Who is the doctor seeing?</span>
-                  <Segmented label="Who is the patient" value={d.forWhom} onChange={(v) => set('forWhom', v)} options={[{ value: 'SELF', label: 'Me' }, { value: 'OTHER', label: 'Someone else' }]} />
-                </div>
-              )}
-              <label className="field">
-                <span>{d.forWhom === 'SELF' ? 'Your age' : 'Patient age'} <span className="muted small">(years)</span></span>
-                <input className="input" inputMode="numeric" pattern="[0-9]*" value={d.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 3))} placeholder="e.g. 21" autoFocus={!kiosk} />
-              </label>
-              <div className="field">
-                <span>Sex</span>
-                <Segmented label="Sex" value={d.sex} onChange={(v) => set('sex', v)} options={[{ value: 'MALE', label: 'Male' }, { value: 'FEMALE', label: 'Female' }, { value: 'OTHER', label: 'Other' }]} />
+            <>
+              <h1>Who needs the doctor?</h1>
+              <div className="flow-row" role="radiogroup" aria-label="Who needs the doctor?">
+                {(['SELF', 'OTHER'] as const).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={d.forWhom === v} onClick={() => setD((x) => (x.forWhom === v ? x : { ...x, forWhom: v, age: '', sex: null, photo: null }))}>{v === 'SELF' ? 'Me' : 'Someone else'}</button>
+                ))}
               </div>
-            </div>
+              {self ? null : <label className="field">Their full name<input className="input" value={d.name} maxLength={80} autoComplete="off" onChange={(e) => set('name', e.target.value)} /></label>}
+              <label className="field">{self ? 'Your age' : 'Their age'}
+                <input className="input" inputMode="numeric" value={d.age} placeholder="Years" onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 3))} />
+              </label>
+              <div className="field">Sex
+                <div className="flow-row" role="radiogroup" aria-label="Sex">
+                  {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
+                    <button key={v} type="button" role="radio" aria-checked={d.sex === v} onClick={() => set('sex', v)}>{v === 'MALE' ? 'Male' : v === 'FEMALE' ? 'Female' : 'Other'}</button>
+                  ))}
+                </div>
+              </div>
+              {tried && !ok ? <p className="error" role="alert">{!self && d.name.trim().length < 2 ? 'Write their full name.' : 'Fill in the age and sex, so the doctor can choose safe medicine.'}</p> : null}
+            </>
           ) : null}
 
           {step === 1 ? (
-            <div className="stack">
-              <p className="muted small" style={{ margin: 0 }}>What is the problem mostly about? This decides which doctors are alerted first.</p>
-              <div className="triage-areas" role="radiogroup" aria-label="Care area">
-                {CARE_AREAS.map((a) => (
-                  <button
-                    key={a.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={d.area === a.key}
-                    className={`triage-area${d.area === a.key ? ' on' : ''}`}
-                    onClick={() => setD((x) => ({ ...x, area: a.key, symptoms: x.area === a.key ? x.symptoms : [] }))}
-                  >
-                    <strong>{a.label}</strong>
-                    <span className="muted small">{a.hint}</span>
+            <>
+              <h1>{d.photo ? 'Happy with this picture?' : 'Take a quick picture'}</h1>
+              <p className="muted">{d.photo ? 'Only your doctor sees it.' : `The call is audio, so this helps the doctor see ${you}. Only the doctor gets it.`}</p>
+              <CameraShot value={d.photo} onShot={(b) => set('photo', b)} />
+            </>
+          ) : null}
+
+          {step === 2 ? (
+            <>
+              <p className="flow-q">Question 1 of 3</p>
+              <h1>What is bothering {you}?</h1>
+              <div className="flow-choices" role="radiogroup" aria-label="Main problem">
+                {CARE_AREAS.filter((a) => !d.area || a.key === d.area).map((a) => (
+                  <button key={a.key} type="button" role="radio" aria-checked={d.area === a.key} onClick={() => setD((x) => ({ ...x, area: x.area === a.key ? null : a.key, symptoms: [] }))}>
+                    <strong>{a.label}</strong><small>{d.area === a.key ? 'Tap to change' : a.hint}</small>
                   </button>
                 ))}
               </div>
-            </div>
-          ) : null}
-
-          {step === 2 && area ? (
-            <div className="stack">
-              <div className="field">
-                <span>What is bothering {d.forWhom === 'SELF' && !kiosk ? 'you' : 'the patient'}? <span className="muted small">Pick all that apply</span></span>
-                <div className="triage-pills">
-                  {area.symptoms.map((sym) => (
-                    <button key={sym} type="button" aria-pressed={d.symptoms.includes(sym)} className={d.symptoms.includes(sym) ? 'on' : undefined} onClick={() => set('symptoms', toggle(d.symptoms, sym))}>
-                      {sym}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="field">
-                <span>Since when?</span>
-                <div className="triage-pills" role="radiogroup" aria-label="Since when">
-                  {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k) => (
-                    <button key={k} type="button" role="radio" aria-checked={d.duration === k} className={d.duration === k ? 'on' : undefined} onClick={() => set('duration', k)}>
-                      {DURATION_LABEL[k]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="field">
-                <span>Anything else the doctor should know? <span className="muted small">(optional)</span></span>
-                <textarea className="input" value={d.note} onChange={(e) => set('note', e.target.value)} maxLength={500} rows={3} placeholder="e.g. fever 101°F since last night, took paracetamol" />
-              </label>
-            </div>
+              {d.area ? (
+                <>
+                  <h2>Tap everything that fits</h2>
+                  <div className="triage-pills">
+                    {careArea(d.area).symptoms.map((x) => (
+                      <button key={x} type="button" aria-pressed={d.symptoms.includes(x)} className={d.symptoms.includes(x) ? 'on' : undefined} onClick={() => set('symptoms', toggle(d.symptoms, x))}>{x}</button>
+                    ))}
+                  </div>
+                  <label className="field"><span>Something else? <small className="muted">(optional)</small></span>
+                    <textarea className="input" rows={2} maxLength={500} value={d.note} placeholder="e.g. took paracetamol last night" onChange={(e) => set('note', e.target.value)} />
+                  </label>
+                </>
+              ) : null}
+              {tried && !ok ? <p className="error" role="alert">{d.area ? 'Tap at least one, or write it.' : 'Choose the closest one.'}</p> : null}
+            </>
           ) : null}
 
           {step === 3 ? (
-            <div className="stack">
-              <div className="field">
-                <span>How bad is it?</span>
-                <Segmented label="Severity" value={d.severity} onChange={(v) => set('severity', v)} options={(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k) => ({ value: k, label: SEVERITY_LABEL[k] }))} />
+            <>
+              <p className="flow-q">Question 2 of 3</p>
+              <h1>How long has it been?</h1>
+              <div className="flow-choices one" role="radiogroup" aria-label="How long">
+                {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={d.duration === k} onClick={() => { set('duration', k); haptic('light'); setTried(false); setStep(4); }}><strong>{DURATION_LABEL[k]}</strong></button>
+                ))}
               </div>
-              <div className="field">
-                <span>Any of these right now?</span>
-                <div className="triage-pills danger">
-                  {RED_FLAGS.map((f) => (
-                    <button key={f} type="button" aria-pressed={d.redFlags.includes(f)} className={d.redFlags.includes(f) ? 'on' : undefined} onClick={() => { set('redFlags', toggle(d.redFlags, f)); setAckFlags(false); }}>
-                      {f}
-                    </button>
-                  ))}
-                </div>
+              {tried && !ok ? <p className="error" role="alert">Choose one.</p> : null}
+            </>
+          ) : null}
+
+          {step === 4 ? (
+            <>
+              <p className="flow-q">Question 3 of 3</p>
+              <h1>How bad is it now?</h1>
+              <div className="flow-choices one" role="radiogroup" aria-label="How bad">
+                {(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={d.severity === k} onClick={() => set('severity', k)}><strong>{SEVERITY_LABEL[k]}</strong>{self ? <small>{SEVERITY_HINT[k]}</small> : null}</button>
+                ))}
+              </div>
+              <h2>Is any of this happening right now?</h2>
+              <div className="triage-pills danger">
+                {RED_FLAGS.map((f) => (
+                  <button key={f} type="button" aria-pressed={d.redFlags.includes(f)} className={d.redFlags.includes(f) ? 'on' : undefined} onClick={() => { set('redFlags', toggle(d.redFlags, f)); setAck(false); }}>{f}</button>
+                ))}
               </div>
               {d.redFlags.length ? (
                 <div className="triage-alarm" role="alert">
                   <strong>This may be an emergency.</strong>
-                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital emergency now. A video call cannot examine or treat this.</span>
+                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An audio call cannot examine or treat this.</span>
                   <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
-                    <input type="checkbox" checked={ackFlags} onChange={(e) => setAckFlags(e.target.checked)} />
-                    <span className="small">I understand. I still want a doctor's advice by video while I arrange help.</span>
+                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                    <span className="small">I understand. I still want a doctor’s advice while I arrange help.</span>
                   </label>
                 </div>
               ) : null}
-            </div>
+              {tried && !ok ? <p className="error" role="alert">{d.severity ? 'Read the warning, then tick the box.' : 'Choose how bad it is.'}</p> : null}
+            </>
           ) : null}
 
-          {step === 4 && area ? (
-            <div className="stack">
-              <div className="group">
-                {kiosk ? <div className="row between"><span className="muted">Student</span><span>{d.patientName.trim()}{d.memberId.trim() ? ` · ${d.memberId.trim()}` : ''}</span></div> : null}
-                <div className="row between"><span className="muted">Patient</span><span>{d.forWhom === 'SELF' && !kiosk ? 'Me' : 'Someone else'}, {age} y, {d.sex.toLowerCase()}</span></div>
-                <div className="row between"><span className="muted">Doctor</span><span>{routedArea?.specialty ?? area.specialty}</span></div>
-                <div className="row between" style={{ gap: 16 }}><span className="muted">Problem</span><span style={{ textAlign: 'right' }}>{[...d.symptoms, d.note.trim()].filter(Boolean).join(', ') || area.label}</span></div>
-                <div className="row between"><span className="muted">For</span><span>{DURATION_LABEL[d.duration]} · {SEVERITY_LABEL[d.severity]}</span></div>
-                {fee ? <div className="row between"><span className="muted">Fee</span><span className="price">{fee}</span></div> : null}
-              </div>
-              {routed && routed !== d.area ? <p className="muted small" style={{ margin: 0 }}>Patients under 13 are sent to a child doctor first.</p> : null}
-              <p className="muted small" style={{ margin: 0 }}>
-                {s.matching > 0
-                  ? `${s.matching} ${routedArea?.label.toLowerCase() ?? ''} doctor${s.matching === 1 ? ' is' : 's are'} online and will be alerted.`
-                  : `No ${routedArea?.label.toLowerCase() ?? ''} specialist is online, so ${s.doctorsOnDuty} general doctor${s.doctorsOnDuty === 1 ? '' : 's'} will be alerted.`}
-                {' '}The first to pick up joins within about {s.responseMinutes} minutes.
-                {kiosk ? '' : ' If nobody can take the call, you are refunded automatically.'}
+          {step === 5 && d.area ? (
+            <>
+              <h1>Ready to find your doctor</h1>
+              <dl className="flow-sum">
+                <div><dt>Patient</dt><dd>{self ? 'Me' : d.name.trim()}, {age} years, {d.sex?.toLowerCase()}</dd></div>
+                <div><dt>Problem</dt><dd>{[...d.symptoms, d.note.trim()].filter(Boolean).join(', ') || careArea(d.area).label}</dd></div>
+                <div><dt>How long</dt><dd>{d.duration ? DURATION_LABEL[d.duration] : ''} · {d.severity ? SEVERITY_LABEL[d.severity] : ''}</dd></div>
+                <div><dt>Doctor</dt><dd>{area?.specialty}</dd></div>
+                <div className="total"><dt>Fee</dt><dd>{fee}</dd></div>
+              </dl>
+              {routed !== d.area ? <p className="muted small">Patients under 13 are sent to a child doctor first.</p> : null}
+              <p className="muted">
+                {!s ? '' : !s.available ? 'No doctor is online right now. Please try again soon or book a time.' : s.matching > 0
+                  ? `${s.matching} suitable doctor${s.matching === 1 ? ' is' : 's are'} online and will be alerted.`
+                  : `No ${area?.specialty.toLowerCase()} is online, so ${s.doctorsOnDuty} other doctor${s.doctorsOnDuty === 1 ? '' : 's'} will be alerted.`}
+                {s?.available ? ' If nobody can take the call, you are refunded automatically.' : ''}
               </p>
-            </div>
+            </>
           ) : null}
-
-          {error ? <p className="error" role="alert">{error}</p> : null}
-
-          <div className="row" style={{ gap: 8 }}>
-            {step > 0 ? <button className="btn" type="button" disabled={busy} onClick={() => setStep(step - 1)}>Back</button> : null}
-            {step < STEPS.length - 1 ? (
-              <button className="btn primary grow" type="button" disabled={!valid[step]} onClick={() => setStep(step + 1)}>Next</button>
-            ) : (
-              <button className="btn primary grow" type="button" disabled={busy || !s.available} onClick={() => void start()}>
-                {busy ? 'Sending…' : kiosk ? 'Send to doctors' : `Pay ${fee} with bKash`}
-              </button>
-            )}
-          </div>
+          {error ? <p className="notice bad" role="alert">{error}</p> : null}
         </div>
-      </Sheet>
-    </>
+
+        <footer className="flow-foot">
+          <button type="submit" className="btn primary block" disabled={busy || (step === 5 && !ok)}>
+            {busy ? 'One moment…' : step === 1 ? (d.photo ? 'Use this picture' : 'Skip the picture') : step === 5 ? `Pay ${fee} with bKash` : 'Next'}
+          </button>
+        </footer>
+      </form>
+    </div>
   );
 }

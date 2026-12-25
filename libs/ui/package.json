@@ -8,6 +8,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./push-worker": {
+      "types": "./dist/push-worker.d.ts",
+      "default": "./dist/push-worker.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

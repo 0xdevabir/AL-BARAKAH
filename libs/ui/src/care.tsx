@@ -6,6 +6,8 @@ import { haptic, toast } from './feedback.js';
 import { fmtDay, fmtTime, initials } from './format.js';
 import { pdfJpegPages } from './pdf.js';
 import { invalidate, useQuery } from './query.js';
+import { answerOnOpen, RINGING_HERE } from './call.js';
+import { chime, startRing } from './ring.js';
 
 // ---- live events --------------------------------------------------------------------------------
 
@@ -13,9 +15,11 @@ import { invalidate, useQuery } from './query.js';
  * A server-sent event stream behind a one-use ticket (POST ticketPath → { ticket }). Reconnects with backoff, so
  * alerts keep arriving on flaky mobile networks. Messages are JSON; pings are ignored.
  */
-export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onEvent: (e: T) => void) {
+export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onEvent: (e: T) => void, onTicket?: (t: { ticket: string }) => void) {
   const cb = useRef(onEvent);
   cb.current = onEvent;
+  const got = useRef(onTicket);
+  got.current = onTicket;
   const [connected, setConnected] = useState(false);
   useEffect(() => {
     if (!ticketPath || typeof EventSource === 'undefined') return;
@@ -30,8 +34,10 @@ export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onE
     };
     async function connect() {
       try {
-        const { ticket } = await api.post<{ ticket: string }>(ticketPath!);
+        const res = await api.post<{ ticket: string }>(ticketPath!);
+        const { ticket } = res;
         if (stopped) return;
+        got.current?.(res);
         es = new EventSource(`${api.base}/orders/events/stream?ticket=${encodeURIComponent(ticket)}`);
         es.onopen = () => {
           retry = 1000;
@@ -75,6 +81,8 @@ export interface Meeting {
   endsAt: string;
   provider: 'GOOGLE_MEET' | 'LINK';
   status: 'SCHEDULED' | 'LIVE' | 'ENDED' | 'CANCELLED';
+  /** Our own audio call: opened from the visit, so there is no outside link. */
+  own: boolean;
   joinUrl: string;
   doctor: { name: string };
   patient: { name: string };
@@ -83,31 +91,9 @@ export interface Meeting {
 
 type UserEvent =
   | { type: 'meeting.scheduled' | 'meeting.reminder' | 'meeting.live' | 'meeting.changed' | 'meeting.link' | 'meeting.cancelled'; meetingId: string; consultationId: string; title: string; startsAt: string }
-  | { type: 'chat.message'; consultationId: string; from: string; preview: string };
-
-/** A short two-tone chime, made on the spot so no audio file has to ship. */
-function chime() {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    [659.25, 880].forEach((f, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = f;
-      o.type = 'sine';
-      const t = ctx.currentTime + i * 0.18;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + 0.55);
-    });
-    setTimeout(() => void ctx.close(), 1200);
-  } catch {
-    /* no audio */
-  }
-}
+  | { type: 'chat.message'; consultationId: string; from: string; preview: string }
+  | { type: 'call.ring'; consultationId: string; from: string; link: string }
+  | { type: 'call.over'; consultationId: string };
 
 function desktopNotice(title: string, body: string, url?: string) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
@@ -133,16 +119,34 @@ export function callWhen(m: Pick<Meeting, 'startsAt' | 'endsAt' | 'status'>, now
 }
 
 /**
- * Mounted once per portal. Watches the signed-in user's calls and drops a banner 10 minutes before each one, then
- * rings when it starts, for the patient and the doctor alike. Chat messages arrive as toasts.
+ * Mounted once per portal. Rings when the other side calls, wherever the user is in the portal, and drops a banner
+ * 10 minutes before each planned call, for the patient and the doctor alike. Chat messages arrive as toasts.
  */
-export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
+export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
   api: ApiClient;
   enabled: boolean;
   /** Where a chat toast takes the user. */
   onOpenChat?: (consultationId: string) => void;
-  openLabel?: string;
+  /** This portal's page for a visit, where its audio call lives. */
+  visitLink: (consultationId: string) => string;
+  /** The portal's own router. */
+  go: (link: string) => void;
 }) {
+  const [ring, setRing] = useState<{ id: string; from: string; link: string } | null>(null);
+  useEffect(() => {
+    if (!ring) return;
+    const stop = startRing('in');
+    const t = setTimeout(() => setRing(null), 45_000);
+    return () => {
+      stop();
+      clearTimeout(t);
+    };
+  }, [ring]);
+  useEffect(() => {
+    const here = (e: Event) => setRing((r) => (r?.id === (e as CustomEvent<string>).detail ? null : r));
+    window.addEventListener(RINGING_HERE, here);
+    return () => window.removeEventListener(RINGING_HERE, here);
+  }, []);
   const { data: calls } = useQuery<Meeting[]>(enabled ? '/me/meetings' : null, () => api.get<Meeting[]>('/me/meetings'), { staleMs: 30_000, pollMs: 60_000 });
   const [now, setNow] = useState(() => Date.now());
   const [hidden, setHidden] = useState<Record<string, string>>({});
@@ -156,6 +160,14 @@ export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
   }, [calls?.length]);
 
   useEventStream<UserEvent>(api, enabled ? '/me/events/ticket' : null, (e) => {
+    if (e.type === 'call.over') return setRing((r) => (r?.id === e.consultationId ? null : r));
+    if (e.type === 'call.ring') {
+      // The visit's own call panel is on screen and already ringing.
+      if (document.querySelector(`[data-call="${e.consultationId}"]`)) return;
+      setRing({ id: e.consultationId, from: e.from, link: e.link });
+      haptic('warning');
+      return;
+    }
     if (e.type === 'chat.message') {
       invalidate('/chat/unread');
       invalidate(`/chat/${e.consultationId}`);
@@ -170,15 +182,15 @@ export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
     if (e.type === 'meeting.live') {
       chime();
       haptic('success');
-      desktopNotice('Your video call is starting', e.title);
+      desktopNotice('Your call is starting', e.title);
     } else if (e.type === 'meeting.reminder') {
-      desktopNotice('Video call in 10 minutes', e.title);
+      desktopNotice('Call in 10 minutes', e.title);
     } else if (e.type === 'meeting.scheduled' || e.type === 'meeting.changed') {
-      toast(e.type === 'meeting.scheduled' ? `Video call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : `Video call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
+      toast(e.type === 'meeting.scheduled' ? `Call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : `Call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
     } else if (e.type === 'meeting.link') {
-      toast('Your video call has a new link', 'info');
+      toast('Your call has a new link', 'info');
     } else if (e.type === 'meeting.cancelled') {
-      toast('A video call was cancelled', 'info');
+      toast('A call was cancelled', 'info');
     }
   });
 
@@ -186,27 +198,75 @@ export function CallAlerts({ api, enabled, onOpenChat, openLabel = 'Join' }: {
     const s = new Date(m.startsAt).getTime();
     return m.status !== 'CANCELLED' && m.status !== 'ENDED' && s - now <= 10 * 60_000 && new Date(m.endsAt).getTime() > now;
   });
+  if (ring) {
+    return (
+      <dialog className="call-banner" tabIndex={-1} role="alertdialog" aria-label={`${ring.from} is calling you`} ref={openRing} onCancel={() => setRing(null)}>
+        <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
+        <span className="call-text">
+          <strong>{ring.from}</strong>
+          <span>is calling you</span>
+        </span>
+        <button
+          type="button"
+          className="btn small care"
+          onClick={() => {
+            answerOnOpen(ring.id);
+            setRing(null);
+            go(ring.link);
+          }}
+        >
+          Answer
+        </button>
+        <button type="button" className="call-x" aria-label="Stop ringing" onClick={() => setRing(null)}>×</button>
+      </dialog>
+    );
+  }
   const m = due.find((x) => hidden[x.id] !== (x.status === 'LIVE' || new Date(x.startsAt).getTime() <= now ? 'live' : 'soon'));
   if (!m) return null;
   const live = m.status === 'LIVE' || new Date(m.startsAt).getTime() <= now;
   const other = m.role === 'doctor' ? m.patient.name : m.doctor.name;
   return (
     <div className={`call-banner${live ? '' : ' soon'}`} role="alert">
-      <span className="call-ring" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 10l5-3v10l-5-3" /><rect x="3" y="7" width="12" height="10" rx="2" /></svg>
-      </span>
+      <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
       <span className="call-text">
         <strong>{live ? `${other} — call is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
-        <span>{m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Video call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+        <span>{m.own ? 'Audio call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
       </span>
-      <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>{openLabel}</a>
+      {m.own ? (
+        <button
+          type="button"
+          className={`btn small${live ? ' care' : ' primary'}`}
+          onClick={() => {
+            haptic('light');
+            setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }));
+            go(visitLink(m.consultationId));
+          }}
+        >
+          Open
+        </button>
+      ) : (
+        <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>Join</a>
+      )}
       <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}>×</button>
     </div>
   );
 }
 
-/** One call in a list: date tile, who and when, and Join when it is time. */
-export function CallCard({ m, now = Date.now(), actions }: { m: Meeting; now?: number; actions?: React.ReactNode }) {
+/** An open sheet covers and blocks the page, so a call that rings then has to open above it. */
+function openRing(el: HTMLDialogElement | null) {
+  if (!el || el.open) return;
+  if (document.querySelector('dialog:modal')) {
+    el.showModal();
+    el.focus(); // not the Answer button: a space being typed would pick up the call
+  } else el.setAttribute('open', '');
+}
+
+const phoneIcon = (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.2 15.2 0 006.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 013 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z" /></svg>
+);
+
+/** One call in a list: date tile, who and when, and a way in when it is time. Our own calls open through `onOpen`. */
+export function CallCard({ m, now = Date.now(), actions, onOpen }: { m: Meeting; now?: number; actions?: React.ReactNode; onOpen?: () => void }) {
   const live = m.status === 'LIVE' || (new Date(m.startsAt).getTime() <= now && new Date(m.endsAt).getTime() > now);
   const soon = new Date(m.startsAt).getTime() - now < 10 * 60_000;
   const d = new Date(m.startsAt);
@@ -223,12 +283,14 @@ export function CallCard({ m, now = Date.now(), actions }: { m: Meeting; now?: n
         <span>
           {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
         </span>
-        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
+        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Audio call'}</span>
       </span>
       {actions}
-      {!closed && !actions ? (
+      {closed || actions ? null : m.own ? (
+        onOpen ? <button type="button" className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} onClick={onOpen}>{live ? 'Open now' : 'Open'}</button> : null
+      ) : (
         <a className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} href={m.joinUrl} target="_blank" rel="noreferrer">{live ? 'Join now' : 'Join'}</a>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -243,6 +305,7 @@ interface ChatMessage {
   body: string;
   createdAt: string;
   readAt: string | null;
+  viaPhone: boolean;
   file: { name: string; contentType: string; url: string } | null;
 }
 interface Thread {
@@ -277,15 +340,21 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 }
 
 /** Secure messages between patient and doctor about one visit, with photos and PDFs; live, with read ticks. */
-export function ChatPanel({ api, consultationId, me, className = '', compact = false }: {
+export function ChatPanel({ api, consultationId, guest, className = '', compact = false, phoneCode = false }: {
   api: ApiClient;
   consultationId: string;
-  /** The signed-in user's id, to tell their own typing events apart. */
-  me?: string;
+  /** The token from the QR code, when a patient has this chat open on their own phone without signing in. */
+  guest?: string;
   className?: string;
   compact?: boolean;
+  /** Offers the QR code that opens this chat on the patient's own phone. */
+  phoneCode?: boolean;
 }) {
-  const key = `/chat/${consultationId}`;
+  const at = useCallback((action = '') => `${guest ? '/guest' : ''}/chat/${consultationId}${action}${guest ? `?t=${encodeURIComponent(guest)}` : ''}`, [consultationId, guest]);
+  const key = at();
+  const me = useRef('');
+  const [showCode, setShowCode] = useState(true);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const { data, error, refetch } = useQuery<Thread>(key, () => api.get<Thread>(key), { staleMs: 5_000, pollMs: 45_000 });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -295,17 +364,19 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
   const lastTyping = useRef(0);
   const typingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEventStream<ChatEvent>(api, `/chat/${consultationId}/ticket`, (e) => {
+  useEventStream<ChatEvent>(api, at('/ticket'), (e) => {
     if (e.type === 'typing') {
-      if (e.by === me) return;
+      if (e.by === me.current) return;
       setTyping(true);
       clearTimeout(typingTimer.current);
       typingTimer.current = setTimeout(() => setTyping(false), 3500);
       return;
     }
-    if (e.type === 'message' && e.by !== me) setTyping(false);
+    if (e.type === 'message' && e.by !== me.current) setTyping(false);
     void refetch();
     invalidate('/chat/unread');
+  }, (t) => {
+    me.current = (t as { me?: string }).me ?? '';
   });
 
   const count = data?.messages.length ?? 0;
@@ -317,15 +388,15 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
   const ping = useCallback(() => {
     if (Date.now() - lastTyping.current < 2500) return;
     lastTyping.current = Date.now();
-    void api.post(`/chat/${consultationId}/typing`).catch(() => undefined);
-  }, [api, consultationId]);
+    void api.post(at('/typing')).catch(() => undefined);
+  }, [api, at]);
 
   async function send(file?: { key: string; name: string; contentType: string }) {
     const body = text.trim();
     if (!body && !file) return;
     setBusy(true);
     try {
-      await api.post(`/chat/${consultationId}/messages`, { body: file ? '' : body, ...(file ? { file } : {}) });
+      await api.post(at('/messages'), { body: file ? '' : body, ...(file ? { file } : {}) });
       if (!file) setText('');
       haptic('light');
       await refetch();
@@ -338,15 +409,17 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
 
   async function attach(list: FileList | null) {
     const f = list?.[0];
-    if (fileInput.current) fileInput.current.value = '';
     if (!f) return;
+
+    if (fileInput.current) fileInput.current.value = '';
+    if (cameraInput.current) cameraInput.current.value = '';
     if (!CHAT_TYPES.includes(f.type)) return toast('Send a photo (JPEG, PNG, WebP) or a PDF', 'bad');
     setBusy(true);
     try {
       const blob = await shrinkPhoto(f);
       const contentType = blob.type || f.type;
       if (blob.size > 10 * 1024 * 1024) throw new Error('Files must be under 10 MB');
-      const { key: fileKey, url } = await api.post<{ key: string; url: string }>(`/chat/${consultationId}/upload-url`, { contentType });
+      const { key: fileKey, url } = await api.post<{ key: string; url: string }>(at('/upload-url'), { contentType });
       const put = await fetch(url, { method: 'PUT', headers: { 'content-type': contentType }, body: blob });
       if (!put.ok) throw new Error('The upload failed. Please try again.');
       setBusy(false);
@@ -378,8 +451,10 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
             <strong>{peer?.name ?? 'Loading…'}</strong>
             {typing ? <small className="typing">typing…</small> : <small>{peer?.role === 'doctor' ? peer.specialty ?? 'Your doctor' : 'Patient'} · private to this visit</small>}
           </span>
+          {phoneCode ? <button type="button" className="btn small" aria-expanded={showCode} onClick={() => setShowCode((v) => !v)}>{showCode ? 'Hide code' : 'Use my phone'}</button> : null}
         </header>
       )}
+      {phoneCode && showCode ? <PhoneCode api={api} consultationId={consultationId} /> : null}
       <div className="chat-log" ref={log}>
         {data && !data.messages.length ? (
           <p className="chat-day" style={{ marginTop: 'auto', marginBottom: 'auto', textAlign: 'center', maxWidth: '30ch' }}>
@@ -399,7 +474,7 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
                 ) : null}
                 {m.body}
                 <span className="bubble-meta">
-                  {fmtTime(m.createdAt)}
+                  {m.viaPhone && !guest ? 'from phone · ' : ''}{fmtTime(m.createdAt)}
                   {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? 'Read' : 'Sent'}>{m.readAt ? '✓✓' : '✓'}</span> : null}
                 </span>
               </div>
@@ -416,6 +491,10 @@ export function ChatPanel({ api, consultationId, me, className = '', compact = f
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.3 3.3 0 014.7 4.7L10.2 18.7a1.7 1.7 0 01-2.4-2.4L15.5 8.6" /></svg>
           </button>
           <input ref={fileInput} type="file" hidden accept={CHAT_TYPES.join(',')} onChange={(e) => void attach(e.target.files)} />
+          <button type="button" className="chat-icon-btn chat-cam" aria-label="Take a picture" disabled={busy || !data} onClick={() => cameraInput.current?.click()}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
+          </button>
+          <input ref={cameraInput} type="file" hidden accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e) => void attach(e.target.files)} />
           <textarea
             rows={1}
             value={text}
@@ -509,6 +588,24 @@ export function DocPages({ url, name }: { url: string; name: string }) {
 }
 
 // ---- QR ---------------------------------------------------------------------------------------
+
+/** The code that opens this visit's chat, and its call, on the patient's own phone. */
+export function PhoneCode({ api, consultationId }: { api: ApiClient; consultationId: string }) {
+  const path = `/chat/${consultationId}/phone`;
+  const { data, error } = useQuery<{ url: string; qrSvg: string }>(path, () => api.get(path), { staleMs: 3_600_000 });
+  if (error) return null;
+  return (
+    <div className="phone-code">
+      <span className="qr-code" role="img" aria-label="QR code that opens this chat on a phone">
+        {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
+      </span>
+      <span>
+        <strong>Open this chat on your phone</strong>
+        <span>Point your phone camera at the code. Send pictures and messages to the doctor from there. No app, no sign-in.</span>
+      </span>
+    </div>
+  );
+}
 
 /** The code a patient scans to carry their prescription and follow-ups away on their own phone. */
 export function QrCard({ api, path, title = 'Take your prescription with you', text }: { api: ApiClient; path: string; title?: string; text?: string }) {

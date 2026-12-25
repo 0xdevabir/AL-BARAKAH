@@ -1,13 +1,13 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL } from '@albarakah/domain';
-import { ApiError, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, Switch, toast } from '@albarakah/ui';
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, startRing, Switch, toast, usePush } from '@albarakah/ui';
+import { useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { CHANNEL, type DoctorMe, type LiveEvent, type LiveRequest, type QueueItem } from '@/lib/doctor';
 import { useLive } from '@/lib/live';
 import { Icon } from './Icon';
+import { useVisitDock } from './VisitDock';
 
 /**
  * Paid consultations waiting for the doctor's yes or no. Instant calls come first and carry a
@@ -89,13 +89,17 @@ export function QueueList({ items, responseMinutes = 10, readOnly }: { items: Qu
 
 /**
  * Going live puts the doctor on the "see a doctor now" board: every waiting patient their specialty suits rings
- * here, and whoever taps first takes the call on their own Meet room. The flag lapses if the portal is closed.
+ * here, and whoever taps first gets the patient. Notifications ring this device even with the portal closed.
  */
 export function DutyCard({ me }: { me: DoctorMe }) {
   const [on, setOn] = useState(me.onDuty);
   const [busy, setBusy] = useState(false);
-  const [needsMeet, setNeedsMeet] = useState(false);
+  const push = usePush(api, true, '/doctor/sw.js', '/doctor/');
   useEffect(() => setOn(me.onDuty), [me.onDuty]);
+
+  async function notify() {
+    if (await push.enable()) toast('This device will ring for new patients');
+  }
 
   async function toggle(next: boolean) {
     setBusy(true);
@@ -103,12 +107,12 @@ export function DutyCard({ me }: { me: DoctorMe }) {
     try {
       await api.put('/doctor/duty', { onDuty: next });
       haptic('success');
-      // Ask once, from a tap, so new patients can ring while the doctor works in another tab.
-      if (next && typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission().catch(() => undefined);
       invalidate('/doctor');
+      // Ask from this tap, so a new patient can ring the device while the portal is in the background or closed.
+      if (next && push.state === 'off') await push.enable();
     } catch (err) {
       setOn(!next);
-      if (err instanceof ApiError && err.code === 'MEET_REQUIRED') setNeedsMeet(true);
+
       toast((err as Error).message, 'bad');
     } finally {
       setBusy(false);
@@ -116,19 +120,31 @@ export function DutyCard({ me }: { me: DoctorMe }) {
   }
 
   return (
+    <>
     <div className={`duty-card${on ? ' on' : ''}`}>
       <span className="cell-icon"><Icon name="bolt" size={20} /></span>
       <span className="grow">
         <strong>{on ? 'Live — patients can reach you now' : 'Offline for instant patients'}</strong>
         <span className="muted small" style={{ display: 'block' }}>
           {on
-            ? 'Keep this tab open. Waiting patients ring below; tap Pick up and your Meet room opens.'
-            : me.meetLink ? 'Go live to see patients who want a doctor now. Each session is added to your earnings.' : 'Add your always-open Google Meet link in Profile to go live.'}
+            ? 'Waiting patients ring here. Tap Pick up and the call starts in this portal.'
+            : 'Go live to see patients who want a doctor now. Each session is added to your earnings.'}
         </span>
-        {needsMeet || (!on && !me.meetLink) ? <Link href="/doctor/profile" className="small" style={{ display: 'block', marginTop: 4 }}>Add Meet link in Profile ›</Link> : null}
       </span>
       <Switch label="Live" checked={on} disabled={busy} onChange={(v) => void toggle(v)} />
     </div>
+    {push.state === 'off' || push.state === 'blocked' ? (
+      <div className="notice row push-ask">
+        <Icon name="bolt" size={18} />
+        <span className="grow">
+          {push.state === 'off'
+            ? 'Get new patients on this device, even when the portal is closed.'
+            : 'Notifications are blocked for this site. Allow them in your browser settings to hear about new patients.'}
+        </span>
+        {push.state === 'off' ? <button type="button" className="btn small primary" disabled={push.busy} onClick={() => void notify()}>{push.busy ? '…' : 'Turn on'}</button> : null}
+      </div>
+    ) : null}
+    </>
   );
 }
 
@@ -149,35 +165,20 @@ export function useDutyHeartbeat(me: DoctorMe | undefined) {
   }, [active]);
 }
 
-/** A short two-tone ring, made on the fly so there is no audio file to load. Browsers allow it after any tap. */
-function ring() {
-  try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    [880, 660].forEach((hz, i) => {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = hz;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.22);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + i * 0.22 + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.22 + 0.2);
-      o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + i * 0.22);
-      o.stop(ctx.currentTime + i * 0.22 + 0.21);
-    });
-    setTimeout(() => void ctx.close(), 800);
-  } catch {
-    /* audio blocked */
-  }
-}
-
 /**
- * The live board: patients who want a doctor now. New ones arrive over the event stream (with a ring and, when the
- * tab is hidden, a desktop notification); the list is also polled as a safety net for dropped connections.
+ * The live board: patients who want a doctor now. New ones arrive over the event stream and ring until someone picks
+ * them up (web push covers a hidden or closed portal); the list is also polled in case the connection drops.
  */
 export function LiveBoard({ me }: { me: DoctorMe }) {
   const live = me.onDuty;
+  const dock = useVisitDock();
+  const ringing = useRef<{ id: string; stop: () => void } | null>(null);
+  const hush = (id?: string) => {
+    if (id && ringing.current?.id !== id) return;
+    ringing.current?.stop();
+    ringing.current = null;
+  };
+  useEffect(() => () => hush(), []);
   const { data } = useGet<{ live: boolean; requests: LiveRequest[] }>('/doctor/requests', { pollMs: live ? 20_000 : 60_000 });
   const [busy, setBusy] = useState('');
   const [gone, setGone] = useState<Set<string>>(() => new Set());
@@ -189,21 +190,19 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
 
   const connected = useLive<LiveEvent>(live ? '/doctor/live/ticket' : null, (ev) => {
     if (ev.type === 'request.gone') {
+      hush(ev.id);
       setGone((s) => new Set(s).add(ev.id));
     } else if (ev.type === 'request.new') {
-      ring();
+      hush();
+      const stop = startRing('in');
+      ringing.current = { id: ev.id, stop };
+      setTimeout(() => hush(ev.id), 20_000);
+      setGone((s) => {
+        const n = new Set(s);
+        n.delete(ev.id);
+        return n;
+      });
       haptic('warning');
-      if (document.visibilityState !== 'visible' && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        try {
-          const n = new Notification('A patient is waiting', { body: 'Open the portal to pick them up.', tag: `req-${ev.id}` });
-          n.onclick = () => {
-            window.focus();
-            n.close();
-          };
-        } catch {
-          /* notifications unsupported here */
-        }
-      }
     }
     invalidate('/doctor/requests');
   });
@@ -213,19 +212,16 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
   rows.sort((a, b) => Number(b.suits) - Number(a.suits) || a.waitingSince.localeCompare(b.waitingSince));
 
   async function pickUp(r: LiveRequest) {
-    // Open the tab inside the tap, or the browser treats the later redirect as a pop-up and blocks it.
-    const tab = window.open('', '_blank');
+    hush();
     setBusy(r.id);
     try {
-      const res = await api.post<{ joinUrl: string | null }>(`/doctor/requests/${r.id}/claim`);
+      await api.post(`/doctor/requests/${r.id}/claim`);
       haptic('success');
-      toast(`You have ${r.patient} — your Meet room is opening`);
-      if (res.joinUrl && tab) tab.location.href = res.joinUrl;
-      else tab?.close();
+      toast(`You have ${r.patient}. Calling them now`);
       setGone((s) => new Set(s).add(r.id));
       invalidate('/doctor');
+      dock.call(r.id);
     } catch (err) {
-      tab?.close();
       toast((err as Error).message, 'bad');
       invalidate('/doctor/requests');
     } finally {
@@ -238,7 +234,7 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
     <>
       <p className="group-label row between">
         <span>Patients waiting now{rows.length ? ` · ${rows.length}` : ''}</span>
-        {live ? <span className={`chip${connected ? ' live' : ' warn'}`}>{connected ? '● Live' : 'Reconnecting…'}</span> : null}
+        {live ? <span className={`chip${connected ? ' live' : ' warn'}`}>{connected ? 'Live' : 'Reconnecting…'}</span> : null}
       </p>
       {!rows.length ? <p className="muted small" style={{ margin: '0 0 12px' }}>Nobody is waiting. New patients ring here the moment they ask.</p> : null}
       <ul className="queue stagger">
@@ -252,7 +248,7 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
                 <strong>{r.patient}{t ? <span className="muted small"> · {t.age} y, {t.sex.toLowerCase()}</span> : null}</strong>
                 <span className="cell-sub">{r.areaLabel}{t?.symptoms.length ? ` — ${t.symptoms.join(', ')}` : ''}</span>
                 {t ? <span className="cell-sub">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span> : null}
-                {r.reason ? <span className="cell-sub">“{r.reason}”</span> : null}
+                {r.reason && r.reason !== `${r.areaLabel}: ${t?.symptoms.join(', ')}` ? <span className="cell-sub">“{r.reason}”</span> : null}
                 <span className="queue-tags">
                   <span className={`chip ${r.overdue ? 'bad' : 'live'}`}>⚡ Waiting {waited} min</span>
                   {r.organization ? <span className="chip">🏫 {r.organization.name}</span> : null}
