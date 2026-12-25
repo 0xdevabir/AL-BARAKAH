@@ -97,7 +97,6 @@ export default function JoinPage() {
     } catch (e) {
       haptic('warning');
       setError(message(e));
-    } finally {
       setBusy(false);
     }
   }
@@ -111,6 +110,7 @@ export default function JoinPage() {
     setWrongCode(false);
     haptic('light');
     setStep('code', 'on');
+    setBusy(false);
     setResendIn(45);
   });
 
@@ -120,8 +120,7 @@ export default function JoinPage() {
       throw e;
     });
     haptic('success');
-    // Drop the token from history so Back doesn't reopen a used link.
-    window.history.replaceState(null, '', '/join');
+    // Replaces this page in history, so Back doesn't reopen a used link. The button stays busy until the next page opens.
     router.replace('/onboarding');
   });
 

@@ -583,7 +583,7 @@
   gap: 28px;
   max-width: 460px;
   margin: 0 auto;
-  padding: 24px 20px;
+  padding: calc(24px + env(safe-area-inset-top)) 20px 24px;
   box-sizing: border-box;
   animation: rise 0.55s var(--ease) both;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDay, fmtTime, haptic, invalidate, QrCard, SkeletonList, toast, useCall, plural } from '@albarakah/ui';
+import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDate, fmtDay, fmtTime, haptic, invalidate, printPage, QrCard, SkeletonList, toast, useCall, plural } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -146,7 +146,7 @@ export default function SessionPage() {
           </span>
           <span className="finish-do">
             {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn ghost">Profile</Link> : null}
-            <button type="button" className="btn" onClick={() => window.print()}>Print</button>
+            <button type="button" className="btn" onClick={() => printPage()}>Print</button>
             <button type="button" className="btn primary" onClick={() => goTo('close', () => router.push('/desk'))}>Next {noun.toLowerCase()}</button>
           </span>
         </section>
@@ -197,7 +197,7 @@ export default function SessionPage() {
             <div className="rx-meta">
               <div><small>{noun}</small><b>{s.patientName}</b>{s.memberId ? <span className="mono">{s.memberId}</span> : null}</div>
               <div><small>Age / sex</small><b>{s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : '—'}</b></div>
-              <div><small>Date</small><b>{fmtDay(s.startsAt)}</b><span>{fmtTime(s.startsAt)}</span></div>
+              <div><small>Date</small><b>{fmtDate(s.startsAt)}</b><span>{fmtTime(s.startsAt)}</span></div>
             </div>
             {s.triage ? (
               <p className="rx-cc"><small>Complaint</small>{[...s.triage.symptoms, s.reason && !s.triage.symptoms.length ? s.reason : null].filter(Boolean).join(', ') || s.areaLabel}, {DURATION_LABEL[s.triage.duration]}, {SEVERITY_LABEL[s.triage.severity]}</p>
@@ -244,7 +244,7 @@ export default function SessionPage() {
                 </span>
               ) : null}
               <span className="rx-valid">
-                {s.rxValidUntil ? <>Valid until {fmtDay(s.rxValidUntil)}</> : null}
+                {s.rxValidUntil ? <>Valid until {fmtDate(s.rxValidUntil)}</> : null}
                 <small>Online consultation via BarakaBari</small>
               </span>
             </footer>

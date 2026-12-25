@@ -152,9 +152,14 @@
 @media (max-width: 460px) { .visit-has { font-size: 0; gap: 0; } }
 
 @media print {
-  body * { visibility: hidden; }
-  .rx-pad, .rx-pad * { visibility: visible; }
-  .rx-pad { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; border-radius: 0; }
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; }
+  /* Only the prescription, taking up only its own room, so no empty sheet follows it. */
+  body:has(.rx-pad) *:not(:has(.rx-pad), .rx-pad, .rx-pad *) { display: none !important; }
+  body *:has(.rx-pad) { display: block !important; min-height: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: none !important; animation: none !important; }
+  .rx-pad { padding: 18px 0 0; background: none; box-shadow: none; border-radius: 0; }
+  .rx-pad, .rx-pad * { animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .rx-pad li { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) {
   .plan-ring.full, .plan-slots, .plan-tick, .rate svg { animation: none !important; }

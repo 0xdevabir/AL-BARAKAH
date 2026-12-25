@@ -1,5 +1,5 @@
 export { ApiClient, ApiError, type SessionUser, type TokenVault } from './api.js';
-export { fmtDay, fmtRelative, fmtShortDay, fmtSpan, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
+export { fmtDate, fmtDay, fmtRelative, fmtShortDay, fmtSpan, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
 export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';
@@ -13,6 +13,7 @@ export { loadLeaflet, type MapPin, MapView, type MapViewProps, type PinKind } fr
 export { LocationPicker, type PickedLocation } from './LocationPicker.js';
 export { ChannelIcon, DOCTOR_CHANNEL, DoctorCard, type DoctorChannel, doctorHue, DoctorPhoto, DoctorPortrait, DoctorProfileView, type DoctorPublic, Rating, StarIcon, Stars, VerifiedIcon } from './DoctorCard.js';
 export { glide, goTo, move, pageShown } from './motion.js';
+export { native, NativeShell, printPage } from './native.js';
 export { CallAlerts, CallCard, callWhen, ChatPanel, DocPages, type Meeting, PhoneCode, QrCard, useEventStream } from './care.js';
 export { answerOnOpen, type Call, type CallPhase, useCall } from './call.js';
 export { CallPanel } from './CallPanel.js';

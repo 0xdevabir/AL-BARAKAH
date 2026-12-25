@@ -6,7 +6,7 @@
 .group > .chev > .grow > strong { font-weight: 600; }
 
 /* —— account —— */
-.acct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 28px; }
+.acct { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: calc(28px + env(safe-area-inset-top)); }
 .acct-me { display: flex; align-items: center; gap: 16px; }
 .acct-me .avatar.lg { width: 72px; height: 72px; font-size: 1.6rem; }
 .acct-me .title { margin: 0; overflow-wrap: anywhere; }

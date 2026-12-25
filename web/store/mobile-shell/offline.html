@@ -3,21 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BarakaBari — offline</title>
+<title>BarakaBari, no connection</title>
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
-    background:#F4F1E8;color:#1f2a24;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
-  h1{font-size:20px;margin:0 0 8px}
-  p{margin:0 0 24px;color:#5b6660;line-height:1.5}
-  button{font:inherit;font-weight:600;padding:12px 28px;border:0;border-radius:999px;background:#1f5c45;color:#fff}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e4eff8;color:#17324a;font:17px/1.5 system-ui,sans-serif;text-align:center;padding:28px;box-sizing:border-box}
+  main{max-width:340px;animation:in .5s cubic-bezier(.32,.72,0,1) both}
+  svg{width:88px;height:88px;overflow:visible}
+  .wave{fill:none;stroke:#0b7ac4;stroke-width:5;stroke-linecap:round;opacity:.22}
+  .looking .wave{animation:look 1.5s ease-in-out infinite}
+  .looking .w2{animation-delay:.18s}.looking .w3{animation-delay:.36s}
+  h1{font-size:24px;line-height:1.2;letter-spacing:-.02em;margin:20px 0 8px}
+  p{margin:0 0 26px;color:#4a6376}
+  button{font:inherit;font-weight:650;min-height:52px;padding:0 32px;border:0;border-radius:999px;background:#0b7ac4;color:#fff;transition:transform .2s,opacity .2s}
+  button:active{transform:scale(.96)}
+  button:disabled{opacity:.6}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}}
+  @keyframes look{40%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){main,.looking .wave{animation:none}}
 </style>
 </head>
 <body>
-  <main>
-    <h1>You're offline</h1>
-    <p>BarakaBari needs an internet connection.<br>Check your connection and try again.</p>
-    <button onclick="location.replace(window.APP_URL || '/')">Try again</button>
+  <main id="m">
+    <svg viewBox="0 0 88 88" aria-hidden="true">
+      <circle cx="44" cy="68" r="5" fill="#0b7ac4"/>
+      <path class="wave" d="M32 54a17 17 0 0 1 24 0"/><path class="wave w2" d="M22 43a31 31 0 0 1 44 0"/><path class="wave w3" d="M12 32a45 45 0 0 1 64 0"/>
+    </svg>
+    <h1>No connection</h1>
+    <p id="t">Check your mobile data or Wi-Fi. This page opens again by itself when you are back online.</p>
+    <button id="b" type="button">Try again</button>
   </main>
-  <script src="app-url.js"></script>
+  <script>
+    function retry(){document.getElementById('m').className='looking';var b=document.getElementById('b');b.disabled=true;b.textContent='Connecting';setTimeout(function(){if(history.length>1)history.back();else location.replace('https://barakabari.com')},700)}
+    // Only this one file is served from inside the app, so it cannot load a script beside it.
+    // Going back opens the page that failed, so people carry on where they were.
+    document.getElementById('b').onclick=retry;
+    addEventListener('online',retry);
+  </script>
 </body>
 </html>

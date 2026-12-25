@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { native } from './native.js';
 
 /** A light tap on supporting phones. Silent everywhere else. */
 export function haptic(kind: 'light' | 'success' | 'warning' = 'light') {
+  if (kind === 'light' ? native('Haptics', 'impact', { style: 'LIGHT' }) : native('Haptics', 'notification', { type: kind.toUpperCase() })) return;
   try {
     navigator.vibrate?.(kind === 'light' ? 8 : kind === 'success' ? [10, 40, 14] : [20, 60, 20]);
   } catch {

@@ -1,6 +1,6 @@
 'use client';
 
-import { CallCard, DocPages, type Meeting, Skeleton } from '@albarakah/ui';
+import { CallCard, DocPages, type Meeting, printPage, Skeleton } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -100,7 +100,7 @@ export default function SharedRx() {
       </RxPad>
 
       <div className="stack" style={{ gap: 8 }}>
-        {s.status === 'COMPLETED' ? <button type="button" className="btn block" onClick={() => window.print()}>Print or save as PDF</button> : null}
+        {s.status === 'COMPLETED' ? <button type="button" className="btn block" onClick={() => printPage()}>Print or save as PDF</button> : null}
         <a className="btn primary block" href={s.bookAgainUrl}>{s.followUpOn ? 'Book a follow-up' : 'See a doctor again'}</a>
         {s.organization?.supportPhone ? <a className="btn ghost block" href={`tel:${s.organization.supportPhone}`}>Call {s.organization.name}</a> : null}
       </div>

@@ -21,7 +21,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [x] BarakaBari's admin creates a partner together with its admin account
 
 ## 1. Foundation
-- [ ] CI green on `main`
+- [x] CI green on `main`
 - [x] Browser tests for the current screens: `staff.spec.ts` runs an order through office and rider, and checks every page of every role at 320–1280 px
 - [x] Shared tokens and motion; buttons, lists, sheets, tab bars, skeletons, toasts
 - [x] Loading, error and not-found screens in all three apps
@@ -48,7 +48,8 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 
 ## 5. Account
 - [x] `/login`, `/account`, `/account/health`, `/notifications`
-- [ ] Android: safe areas, back button, haptics, push
+- [x] Android: safe areas, Back, haptics, keyboard, printing, bKash inside the app, no-connection page, new icon
+- [ ] Android push (needs a Firebase project and its `google-services.json`) and a release signing key
 
 ## 6. Doctor portal
 - [x] `/doctor`, bookings, visit panel, prescription writer, photo reading

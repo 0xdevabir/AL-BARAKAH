@@ -55,11 +55,13 @@ cd apps/e2e && pnpm exec playwright test
 
 ## Android app
 
-You need JDK 21 and Android Studio. Point Capacitor at a static store build (`BUILD_TARGET=mobile`).
+The app opens the live site, so web releases reach it without a new install. Only changes to `web/store/android`,
+`mobile-shell` or `capacitor.config.ts` need a new build. You need Android Studio, which brings the JDK.
 
 ```sh
 cd web/store
-PUBLIC_API_URL=https://<store domain>/api pnpm build:mobile
+pnpm exec cap sync android            # add MOBILE_APP_URL=http://<your computer>:3000 to test a local site
+cd android && ./gradlew assembleDebug # or assembleRelease, with your signing key
 ```
 
 ## Docs

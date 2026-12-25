@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { fmtDay, SkeletonList } from '@albarakah/ui';
+import { fmtDay, printPage, SkeletonList } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { BackLink } from '@/components/BackLink';
 import { useMe } from '@/components/PortalShell';
@@ -27,7 +27,7 @@ export default function BillPage() {
     <div className="page stack">
       <div className="row between no-print">
         <BackLink href="/billing">Billing</BackLink>
-        <button type="button" className="btn primary small brand-btn" onClick={() => window.print()}>Print bill</button>
+        <button type="button" className="btn primary small brand-btn" onClick={() => printPage()}>Print bill</button>
       </div>
       <h1 className="sr-only">Bill for {monthName(b.month)}</h1>
       <article className="rx-sheet bill">

@@ -1,5 +1,5 @@
 import { DOSE_PARTS, dosesByPart } from '@albarakah/domain';
-import { fmtDay, fmtTime } from '@albarakah/ui';
+import { fmtDate, fmtDay, fmtTime } from '@albarakah/ui';
 
 export interface RxItem { medicine: string; dose: string; frequency: string; days: number; instructions: string }
 export interface Rx { diagnosis: string; items: RxItem[]; advice: string; followUpDays: number }
@@ -36,7 +36,7 @@ export function RxPad({ doctor, writtenAt, patient, memberId, area, rx, followUp
           {doctor ? <small>BMDC Reg. {doctor.bmdcNo}</small> : null}
           {doctor?.workplace ? <small>{doctor.workplace}</small> : null}
         </div>
-        <span className="rx-pad-date">{fmtDay(writtenAt)}</span>
+        <span className="rx-pad-date">{fmtDate(writtenAt)}</span>
       </div>
       {patient || area ? (
         <dl className="rx-pad-meta">
@@ -58,7 +58,7 @@ export function RxPad({ doctor, writtenAt, patient, memberId, area, rx, followUp
       {rx ? (
         <footer className="rx-pad-foot">
           {followUpOn ? <span><small>Follow up</small><b>{fmtDay(followUpOn)}</b></span> : null}
-          {validUntil ? <span><small>Valid until</small><b>{fmtDay(validUntil)}</b></span> : null}
+          {validUntil ? <span><small>Valid until</small><b>{fmtDate(validUntil)}</b></span> : null}
           <span><small>Issued</small><b>{fmtTime(writtenAt)}</b></span>
         </footer>
       ) : null}

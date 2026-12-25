@@ -3,6 +3,7 @@ const dhaka = (opts: Intl.DateTimeFormatOptions) =>
 
 const timeFmt = dhaka({ hour: 'numeric', minute: '2-digit', hour12: true });
 const dayFmt = dhaka({ weekday: 'short', day: 'numeric', month: 'short' });
+const dateFmt = dhaka({ day: 'numeric', month: 'long', year: 'numeric' });
 const shortDayFmt = dhaka({ day: 'numeric', month: 'short' });
 const spanFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit', hour12: true });
 const weekdayFmt = dhaka({ weekday: 'short' });
@@ -10,6 +11,8 @@ const weekdayFmt = dhaka({ weekday: 'short' });
 /** Always Bangladesh time, whatever timezone the device is set to. */
 export const fmtTime = (d: string | Date) => timeFmt.format(new Date(d));
 export const fmtDay = (d: string | Date) => dayFmt.format(new Date(d));
+/** "15 January 2027", for papers people keep: a prescription without its year says little a year on. */
+export const fmtDate = (d: string | Date) => dateFmt.format(new Date(d));
 export const fmtShortDay = (d: string | Date) => shortDayFmt.format(new Date(d));
 export const fmtWeekday = (d: string | Date) => weekdayFmt.format(new Date(d));
 export const fmtWhen = (d: string | Date) => `${fmtDay(d)}, ${fmtTime(d)}`;

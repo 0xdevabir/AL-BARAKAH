@@ -407,18 +407,12 @@ importers:
       '@albarakah/ui':
         specifier: workspace:*
         version: link:../../libs/ui
-      '@aparajita/capacitor-secure-storage':
-        specifier: 8.0.1
-        version: 8.0.1
       '@capacitor/android':
         specifier: 8.6.0
         version: 8.6.0(@capacitor/core@8.6.0)
       '@capacitor/app':
         specifier: 8.1.2
         version: 8.1.2(@capacitor/core@8.6.0)
-      '@capacitor/browser':
-        specifier: 8.0.3
-        version: 8.0.3(@capacitor/core@8.6.0)
       '@capacitor/core':
         specifier: 8.6.0
         version: 8.6.0
@@ -464,10 +458,6 @@ packages:
     peerDependenciesMeta:
       zod:
         optional: true
-
-  '@aparajita/capacitor-secure-storage@8.0.1':
-    resolution: {integrity: sha512-NSYIQtH6TyBgL3myumQGcCE3iecq2PtGNFlGxl1fJKEU37Dv5DudzDlwg42cgbVxCm1ay72g4X7rTSAvKULsVg==}
-    engines: {node: '>=20.0.0'}
 
   '@aws-crypto/crc32@5.2.0':
     resolution: {integrity: sha512-nLbCWqQNgUiwwtFsen1AdzAtvuLRsQS8rYgMuxCrdKf9kOssamGLuPwyTY9wyYblNr9+1XM8v6zoDTPPSIeANg==}
@@ -649,11 +639,6 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
-  '@capacitor/browser@8.0.3':
-    resolution: {integrity: sha512-WJWPHEPbweiFoHYmVlCbZf5yrqJ2Rchx2Xvbmd+3Lf+Zkpq3nXBThThY2CF69lYEg1NINGF9BcHThIOEU1gZlQ==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
-
   '@capacitor/cli@8.6.0':
     resolution: {integrity: sha512-TyLo1v6AqK39inlB5Edm7eFc+dyk4r+Du5bbyD+cRm/u/3b+LkNIeyp5wwYp3ToO3rWiLs4T/PabXGADO0Rlxg==}
     engines: {node: '>=22.0.0'}
@@ -664,16 +649,6 @@ packages:
 
   '@capacitor/haptics@8.0.2':
     resolution: {integrity: sha512-c2hZzRR5Fk1tbTvhG1jhh2XBAf3EhnIerMIb2sl7Mt41Gxx1fhBJFDa0/BI1IbY4loVepyyuqNC9820/GZuoWQ==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
-
-  '@capacitor/ios@8.6.0':
-    resolution: {integrity: sha512-Y2PE4zoBqMrSTWoVMJmX2byBznjn6egmATzoEUJiGVbVubkNpAvkF/tl0SBKDyP67ngyedTx1tQq5IGYIhby1A==}
-    peerDependencies:
-      '@capacitor/core': ^8.6.0
-
-  '@capacitor/keyboard@8.0.6':
-    resolution: {integrity: sha512-Bbe+9V0qaT6dzEFJEK7BUWR01l2+vZE8FM5ITF/WgKtx+G6eGZ6d5+YiSMRJBAK0VGjdO59v8yiQ10Doa5KyvQ==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -3203,14 +3178,6 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@aparajita/capacitor-secure-storage@8.0.1':
-    dependencies:
-      '@capacitor/android': 8.6.0(@capacitor/core@8.6.0)
-      '@capacitor/app': 8.1.2(@capacitor/core@8.6.0)
-      '@capacitor/core': 8.6.0
-      '@capacitor/ios': 8.6.0(@capacitor/core@8.6.0)
-      '@capacitor/keyboard': 8.0.6(@capacitor/core@8.6.0)
-
   '@aws-crypto/crc32@5.2.0':
     dependencies:
       '@aws-crypto/util': 5.2.0
@@ -3708,10 +3675,6 @@ snapshots:
     dependencies:
       '@capacitor/core': 8.6.0
 
-  '@capacitor/browser@8.0.3(@capacitor/core@8.6.0)':
-    dependencies:
-      '@capacitor/core': 8.6.0
-
   '@capacitor/cli@8.6.0':
     dependencies:
       '@ionic/cli-framework-output': 2.2.8
@@ -3740,14 +3703,6 @@ snapshots:
       tslib: 2.9.1
 
   '@capacitor/haptics@8.0.2(@capacitor/core@8.6.0)':
-    dependencies:
-      '@capacitor/core': 8.6.0
-
-  '@capacitor/ios@8.6.0(@capacitor/core@8.6.0)':
-    dependencies:
-      '@capacitor/core': 8.6.0
-
-  '@capacitor/keyboard@8.0.6(@capacitor/core@8.6.0)':
     dependencies:
       '@capacitor/core': 8.6.0
 

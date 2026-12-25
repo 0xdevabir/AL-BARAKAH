@@ -185,6 +185,10 @@ for (const [role, pages] of Object.entries(PAGES)) {
     const page = await signedIn(browser, role);
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(`${page.url()}: ${e.message}`));
+    // A phone's clock and home bar, as the Android app and an installed web app have them.
+    const notch = 53;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: notch, bottom: 24 } });
     for (const path of pages) {
       await page.goto(`http://localhost:${path}`);
       await expect(page.getByRole('heading').first(), path).toBeVisible();
@@ -192,6 +196,8 @@ for (const [role, pages] of Object.entries(PAGES)) {
         await page.setViewportSize({ width, height: 844 });
         const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         if (over > 0) problems.push(`${path} is ${over}px too wide at ${width}px`);
+        const top = width === 390 ? await page.getByRole('heading').first().evaluate((h) => h.getBoundingClientRect().top + scrollY) : notch;
+        if (top < notch) problems.push(`${path} has its heading under the phone's clock`);
       }
     }
     expect(problems).toEqual([]);

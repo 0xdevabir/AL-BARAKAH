@@ -1,3 +1,4 @@
+import { native } from '@albarakah/ui';
 import type { Rx } from './types';
 import type { Triage } from '@albarakah/domain';
 
@@ -84,20 +85,18 @@ export const freqLabel = (code: string) => FREQ.find((f) => f.code === code)?.la
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** Opens a clean letterhead prescription in a new window and starts printing (or Save as PDF). */
+/** Prints a clean letterhead prescription (or Save as PDF): in a window of its own, or on the app's print screen. */
 export function printRx(rx: Rx, patient: string, doctor?: RxDoctor, when: string | Date = new Date()) {
-  const w = window.open('', '_blank', 'width=720,height=900');
-  if (!w) return false;
   const date = new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
   const items = rx.items
     .map(
       (i, n) => `<tr><td class="n">${n + 1}</td><td><b>${esc(i.medicine)}</b> ${esc(i.dose)}<div class="sub">${esc([i.instructions, i.days ? `${i.days} days` : ''].filter(Boolean).join(', '))}</div></td><td class="f">${esc(i.frequency)}<div class="sub">${esc(freqLabel(i.frequency))}</div></td></tr>`,
     )
     .join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Prescription, ${esc(patient)}</title><style>
+  const page = `<!doctype html><html><head><meta charset="utf-8"><title>Prescription, ${esc(patient)}</title><style>
     body{font:15px/1.45 system-ui,sans-serif;color:#1d241f;margin:40px;max-width:640px}
-    header{display:flex;justify-content:space-between;border-bottom:2px solid #1f5c45;padding-bottom:12px}
-    h1{font-size:20px;margin:0} .muted{color:#667} .rx{font:700 34px Georgia,serif;color:#1f5c45;margin:18px 0 6px}
+    header{display:flex;justify-content:space-between;border-bottom:2px solid #0b7ac4;padding-bottom:12px}
+    h1{font-size:20px;margin:0} .muted{color:#667} .rx{font:700 34px Georgia,serif;color:#0b7ac4;margin:18px 0 6px}
     table{width:100%;border-collapse:collapse} td{padding:10px 6px;border-bottom:1px solid #e3e6e1;vertical-align:top}
     .n{width:22px;color:#667} .f{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .sub{color:#667;font-size:13px}
     footer{margin-top:60px;display:flex;justify-content:flex-end} .sign{border-top:1px solid #1d241f;padding-top:6px;min-width:200px;text-align:center}
@@ -109,8 +108,13 @@ export function printRx(rx: Rx, patient: string, doctor?: RxDoctor, when: string
     ${rx.advice ? `<p><span class="muted">Advice</span><br>${esc(rx.advice).replace(/\n/g, '<br>')}</p>` : ''}
     ${rx.followUpDays ? `<p><b>Follow up in ${rx.followUpDays} days</b></p>` : ''}
     <footer><div class="sign">${esc(doctor?.user.name ?? '')}</div></footer>
-    <script>onload=()=>{print()}</script></body></html>`);
+    </body></html>`;
+  if (native('PagePrint', 'print', { html: page, name: `Prescription, ${patient}` })) return true;
+  const w = window.open('', '_blank', 'width=720,height=900');
+  if (!w) return false;
+  w.document.write(page);
   w.document.close();
+  w.print();
   return true;
 }
 

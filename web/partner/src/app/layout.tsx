@@ -1,4 +1,4 @@
-import { ActionSheetHost, Toaster } from '@albarakah/ui';
+import { ActionSheetHost, NativeShell, Toaster } from '@albarakah/ui';
 import type { Metadata, Viewport } from 'next';
 import '@albarakah/ui/styles.css';
 import './partner.css';
@@ -21,11 +21,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>{/* The Android app writes its notch sizes on this element before React starts. */}
       <body>
         {children}
         <Toaster />
         <ActionSheetHost />
+        <NativeShell />
       </body>
     </html>
   );

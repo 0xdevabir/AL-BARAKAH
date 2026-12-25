@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, printPage, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -265,7 +265,7 @@ export default function BookingDetailPage() {
               <h2 className="visit-h">Prescription</h2>
               <span>
                 <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(rxText(b)).then(() => toast('Copied'), () => toast('Could not copy', 'bad'))}>Copy</button>
-                <button type="button" className="btn small" onClick={() => window.print()}>Print</button>
+                <button type="button" className="btn small" onClick={() => printPage()}>Print</button>
               </span>
             </div>
             <RxPad doctor={doc} writtenAt={b.prescribedAt ?? b.endsAt} patient={b.patientName ?? user?.name} area={b.areaLabel} rx={rx} followUpOn={b.followUpAt} validUntil={b.rxValidUntil} />

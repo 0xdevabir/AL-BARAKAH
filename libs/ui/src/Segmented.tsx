@@ -1,5 +1,7 @@
 'use client';
 
+import { haptic } from './feedback.js';
+
 /** iOS segmented control: the white thumb slides between options instead of jumping. */
 export function Segmented<T extends string>({
   value,
@@ -25,11 +27,7 @@ export function Segmented<T extends string>({
           className={value === o.value ? 'on' : undefined}
           onClick={() => {
             if (o.value !== value) {
-              try {
-                navigator.vibrate?.(6);
-              } catch {
-                /* unsupported */
-              }
+              haptic();
               onChange(o.value);
             }
           }}
