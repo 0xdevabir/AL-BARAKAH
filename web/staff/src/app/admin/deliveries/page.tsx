@@ -105,7 +105,7 @@ export default function LiveDeliveries() {
           {!onRoad.length ? <p className="muted small" style={{ marginTop: 8 }}>No rider is sharing a location right now. Riders share GPS from the rider app once they accept a job.</p> : null}
         </>
       ) : (
-        <EmptyState icon="🛵" title="No deliveries on the road">Orders appear here once they are assigned to a rider.</EmptyState>
+        <EmptyState icon="bike" title="No deliveries on the road">Orders appear here once they are assigned to a rider.</EmptyState>
       )}
     </>
   );

@@ -175,6 +175,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
       )}
       <main className="shell-main">
         <div className="screen" key={pathname}>
+          {!hideBar && tabs.some((tab) => tab.href === pathname) ? (
+            <div className="corner">
+            {user ? (
+              <Link href="/notifications" className="corner-btn glass" aria-label={unread ? `${unread} unread notifications` : 'Notifications'}>
+                <BellIcon />
+                {unread ? <span className="bell-dot mono">{unread > 9 ? '9+' : unread}</span> : null}
+              </Link>
+            ) : null}
+            {hotline ? (
+              <a className="corner-btn glass" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
+                <PhoneIcon />
+              </a>
+            ) : null}
+            </div>
+          ) : null}
           {children}
         </div>
       </main>
@@ -186,26 +201,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         visitLink={(id) => `/doctors/bookings/${id}`}
         go={(link) => router.push(link)}
       />
-      {!hideBar && (
+      {!hideBar && farDown ? (
         <div className="fabs">
-          {farDown ? (
-            <button type="button" className="fab glass" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <button type="button" className="fab glass" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
-            </button>
-          ) : null}
-          {user ? (
-            <Link href="/notifications" className="fab glass fab-bell" aria-label={unread ? `${unread} unread notifications` : 'Notifications'}>
-              <BellIcon />
-              {unread ? <span className="bell-dot mono">{unread > 9 ? '9+' : unread}</span> : null}
-            </Link>
-          ) : null}
-          {hotline ? (
-            <a className="fab fab-call" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
-              <PhoneIcon />
-            </a>
-          ) : null}
+          </button>
         </div>
-      )}
+      ) : null}
       {!hideBar && (
         <div className="chrome">
           {showCart && (

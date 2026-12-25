@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { Icon, type IconName, isIcon } from './Icon.js';
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
@@ -38,10 +39,10 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function EmptyState({ icon = '○', title, children, action }: { icon?: React.ReactNode; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+export function EmptyState({ icon = 'list', title, children, action }: { icon?: IconName | React.ReactElement; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-icon" aria-hidden="true">{icon}</span>
+      <span className="empty-icon" aria-hidden="true">{isIcon(icon) ? <Icon name={icon} size={26} /> : icon}</span>
       <strong className="empty-title">{title}</strong>
       {children ? <p>{children}</p> : null}
       {action}

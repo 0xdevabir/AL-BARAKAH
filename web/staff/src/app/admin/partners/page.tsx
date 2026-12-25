@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, invalidate, KioskCode, type KioskIssued, LargeTitle, Link, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, Icon, invalidate, KioskCode, type KioskIssued, LargeTitle, Link, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, poishaToTk } from '@/lib/app';
@@ -61,7 +61,7 @@ export default function PartnersPage() {
         </div>
       ) : null}
       {data && !data.length ? (
-        <EmptyState icon="🏫" title="No partners yet" action={<Link href="/admin/partners/new" className="btn primary">Add the first partner</Link>}>
+        <EmptyState icon="building" title="No partners yet" action={<Link href="/admin/partners/new" className="btn primary">Add the first partner</Link>}>
           Add a university or company medical centre, brand its portal, then add its team.
         </EmptyState>
       ) : null}
@@ -181,7 +181,7 @@ function OrgView({ id }: { id: string }) {
       </div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <Link href={`/admin/partners/${o.id}`} className="btn small primary">Edit branding &amp; settings</Link>
-        <a href={partnerPortalUrl(o.slug)} target="_blank" rel="noreferrer" className="btn small">Open portal ↗</a>
+        <a href={partnerPortalUrl(o.slug)} target="_blank" rel="noreferrer" className="btn small">Open portal <Icon name="open" size={15} /></a>
       </div>
       <p className="muted small" style={{ margin: 0 }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(' · ') || 'No contact saved'}</p>
 
@@ -212,9 +212,9 @@ function OrgView({ id }: { id: string }) {
       <div className="row between">
         <p className="group-label" style={{ margin: 0 }}>Bill</p>
         <span className="row" style={{ gap: 6 }}>
-          <button type="button" className="btn small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>‹</button>
+          <button type="button" className="btn small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}><Icon name="back" size={18} /></button>
           <strong className="small">{monthName(month)}</strong>
-          <button type="button" className="btn small" aria-label="Next month" disabled={current} onClick={() => setMonth((m) => shiftMonth(m, 1))}>›</button>
+          <button type="button" className="btn small" aria-label="Next month" disabled={current} onClick={() => setMonth((m) => shiftMonth(m, 1))}><Icon name="next" size={18} /></button>
         </span>
       </div>
       {pending && !bill ? <SkeletonList rows={2} /> : null}

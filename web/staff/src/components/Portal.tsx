@@ -6,12 +6,12 @@ import { useEffect } from 'react';
 import { useApi } from '@/lib/api';
 import { homeFor, isStaffRole } from '@/lib/app';
 import { toOwnSite, toSignIn } from '@/lib/portal';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 export interface Tab {
   href: string;
   label: string;
-  icon: string;
+  icon: IconName;
   badge?: number;
 }
 

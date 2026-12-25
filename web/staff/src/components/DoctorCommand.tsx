@@ -5,13 +5,13 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGet } from '@/lib/api';
 import { type Booking, type PatientRow, patientOf } from '@/lib/doctor';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 const OPEN_EVENT = 'doctor:command';
 /** Opens the palette from a button; the keyboard shortcut is ⌘K / Ctrl+K. */
 export const openCommand = () => window.dispatchEvent(new Event(OPEN_EVENT));
 
-interface Item { id: string; group: string; label: string; sub?: string; icon?: string; avatar?: string; href: string; keys?: string }
+interface Item { id: string; group: string; label: string; sub?: string; icon?: IconName; avatar?: string; href: string; keys?: string }
 
 const PAGES: Item[] = [
   { id: 'p-today', group: 'Go to', label: 'Today', icon: 'home', href: '/doctor', keys: 'G T' },
@@ -20,7 +20,7 @@ const PAGES: Item[] = [
   { id: 'p-insights', group: 'Go to', label: 'Insights', icon: 'chart', href: '/doctor/insights', keys: 'G I' },
   { id: 'p-earnings', group: 'Go to', label: 'Earnings', icon: 'wallet', href: '/doctor/earnings', keys: 'G E' },
   { id: 'p-hours', group: 'Go to', label: 'Working hours', icon: 'clock', href: '/doctor/availability', keys: 'G H' },
-  { id: 'p-inbox', group: 'Go to', label: 'Inbox', icon: 'list', href: '/doctor/inbox' },
+  { id: 'p-inbox', group: 'Go to', label: 'Inbox', icon: 'bell', href: '/doctor/inbox' },
   { id: 'p-profile', group: 'Go to', label: 'Profile', icon: 'person', href: '/doctor/profile' },
   { id: 'p-followup', group: 'Go to', label: 'Patients due a follow-up', icon: 'users', href: '/doctor/patients?filter=followup' },
 ];
@@ -83,14 +83,14 @@ export function DoctorCommand() {
     const next = (upcoming ?? []).find((b) => new Date(b.endsAt).getTime() >= Date.now());
     const out: Item[] = [];
     if (next && match('next patient', patientOf(next))) {
-      out.push({ id: `n-${next.id}`, group: 'Now', label: `Open next visit · ${patientOf(next)}`, sub: `${fmtDay(next.startsAt)} ${fmtTime(next.startsAt)}`, icon: 'phone', href: `/doctor/bookings?id=${next.id}` });
+      out.push({ id: `n-${next.id}`, group: 'Now', label: `Open next visit, ${patientOf(next)}`, sub: `${fmtDay(next.startsAt)} ${fmtTime(next.startsAt)}`, icon: 'phone', href: `/doctor/bookings?id=${next.id}` });
     }
-    out.push(...(upcoming ?? []).filter((b) => b.id !== next?.id && match(patientOf(b), b.code, b.reason, b.patientPhone)).slice(0, s ? 6 : 3).map((b) => ({
-      id: `b-${b.id}`, group: 'Bookings', label: patientOf(b), sub: `${fmtDay(b.startsAt)} ${fmtTime(b.startsAt)}${b.reason ? ` · ${b.reason}` : ''}`, icon: 'calendar', href: `/doctor/bookings?id=${b.id}`,
+    out.push(...(upcoming ?? []).filter((b) => b.id !== next?.id && match(patientOf(b), b.code, b.reason, b.patientPhone)).slice(0, s ? 6 : 3).map((b): Item => ({
+      id: `b-${b.id}`, group: 'Bookings', label: patientOf(b), sub: `${fmtDay(b.startsAt)} ${fmtTime(b.startsAt)}${b.reason ? `, ${b.reason}` : ''}`, icon: 'calendar', href: `/doctor/bookings?id=${b.id}`,
     })));
     if (s) {
-      out.push(...(patients ?? []).filter((p) => match(p.name, p.phone, p.lastDiagnosis, p.conditions)).slice(0, 8).map((p) => ({
-        id: `pt-${p.id}`, group: 'Patients', label: p.name, sub: [p.lastDiagnosis, `${p.visits} visit${p.visits === 1 ? '' : 's'}`, p.phone].filter(Boolean).join(' · '), avatar: initials(p.name), href: `/doctor/patients?id=${p.id}`,
+      out.push(...(patients ?? []).filter((p) => match(p.name, p.phone, p.lastDiagnosis, p.conditions)).slice(0, 8).map((p): Item => ({
+        id: `pt-${p.id}`, group: 'Patients', label: p.name, sub: [p.lastDiagnosis, `${p.visits} visit${p.visits === 1 ? '' : 's'}`, p.phone].filter(Boolean).join(', '), avatar: initials(p.name), href: `/doctor/patients?id=${p.id}`,
       })));
     }
     out.push(...PAGES.filter((p) => match(p.label)));

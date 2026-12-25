@@ -32,7 +32,7 @@
 /* Floating back capsule that stays reachable while the screen scrolls. */
 .back {
   position: sticky; z-index: 20; top: calc(8px + env(safe-area-inset-top));
-  align-self: flex-start; min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px;
+  align-self: flex-start; min-height: 40px; padding: 0 16px 0 9px; gap: 3px; border-radius: 999px;
   color: var(--accent-ink); font-size: 1rem;
 }
 .page:not(.stack) > .back { display: inline-flex; margin-bottom: 8px; }
@@ -725,7 +725,11 @@
 .stepper { display: flex; align-items: center; border-radius: var(--r-sm); background: var(--surface); }
 .stepper .btn { width: 44px; height: 44px; min-height: 44px; padding: 0; box-shadow: none; background: none; font-size: 1.25rem; }
 .stepper .qty { min-width: 22px; text-align: center; font-weight: 700; }
-.form-glyph { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sage-soft); color: var(--accent-ink); font-weight: 700; }
+.form-glyph { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--sage-soft); color: var(--accent); }
+.form-glyph svg { width: 60%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.form-glyph .fg-body { fill: color-mix(in srgb, currentColor 16%, #fff); }
+.product .form-glyph { width: 100%; height: 100%; border-radius: 16px; background: color-mix(in srgb, var(--sage-soft) 62%, #fff); }
+.product .form-glyph svg { width: 44%; stroke-width: 1.1; }
 .wide { max-width: 1320px; }
 .find { background: var(--raised); }
 .hint { margin: 4px 0 0; font-size: 0.95rem; }
@@ -745,7 +749,32 @@
 .steps li.on { border-color: var(--accent); color: var(--accent-ink); }
 .mark { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); }
 .mark.on { background: var(--accent); box-shadow: none; }
-.med-photo { flex: none; width: 112px; height: 112px; padding: 8px; border-radius: 20px; object-fit: contain; background: var(--sage-soft); }
+.med-top { display: grid; gap: 22px; }
+.med-stage { display: grid; place-items: center; aspect-ratio: 5 / 4; border-radius: 30px; background: radial-gradient(circle at 50% 38%, #fff, color-mix(in srgb, var(--sage-soft) 70%, #fff) 78%); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); overflow: hidden; }
+.med-stage img { width: 100%; height: 100%; padding: 28px; object-fit: contain; }
+.med-stage .form-glyph { width: 100%; height: 100%; background: none; }
+.med-stage .form-glyph svg { width: auto; height: 56%; stroke-width: 0.8; }
+.med-main h1 { font-size: 2rem; line-height: 1.08; text-wrap: balance; }
+.med-kind { margin-top: 5px; color: var(--muted); font-size: 1.1rem; font-weight: 550; }
+.med-price { display: flex; align-items: baseline; gap: 8px; }
+.med-price strong { font-size: 1.9rem; letter-spacing: -0.03em; }
+.med-go { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-ink); font-weight: 600; }
+/* Card to page and back: the picture itself travels, the words follow it. */
+html[data-move^='medicine'] .product.here .shot, html[data-move^='medicine'] .med-stage { view-transition-name: medshot; }
+html[data-move='medicine'] .med-main { view-transition-name: medmain; }
+html[data-move^='medicine']::view-transition-old(root) { animation: vt-fade-out 0.3s var(--ease) both; }
+html[data-move^='medicine']::view-transition-new(root) { animation: vt-fade-in 0.3s var(--ease) both; }
+::view-transition-group(medshot) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.3, 1.12, 0.4, 1); z-index: 2; }
+::view-transition-old(medshot), ::view-transition-new(medshot) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 24px; }
+::view-transition-new(medmain) { animation: vt-details 0.5s 0.12s var(--ease) both; }
+@media (min-width: 900px) {
+  .shell .page.med-page { max-width: 980px; }
+  .med-top { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: start; }
+  .med-stage { aspect-ratio: 1; }
+  .med-main h1 { font-size: 2.5rem; }
+  .med-main .dock { position: static; max-width: none; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; animation: none; }
+  .shell .page.med-page:has(.dock) { padding-bottom: 72px; }
+}
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .order-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
 .order-items { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.3; }
@@ -806,7 +835,7 @@ html[data-scrolled='1'] .search-head {
 }
 
 .search-head .find { min-height: 50px; border-radius: 16px; }
-.chips { margin: 12px -20px 0; padding: 2px 20px 2px; gap: 8px; scroll-snap-type: x proximity; }
+.chips { margin: 12px -20px 0; padding: 2px 20px 2px; gap: 8px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; }
 .chips a { scroll-snap-align: start; }
 .chips .btn.small { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 0.95rem; box-shadow: inset 0 0 0 0.5px var(--glass-line); }
 .chips .btn.small.primary { background: var(--ink); color: var(--bg); box-shadow: none; }
@@ -855,7 +884,7 @@ html[data-scrolled='1'] .search-head {
 .addr-card { border-radius: var(--r); background: var(--raised); box-shadow: var(--shadow); overflow: hidden; }
 .addr-card .map { border-radius: 0; }
 .addr-body { display: flex; align-items: flex-start; gap: 10px; padding: 14px 14px 14px 18px; }
-.addr-nopin { display: block; width: 100%; padding: 12px 18px; border: 0; border-bottom: 1px dashed var(--line); background: var(--warn-soft); color: var(--warn); font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; }
+.addr-nopin { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px 18px; border: 0; border-bottom: 1px dashed var(--line); background: var(--warn-soft); color: var(--warn); font: inherit; font-size: 0.9rem; font-weight: 600; text-align: left; cursor: pointer; }
 
 /* Live order tracking */
 .livemap { position: relative; border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
@@ -927,9 +956,14 @@ html[data-scrolled='1'] .search-head {
 @media (min-width: 720px) { .day-tabs { margin-inline: 0; padding-inline: 0; } }
 
 /* Pack / Tablet switch for medicines sold loose. */
-.unit-toggle { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface); }
-.unit-toggle button { flex: 1; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
-.unit-toggle button.on { background: var(--raised); color: var(--ink); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent); }
+.unit-toggle { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 999px; background: var(--surface); }
+.unit-toggle button { min-width: 0; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 0.85rem; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.unit-toggle::before {
+  content: ''; position: absolute; z-index: -1; inset: 3px auto 3px 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--raised);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 14%, transparent); transition: translate 0.42s var(--spring-soft);
+}
+.unit-toggle[data-unit='PIECE']::before { translate: 100% 0; }
+.unit-toggle button.on { color: var(--ink); }
 .unit-toggle button:disabled { opacity: 0.45; cursor: not-allowed; }
 .product .unit-toggle { flex-basis: 100%; }
 .price .per { margin-left: 2px; color: var(--muted); font-size: 0.8em; font-weight: 500; }
@@ -1110,7 +1144,14 @@ html[data-scrolled='1'] .search-head {
   .quick-tile { padding: 12px 10px; }
 }
 
-/* Floating buttons: hotline call, inbox and back-to-top, stacked above the tab bar. */
+/* The inbox and the hotline sit at the top corner of the five main screens and scroll away with them. */
+.shell-main > .screen { position: relative; }
+.corner { position: absolute; z-index: 21; top: calc(14px + env(safe-area-inset-top)); right: 20px; display: flex; gap: 8px; }
+.corner-btn { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--accent-ink); transition: transform 0.4s var(--spring-soft); }
+.corner-btn:active { transform: scale(0.9); }
+.corner-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Back to top, above the tab bar. */
 .fabs {
   position: fixed; z-index: 28; right: 14px; bottom: calc(var(--dock-bottom) + 70px);
   display: flex; flex-direction: column; align-items: center; gap: 10px;
@@ -1126,7 +1167,6 @@ html[data-scrolled='1'] .search-head {
 }
 .fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .fab:active { transform: scale(0.92); }
-.fab-call { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
 .bell-dot {
   position: absolute; top: -2px; right: -2px; min-width: 18px; height: 18px; padding: 0 5px;
   display: grid; place-items: center; border-radius: 999px;
@@ -1134,7 +1174,7 @@ html[data-scrolled='1'] .search-head {
 }
 @media (min-width: 900px) {
   .fabs { bottom: 24px; right: 24px; }
-  .fab-call, .fab-bell { display: none; }
+  .corner { display: none; }
   .topbar-nav a.topbar-hotline { color: var(--accent-ink); font-weight: 650; }
   .topbar-nav a.topbar-bell { position: relative; }
   .topbar-nav a.topbar-bell .bell-dot { top: 2px; right: 2px; }
@@ -1147,7 +1187,8 @@ html[data-scrolled='1'] .search-head {
 .note-list > li > a, .note-list > li > div { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 18px; color: inherit; }
 .note-list .grow { display: flex; flex-direction: column; gap: 2px; }
 .note-body { white-space: pre-line; }
-.note-dot { flex: none; width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: transparent; }
+.note-list > li > * { position: relative; }
+.note-dot { position: absolute; top: 22px; left: 5px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
 .note-dot.on { background: var(--accent); }
 
 /* Instant doctor */

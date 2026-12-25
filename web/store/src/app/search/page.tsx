@@ -41,7 +41,7 @@ function SearchInner() {
 
   return (
     <div className="page wide">
-      <h1 className="title">Search</h1>
+      <h1 className="title">Pharmacy</h1>
       <div className="search-head">
         <input
           className="input find"
@@ -66,7 +66,7 @@ function SearchInner() {
           </div>
         ) : null}
       </div>
-      {!appliedQ.trim() ? <p className="hint muted">Type a name to search the full catalogue. Without a query you see popular picks.</p> : null}
+      {!appliedQ.trim() ? <p className="hint muted">Popular right now. Type a name to search every medicine.</p> : null}
       <div className="results">
         <ProductGrid q={appliedQ} category={category} />
       </div>

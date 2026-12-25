@@ -3,7 +3,7 @@
 import {
   CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, formatTk, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage,
 } from '@albarakah/domain';
-import { CameraShot, confirmAction, haptic, invalidate, uploadVisitPhoto, useRouter } from '@albarakah/ui';
+import { CameraShot, confirmAction, haptic, Icon, invalidate, uploadVisitPhoto, useRouter } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
@@ -147,7 +147,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
     <div className="flow" role="dialog" aria-modal="true" aria-label="Talk to a doctor">
       <form className="flow-card" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
         <header className="flow-bar">
-          <button type="button" className="flow-round" aria-label="Back" disabled={busy} onClick={back}>‹</button>
+          <button type="button" className="flow-round" aria-label="Back" disabled={busy} onClick={back}><Icon name="back" size={18} /></button>
           <span className="flow-progress" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></span>
           <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}>×</button>
         </header>
@@ -260,7 +260,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
               <dl className="flow-sum">
                 <div><dt>Patient</dt><dd>{self ? 'Me' : d.name.trim()}, {age} years, {d.sex?.toLowerCase()}</dd></div>
                 <div><dt>Problem</dt><dd>{[...d.symptoms, d.note.trim()].filter(Boolean).join(', ') || careArea(d.area).label}</dd></div>
-                <div><dt>How long</dt><dd>{d.duration ? DURATION_LABEL[d.duration] : ''} · {d.severity ? SEVERITY_LABEL[d.severity] : ''}</dd></div>
+                <div><dt>How long</dt><dd>{d.duration ? DURATION_LABEL[d.duration] : ''}{d.severity ? `, ${SEVERITY_LABEL[d.severity].toLowerCase()}` : ''}</dd></div>
                 <div><dt>Doctor</dt><dd>{area?.specialty}</dd></div>
                 <div className="total"><dt>Fee</dt><dd>{fee}</dd></div>
               </dl>

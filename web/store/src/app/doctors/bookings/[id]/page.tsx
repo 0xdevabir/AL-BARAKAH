@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter } from '@albarakah/ui';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -176,7 +176,7 @@ export default function BookingDetailPage() {
   const who = { id: b.doctorId ?? b.id, name: doc?.name ?? 'Doctor on call', photoUrl: doc?.photoUrl };
   return (
     <div className={`page visit screen${inVisit ? ' in-visit' : ''}`}>
-      <Link className="btn small back glass" href="/doctors/bookings">‹ Consultations</Link>
+      <Back href="/doctors/bookings">Consultations</Back>
 
       <header className={`visit-who${live ? ' live' : ''}`}>
         {doc ? <DoctorPortrait d={who} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}

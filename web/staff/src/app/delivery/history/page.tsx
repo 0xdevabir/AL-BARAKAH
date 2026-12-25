@@ -26,7 +26,7 @@ export default function RiderHistory() {
     <>
       <LargeTitle sub="Completed and failed runs">History</LargeTitle>
       {pending ? <SkeletonList rows={6} /> : null}
-      {data && !data.length && page === 1 ? <EmptyState icon="🧾" title="No deliveries yet" /> : null}
+      {data && !data.length && page === 1 ? <EmptyState icon="receipt" title="No deliveries yet" /> : null}
       {[...groups].map(([day, rows]) => (
         <section key={day}>
           <p className="group-label">{day}</p>

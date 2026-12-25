@@ -81,7 +81,7 @@ function RequestsInner() {
               <li key={r.id} className="row between">
                 <span className="grow">
                   <strong>{r.name}</strong>
-                  <span className="muted small" style={{ display: 'block' }}>{r.qty} pack{r.qty === 1 ? '' : 's'} · {fmtRelative(r.createdAt)}</span>
+                  <span className="muted small" style={{ display: 'block' }}>{r.qty} pack{r.qty === 1 ? '' : 's'}, asked {fmtRelative(r.createdAt)}</span>
                 </span>
                 <span className={`chip ${STATUS[r.status][1]}`}>{STATUS[r.status][0]}</span>
               </li>

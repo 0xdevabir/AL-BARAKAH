@@ -191,7 +191,7 @@ export default function AdminDashboard() {
                 ))}
               </div>
             ) : (
-              <EmptyState icon="🩺" title="No consultations yet" />
+              <EmptyState icon="stetho" title="No consultations yet" />
             )}
           </div>
         </div>
@@ -229,7 +229,7 @@ function DoctorsNow() {
               <span className="cell-icon bad">!</span>
               <span className="cell-main">
                 <strong>{c.areaLabel ?? 'Instant call'} · {c.code} not picked up</strong>
-                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No live doctor has picked it up'}{c.organization ? ` · 🏫 ${c.organization.name}` : ''} · waiting since {fmtRelative(c.updatedAt)}</span>
+                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No live doctor has picked it up'}{c.organization ? ` at ${c.organization.name}` : ''} · waiting since {fmtRelative(c.updatedAt)}</span>
               </span>
             </Link>
           ))}

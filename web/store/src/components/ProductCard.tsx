@@ -1,20 +1,27 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { haptic, Link } from '@albarakah/ui';
+import { glide, haptic, Link } from '@albarakah/ui';
+import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { cart, type Medicine } from '@/lib/cart';
+import { openedMedicine, openMedicine } from '@/lib/opened';
 import { FormGlyph } from './FormGlyph';
 import { Stepper } from './Stepper';
 import { lineFor, UnitToggle, useUnit } from './UnitToggle';
 
-/** "30' pack" → "30 per pack"; single packs say nothing. */
+/** "30' pack" and "30 tablets" → "30 per pack"; "60 ml" stays as it is; single packs say nothing. */
 function packLabel(pack?: string) {
-  const n = Number(/^(\d+)/.exec(pack?.trim() ?? '')?.[1]);
-  return n > 1 ? `${n} per pack` : '';
+  const [, n, rest = ''] = /^(\d+)\s*(.*)$/.exec(pack?.trim() ?? '') ?? [];
+  if (/^(ml|l|g|gm|mg|kg)\b/i.test(rest)) return `${n} ${rest}`;
+  return Number(n) > 1 ? `${n} per pack` : '';
 }
 
-export function ProductCard({ medicine }: { medicine: Medicine }) {
+/** `plain` is for cards already on a medicine's page: only one picture can travel at a time. */
+export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: boolean }) {
+  const router = useRouter();
+  const [here] = useState(() => !plain && typeof window !== 'undefined' && openedMedicine()?.id === medicine.id);
+  const href = `/medicine/${medicine.slug}`;
   const { unit, setUnit, canChoose } = useUnit(medicine);
   const qty = useSyncExternalStore(
     (cb) => cart.subscribe(cb),
@@ -30,8 +37,8 @@ export function ProductCard({ medicine }: { medicine: Medicine }) {
   const label = loose ? `${medicine.name} ${pieceNoun(medicine.form, 2)}` : medicine.name;
 
   return (
-    <article className="product" data-in-cart={qty > 0}>
-      <Link href={`/medicine/${medicine.slug}`} className="body">
+    <article className={here ? 'product here' : 'product'} data-in-cart={qty > 0}>
+      <Link href={href} className="body" onClick={plain ? undefined : glide('medicine', () => router.push(href), (el) => openMedicine(medicine, el))}>
         <span className="shot">
           {medicine.imageUrl && !photoFailed ? (
             <img
@@ -60,10 +67,9 @@ export function ProductCard({ medicine }: { medicine: Medicine }) {
         </span>
       </Link>
       <div className="foot">
-        {canChoose ? <UnitToggle medicine={medicine} unit={unit} onChange={setUnit} /> : null}
+        {canChoose ? <UnitToggle short medicine={medicine} unit={unit} onChange={setUnit} /> : null}
         <span className="price mono">
           {formatTk(loose ? medicine.piecePricePoisha : medicine.pricePoisha)}
-          {canChoose ? <span className="per">/{loose ? pieceNoun(medicine.form) : 'pack'}</span> : null}
         </span>
         {!available ? (
           <span className="chip off">Out of stock</span>

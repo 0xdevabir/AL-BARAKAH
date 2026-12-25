@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmAction, detectPaper, enhance, haptic, invalidate, loadPhoto, makePdf, type Quad, type ScanMode, Segmented, Sheet, toast, toJpeg, warp } from '@albarakah/ui';
+import { confirmAction, detectPaper, enhance, haptic, Icon, invalidate, loadPhoto, makePdf, type Quad, type ScanMode, Segmented, Sheet, toast, toJpeg, warp } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { message } from '@/lib/app';
@@ -178,7 +178,7 @@ export function ScanSheet({ open, bookingId, read = false, onClose }: { open: bo
         <input ref={input} type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => void add(e.target.files)} />
         {!pages.length ? (
           <div className="empty" style={{ padding: '32px 20px' }}>
-            <span className="empty-icon" aria-hidden="true">📄</span>
+            <span className="empty-icon" aria-hidden="true"><Icon name="doc" size={26} /></span>
             <strong className="empty-title">Photograph each page</strong>
             <p>Lay the paper on a dark surface, fill the frame and keep it flat. The page is found, straightened and cleaned up for you.</p>
             <button type="button" className="btn primary" disabled={!!busy} onClick={() => input.current?.click()}>{busy ?? 'Take or choose photos'}</button>

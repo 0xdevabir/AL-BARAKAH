@@ -45,7 +45,7 @@ export default function DoctorInsights() {
       {error ? <p className="error">{message(error)}</p> : null}
       {pending ? <SkeletonList rows={6} /> : null}
       {data && !data.total.completed && !data.total.noShows ? (
-        <EmptyState icon="📈" title="No visits in this period">Your charts fill in as you complete visits.</EmptyState>
+        <EmptyState icon="trend" title="No visits in this period">Your charts fill in as you complete visits.</EmptyState>
       ) : null}
 
       {data && (data.total.completed || data.total.noShows) ? (

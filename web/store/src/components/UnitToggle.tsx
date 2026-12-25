@@ -21,14 +21,14 @@ export function useUnit(m: Medicine | undefined) {
 }
 
 /** Pack / Tablet switch for medicines that can be bought by the piece. */
-export function UnitToggle({ medicine: m, unit, onChange }: { medicine: Medicine; unit: SaleUnit; onChange: (u: SaleUnit) => void }) {
+export function UnitToggle({ medicine: m, unit, onChange, short }: { medicine: Medicine; unit: SaleUnit; short?: boolean; onChange: (u: SaleUnit) => void }) {
   const noun = pieceNoun(m.form);
   const options: { value: SaleUnit; label: string; off: boolean }[] = [
-    { value: 'PACK', label: `Pack of ${m.piecesPerPack}`, off: !m.inStock },
+    { value: 'PACK', label: short ? 'Pack' : `Pack of ${m.piecesPerPack}`, off: !m.inStock },
     { value: 'PIECE', label: noun[0]!.toUpperCase() + noun.slice(1), off: !m.looseInStock },
   ];
   return (
-    <div className="unit-toggle" role="radiogroup" aria-label={`Buy ${m.name} by`}>
+    <div className="unit-toggle" data-unit={unit} role="radiogroup" aria-label={`Buy ${m.name} by`}>
       {options.map((o) => (
         <button
           key={o.value}

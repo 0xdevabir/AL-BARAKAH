@@ -137,14 +137,14 @@ export default function PrescriptionOrderPage() {
               <span className={`mark${addressId === a.id ? ' on' : ''}`} />
               <span className="grow">
                 <strong>{a.label}</strong>
-                <span className="muted small" style={{ display: 'block' }}>{a.line} · {a.zone.name}{hasPoint(a) ? ' · 📍' : ''}</span>
+                <span className="muted small" style={{ display: 'block' }}>{a.line}, {a.zone.name}{hasPoint(a) ? ', pinned on the map' : ''}</span>
               </span>
             </button>
           ))}
         </div>
       ) : null}
       <button className="btn block" type="button" onClick={() => setSheet(true)}>
-        {addresses.length ? '+ Add address' : '📍 Pin your delivery address on the map'}
+        {addresses.length ? '+ Add address' : 'Pin your address on the map'}
       </button>
 
       <h2 className="section-title">When</h2>
@@ -167,7 +167,7 @@ export default function PrescriptionOrderPage() {
         <select className="input" value={slotStart} onChange={(e) => setSlotStart(e.target.value)} aria-label="Delivery slot">
           {slots.map((s) => (
             <option key={s.start} value={s.start}>
-              {fmtWeekday(s.start)} · {fmtTime(s.start)} – {fmtTime(s.end)}
+              {fmtWeekday(s.start)}, {fmtTime(s.start)} – {fmtTime(s.end)}
             </option>
           ))}
         </select>
@@ -189,7 +189,7 @@ export default function PrescriptionOrderPage() {
       {error ? <p className="error" role="alert">{error}</p> : null}
 
       <div className="dock">
-        <span className="grow muted small">Price confirmed by phone · Cash on delivery</span>
+        <span className="grow muted small">We confirm the price by phone. You pay cash on delivery.</span>
         <button className="btn primary" type="button" disabled={!canPlace} onClick={() => void place()}>
           {busy ? 'Sending…' : 'Send order'}
         </button>

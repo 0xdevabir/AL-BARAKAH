@@ -89,7 +89,7 @@ export default function DoctorPortalView() {
           ))}
         </div>
       ) : (
-        <EmptyState icon="🩺" title={scope === 'upcoming' ? 'Nothing booked' : 'No past visits'} />
+        <EmptyState icon="stetho" title={scope === 'upcoming' ? 'Nothing booked' : 'No past visits'} />
       )}
     </>
   );

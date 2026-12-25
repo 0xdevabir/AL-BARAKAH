@@ -108,8 +108,8 @@ export function SearchBox() {
                   {med.name} {med.strength}
                 </strong>
                 <span className="muted small">
-                  {med.genericName} · {med.form}
-                  {med.packSize ? ` · ${med.packSize}` : ''}
+                  {med.genericName}, {med.form}
+                  {med.packSize ? `, ${med.packSize}` : ''}
                 </span>
               </span>
               <span className="price">{formatTk(med.pricePoisha)}</span>

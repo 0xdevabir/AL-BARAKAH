@@ -1,6 +1,6 @@
 'use client';
 
-import { invalidate, Link, Skeleton, toast } from '@albarakah/ui';
+import { Back, invalidate, Link, Skeleton, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
@@ -44,11 +44,11 @@ export default function HealthPage() {
 
   return (
     <div className="page stack screen">
-      <Link className="btn small back glass" href="/account">‹ Account</Link>
+      <Back href="/account">Account</Back>
       <h1 className="title">Health profile</h1>
       <p className="muted" style={{ marginTop: -6 }}>Shared only with doctors you book, so they can prescribe safely. Leave anything you are unsure of blank.</p>
 
-      <div className="group">
+      <div className="group form">
         <label className="field">Date of birth
           <input className="input" type="date" max={new Date().toISOString().slice(0, 10)} value={f.dateOfBirth?.slice(0, 10) ?? ''} onChange={(e) => setF({ ...f, dateOfBirth: e.target.value || null })} />
         </label>
@@ -70,7 +70,7 @@ export default function HealthPage() {
         </label>
       </div>
 
-      <div className="group">
+      <div className="group form">
         <label className="field">Allergies
           <textarea className="input" maxLength={500} rows={2} placeholder="Medicines or foods, e.g. penicillin, peanuts" value={f.allergies} onChange={text('allergies')} />
         </label>

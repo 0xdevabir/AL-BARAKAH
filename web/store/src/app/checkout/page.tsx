@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { fmtShortDay, fmtTime, fmtWeekday, fmtWindow, hasPoint, MapView, Segmented, Sheet } from '@albarakah/ui';
+import { Back, fmtShortDay, fmtTime, fmtWeekday, fmtWindow, hasPoint, MapView, Segmented, Sheet } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
@@ -152,9 +152,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="page stack">
-      <button className="btn small back glass" type="button" onClick={() => (step === 0 ? router.back() : setStep((s) => s - 1))}>
-        ‹ Back
-      </button>
+      <Back onClick={() => (step === 0 ? router.back() : setStep((s) => s - 1))}>Back</Back>
 
       <ol className="steps">
         {steps.map((label, i) => (
@@ -175,7 +173,7 @@ export default function CheckoutPage() {
                   <span className="grow">
                     <strong>{a.label}</strong>
                     <span className="muted" style={{ display: 'block' }}>{a.line}</span>
-                    <span className="muted small" style={{ display: "block" }}>{a.zone.name} · {formatTk(a.zone.deliveryFeePoisha)} delivery{hasPoint(a) ? " · 📍 pinned" : ""}</span>
+                    <span className="muted small" style={{ display: "block" }}>{a.zone.name}, {formatTk(a.zone.deliveryFeePoisha)} delivery{hasPoint(a) ? ", pinned on the map" : ""}</span>
                   </span>
                 </button>
               ))}
@@ -190,7 +188,7 @@ export default function CheckoutPage() {
             <p className="muted small">This address has no map pin. You can add one from your account so riders find you faster.</p>
           ) : null}
           <button className={`btn block${addresses.length ? '' : ' primary'}`} type="button" onClick={() => setSheet(true)}>
-            {addresses.length ? '+ Add address' : '📍 Pin your delivery address'}
+            {addresses.length ? '+ Add address' : 'Pin your delivery address'}
           </button>
         </>
       ) : null}
@@ -296,7 +294,7 @@ export default function CheckoutPage() {
               <span>
                 <strong>℞ Covered by {rx.doctor}&rsquo;s prescription</strong>
                 <span className="muted small" style={{ display: 'block' }}>
-                  {covered.length} prescription medicine{covered.length === 1 ? '' : 's'} · consultation <span className="mono">{rx.code}</span>
+                  {covered.length} prescription medicine{covered.length === 1 ? '' : 's'} from consultation <span className="mono">{rx.code}</span>
                 </span>
               </span>
               <span className="chip ok">Verified</span>

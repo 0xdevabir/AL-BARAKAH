@@ -116,7 +116,7 @@ export default function TeamPage() {
           <DoctorsView docs={docs} invites={invs} onOpen={(d) => setDoctorId(d.id)} onToggle={(d, v) => void toggleDoctor(d, v)} />
         ) : doctors ? (
           <EmptyState
-            icon="🩺"
+            icon="stetho"
             title={dq ? 'No matches' : 'No doctors yet'}
             action={dq ? undefined : <button className="btn primary" onClick={() => setAdding('DOCTOR')}>Invite a doctor</button>}
           >
@@ -156,7 +156,7 @@ export default function TeamPage() {
           })}
         </div>
       ) : staff ? (
-        <EmptyState icon="👤" title={dq ? 'No matches' : `No ${view === 'RIDER' ? 'riders' : 'admins'} yet`} />
+        <EmptyState icon="person" title={dq ? 'No matches' : `No ${view === 'RIDER' ? 'riders' : 'admins'} yet`} />
       ) : null}
 
       <Sheet open={!!adding} onClose={() => setAdding(null)} title={adding === 'DOCTOR' ? 'Invite a doctor' : adding === 'ADMIN' ? 'Add an admin' : 'Add a rider'}>
@@ -382,7 +382,7 @@ function InviteDoctor({ onDone }: { onDone: () => void }) {
     return (
       <div className="stack">
         <div className="join-hero">
-          <span style={{ fontSize: '2rem' }} aria-hidden="true">{mailed ? '✉️' : '🔗'}</span>
+          <span className="empty-icon" aria-hidden="true"><Icon name={mailed ? 'mail' : 'link'} size={26} /></span>
           <strong style={{ fontSize: '1.1rem' }}>{mailed ? `Invitation sent to ${sent.name}` : 'Invitation ready'}</strong>
           <span className="muted small">
             {mailed

@@ -74,7 +74,7 @@ export default function AuditPage() {
       </div>
       {error ? <p className="error">{error}</p> : null}
       {loading && !items.length ? <SkeletonList rows={8} /> : null}
-      {!loading && !items.length ? <EmptyState icon="🛡" title="Nothing recorded" /> : null}
+      {!loading && !items.length ? <EmptyState icon="shield" title="Nothing recorded" /> : null}
       {items.length ? (
         <div className="group cv">
           {items.map((e) => (

@@ -150,7 +150,7 @@ export default function DoctorToday() {
 
       {pending ? <SkeletonList rows={4} /> : null}
       {upcoming && !agenda.length ? (
-        <EmptyState icon="🩺" title={day === todayKey ? 'Nothing booked today' : 'Nothing booked this day'}>
+        <EmptyState icon="stetho" title={day === todayKey ? 'Nothing booked today' : 'Nothing booked this day'}>
           {upcoming.length ? 'Pick another day above to see your bookings.' : 'New bookings show up here.'}
         </EmptyState>
       ) : null}

@@ -1,6 +1,6 @@
 'use client';
 
-import { CallPanel, ChatPanel, confirmAction, fmtTime, invalidate, useCall } from '@albarakah/ui';
+import { CallPanel, ChatPanel, confirmAction, fmtTime, Icon, invalidate, useCall } from '@albarakah/ui';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, useGet } from '@/lib/api';
@@ -286,7 +286,7 @@ function NotesPad({ id, startsAt }: { id: string; startsAt: string }) {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="notes-tools">
-        <button type="button" onClick={stamp}>⏱ Time</button>
+        <button type="button" onClick={stamp}><Icon name="clock" size={15} /> Time</button>
         <button type="button" onClick={() => insert(draft.notes ? `\n${SOAP}` : SOAP)}>SOAP</button>
         {PHRASES.map((p) => <button key={p} type="button" onClick={() => insert(p.endsWith(' ') ? p : `${p}. `)}>{p.trim()}</button>)}
       </div>

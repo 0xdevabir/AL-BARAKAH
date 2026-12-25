@@ -1,13 +1,14 @@
 'use client';
 
-import { EmptyState, fmtRelative, invalidate, Link } from '@albarakah/ui';
+import { Back, EmptyState, fmtRelative, invalidate, Link, SkeletonList } from '@albarakah/ui';
 import { useEffect } from 'react';
-import { api, useGet } from '@/lib/api';
+import { api, useApi, useGet } from '@/lib/api';
 
 interface Note { id: string; kind: string; title: string; body: string; link: string | null; readAt: string | null; createdAt: string }
 
 export default function NotificationsPage() {
-  const { data, loading } = useGet<{ items: Note[]; unread: number }>('/notifications', { staleMs: 0 });
+  const { user, ready } = useApi();
+  const { data, error } = useGet<{ items: Note[]; unread: number }>(user ? '/notifications' : null, { staleMs: 0 });
 
   // Opening the inbox counts as reading it, which also clears the badge in the top bar.
   useEffect(() => {
@@ -17,9 +18,14 @@ export default function NotificationsPage() {
 
   return (
     <div className="page stack">
+      <Back href="/account">Account</Back>
       <h1 className="title">Notifications</h1>
-      {loading && !data ? <p className="muted">Loading…</p> : null}
-      {data && !data.items.length ? <EmptyState icon="🔔" title="Nothing yet">Order updates, prescriptions and replies to your requests appear here.</EmptyState> : null}
+      {ready && !user ? (
+        <EmptyState icon="bell" title="Sign in to see your notifications" action={<Link className="btn primary" href="/login?next=/notifications">Sign in</Link>} />
+      ) : null}
+      {error && !data ? <p className="error" role="alert">{error.message}</p> : null}
+      {!data && !error && (!ready || user) ? <SkeletonList rows={4} /> : null}
+      {data && !data.items.length ? <EmptyState icon="bell" title="Nothing yet">Order updates, prescriptions and replies to your requests appear here.</EmptyState> : null}
       {data?.items.length ? (
         <ul className="group note-list">
           {data.items.map((n) => {

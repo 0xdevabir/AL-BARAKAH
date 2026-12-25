@@ -42,7 +42,7 @@ export default function ZonesPage() {
         Zones
       </LargeTitle>
       {pending ? <SkeletonList rows={5} /> : null}
-      {zones && !zones.length ? <EmptyState icon="📍" title="No zones yet">Customers cannot check out until you add one.</EmptyState> : null}
+      {zones && !zones.length ? <EmptyState icon="map" title="No zones yet">Customers cannot check out until you add one.</EmptyState> : null}
       {zones?.length ? (
         <>
           <div className="group">

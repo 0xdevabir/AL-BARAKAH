@@ -51,7 +51,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
         const n = doctors.filter((d) => doctorInArea(d, a.key)).length;
         return {
           kind: 'area', key: a.key, label: a.label, href: `/doctors?area=${a.key}`,
-          sub: n ? `${n} ${a.specialty} doctor${n === 1 ? '' : 's'}` : `${a.specialty} · a doctor can see you now`,
+          sub: n ? `${n} ${a.specialty} doctor${n === 1 ? '' : 's'}` : `${a.specialty}, a doctor can see you now`,
         };
       }),
       ...docs.map((d): Hit => ({ kind: 'doctor', d, href: `/doctors/${d.id}` })),
@@ -138,7 +138,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
                       <DoctorPhoto d={h.d} size={40} />
                       <span className="grow">
                         <strong>{h.d.name}</strong>
-                        <small>{h.d.specialty}{h.d.nextSlot ? ` · free ${nextLine(h.d.nextSlot)}` : ''}</small>
+                        <small>{h.d.specialty}{h.d.nextSlot ? `, free ${nextLine(h.d.nextSlot)}` : ''}</small>
                       </span>
                     </>
                   )}

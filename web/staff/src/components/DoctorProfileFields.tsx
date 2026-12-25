@@ -161,7 +161,7 @@ export function CallFields({ me, f, set }: { me: DoctorMe; f: ProfileForm; set: 
       ) : null}
       {me.channels.includes('WHATSAPP') ? (
         <label className="field">
-          <span>📞 WhatsApp number</span>
+          <span>WhatsApp number</span>
           <input className="input" inputMode="tel" placeholder="+8801XXXXXXXXX" value={f.whatsapp} onChange={(e) => set('whatsapp', e.target.value)} />
           {phoneBad(f.whatsapp) ? <span className="error small">Enter a Bangladeshi mobile number</span> : <span className="muted small">You call the patient from this number at the booked time.</span>}
         </label>

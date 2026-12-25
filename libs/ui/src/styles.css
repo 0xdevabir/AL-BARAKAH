@@ -1089,6 +1089,22 @@ html[data-live]:not([data-move]) .stagger:not([aria-busy]) > * {
 .stagger > :nth-child(5) { --after: 112ms; }
 .stagger > :nth-child(n + 6) { --after: 140ms; }
 
+/* Icons that sit in a line of text. */
+.chip .ico { flex: none; margin-right: 5px; vertical-align: -2px; }
+.rx-checks .ico, .ellipsis > .ico { margin-right: 5px; vertical-align: -3px; }
+.stack > .title { margin-bottom: 0; }
+
+/* A form drawn as settings rows: the name on the left, the answer on the right, no box in a box. */
+.group.form > .field { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; font-size: 1rem; }
+.group.form > .field .input {
+  flex: 1 1 0; min-width: 0; width: auto; max-width: 62%; min-height: 32px; padding: 0; border: 0; border-radius: 6px; background-color: transparent; box-shadow: none;
+  color: var(--accent-ink); font-weight: 500; text-align: right; text-align-last: right;
+}
+.group.form > .field:has(textarea) { flex-direction: column; align-items: stretch; gap: 4px; }
+.group.form > .field textarea.input { max-width: none; width: 100%; color: var(--ink); text-align: left; text-align-last: left; resize: none; field-sizing: content; min-height: 2.8em; }
+.group.form > .field:focus-within { background: var(--sage-soft); }
+.group.form > .field .input:focus { outline: 0; }
+
 /* Sheets, and messages, leave the way they came. */
 .sheet.closing { animation: sheet-sink 0.24s cubic-bezier(0.4, 0, 0.9, 0.5) both; pointer-events: none; }
 .sheet.closing::backdrop { animation: mv-gone 0.24s ease-in both; }
@@ -1112,3 +1128,5 @@ html[data-live]:not([data-move]) .stagger:not([aria-busy]) > * {
   html .screen, .toast, .sheet.closing, html[data-waiting] body::before { animation: none !important; }
   html[data-live] .screen :is(.group, .card, .stat, .chart, .panel, .stagger > *) { transition: none !important; }
 }
+/* Read out by screen readers, never drawn. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

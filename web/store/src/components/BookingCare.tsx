@@ -81,7 +81,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
               <li key={f.id}>
                 <a href={f.url} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
-                  {f.contentType.startsWith('image/') ? <img src={f.url} alt="" loading="lazy" /> : <span className="care-pdf"><Glyph name="file" size={30} /></span>}
+                  {f.contentType.startsWith('image/') ? <img src={f.url} alt="" loading="lazy" /> : <span className="care-pdf"><Glyph name="doc" size={30} /></span>}
                   <span>{f.name}</span>
                 </a>
               </li>

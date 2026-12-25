@@ -101,7 +101,7 @@ function Catalog() {
 
       {error && !meds ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={8} /> : null}
-      {meds && !meds.length ? <EmptyState icon="💊" title="No medicines match">Try another search or filter.</EmptyState> : null}
+      {meds && !meds.length ? <EmptyState icon="pill" title="No medicines match">Try another search or filter.</EmptyState> : null}
 
       {meds?.length ? (
         <div className="group cv">

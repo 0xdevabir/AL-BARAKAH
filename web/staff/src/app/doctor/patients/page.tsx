@@ -110,7 +110,7 @@ function DoctorPatients() {
       {error ? <p className="error">{message(error)}</p> : null}
       {pending ? <SkeletonList rows={6} /> : null}
       {data && !rows.length ? (
-        <EmptyState icon="🧑‍⚕️" title={data.length ? 'No matches' : 'No patients yet'}>
+        <EmptyState icon="users" title={data.length ? 'No matches' : 'No patients yet'}>
           {data.length ? 'Try another search or filter.' : 'Everyone you see appears here with their full history.'}
         </EmptyState>
       ) : null}
@@ -156,7 +156,7 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
 
   return (
     <>
-      <button type="button" className="btn small ghost" onClick={onBack} style={{ marginBottom: 8 }}>‹ All patients</button>
+      <button type="button" className="btn small ghost" onClick={onBack} style={{ marginBottom: 8 }}><Icon name="back" size={18} /> All patients</button>
       {error ? <p className="error">{message(error)}</p> : null}
       {pending ? <SkeletonList rows={5} /> : null}
       {data ? (
@@ -215,7 +215,7 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
                   </div>
                 ))}
               </div>
-            ) : <EmptyState icon="💊" title="Nothing prescribed yet" />
+            ) : <EmptyState icon="pill" title="Nothing prescribed yet" />
           ) : null}
 
           {tab === 'overview' ? (

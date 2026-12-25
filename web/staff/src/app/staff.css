@@ -463,7 +463,8 @@ button.job-addr:active { background: color-mix(in srgb, var(--surface) 80%, var(
 .note-list > li > a, .note-list > li > div { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 18px; color: inherit; }
 .note-list .grow { display: flex; flex-direction: column; gap: 2px; }
 .note-body { white-space: pre-line; }
-.note-dot { flex: none; width: 9px; height: 9px; margin-top: 8px; border-radius: 50%; background: transparent; }
+.note-list > li > * { position: relative; }
+.note-dot { position: absolute; top: 22px; left: 5px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
 .note-dot.on { background: var(--accent); }
 
 /* Handwritten prescription photos */

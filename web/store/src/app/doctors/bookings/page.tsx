@@ -49,7 +49,6 @@ export default function BookingsPage() {
 
   return (
     <div className="page visits stack screen">
-      <Link className="btn small back glass" href="/doctors">‹ Doctors</Link>
       <h1 className="title">Your visits</h1>
       <Segmented
         label="Visits"

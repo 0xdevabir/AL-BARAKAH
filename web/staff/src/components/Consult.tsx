@@ -87,7 +87,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
           <strong className="ellipsis" style={{ display: 'block' }}>{patientOf(b)}</strong>
           <span className="muted small mono">{kiosk ? `${b.organization!.name}${b.memberId ? ` · ID ${b.memberId}` : ''}` : b.patientPhone}</span>
           <span className="pt-tags">
-            {kiosk ? <span className="chip">🏫 Kiosk</span> : null}
+            {kiosk ? <span className="chip"><Icon name="building" size={14} />Kiosk</span> : null}
             {b.areaLabel ? <span className="chip">{b.areaLabel}</span> : null}
             {kiosk ? (ctx ? <span className={`chip${ctx.previousVisits ? '' : ' live'}`}>{visitLabel(ctx.previousVisits + 1)}</span> : null)
               : hist ? <span className={`chip${visitNo === 1 ? ' live' : ''}`}>{visitLabel(visitNo)}</span> : null}
@@ -143,7 +143,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
       <BookingCalls b={b} />
       {b.kind === 'INSTANT' && b.status === 'CONFIRMED' && !b.prescription ? (
         <button type="button" className="btn small ghost" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void release()}>
-          ↩ Hand back to the waiting list
+          <Icon name="undo" size={17} /> Hand back to the waiting list
         </button>
       ) : null}
 
@@ -493,7 +493,7 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
 
       {warnings.length ? (
         <ul className="rx-checks" aria-label="Prescription checks">
-          {warnings.map((w) => <li key={w.text} className={w.level}>{w.level === 'bad' ? '⚠︎ ' : ''}{w.text}</li>)}
+          {warnings.map((w) => <li key={w.text} className={w.level}>{w.level === 'bad' ? <Icon name="warn" size={16} /> : null}{w.text}</li>)}
         </ul>
       ) : filled.length ? (
         <p className="rx-checks-ok small">✓ No allergy matches, duplicates or missing doses found</p>
@@ -687,7 +687,7 @@ export function PatientContext({ id }: { id: string }) {
       ) : null}
       {data.kiosk ? (
         <p className="muted small" style={{ margin: 0 }}>
-          🏫 Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}{data.firstSeenAt ? ` · first seen ${fmtDay(data.firstSeenAt)}` : ''}. The centre is billed; nothing to collect.
+          Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}{data.firstSeenAt ? ` · first seen ${fmtDay(data.firstSeenAt)}` : ''}. The centre is billed; nothing to collect.
         </p>
       ) : null}
       {t ? <TriageCard t={t} area={data.areaLabel} name={data.kiosk?.patientName} /> : null}
@@ -699,8 +699,8 @@ export function PatientContext({ id }: { id: string }) {
           {h.medications ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Takes</span><span className="small" style={{ textAlign: 'right' }}>{h.medications}</span></div> : null}
           {files.map((f) => (
             <a key={f.id} className="row between" href={f.url} target="_blank" rel="noreferrer">
-              <span className="small ellipsis">{f.contentType === 'application/pdf' ? '📄' : '🖼️'} {f.name}</span>
-              <span className="muted small">Open ›</span>
+              <span className="small ellipsis"><Icon name={f.contentType === 'application/pdf' ? 'doc' : 'image'} size={16} /> {f.name}</span>
+              <span className="muted small">Open</span>
             </a>
           ))}
         </div>

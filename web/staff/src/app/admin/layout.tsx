@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: '/admin/orders', label: 'Orders', icon: 'bag', badge: counts?.counts.PLACED },
     { href: '/admin/deliveries', label: 'Live deliveries', icon: 'bike' },
     { href: '/admin/medicines', label: 'Catalog', icon: 'pill' },
-    { href: '/admin/inbox', label: 'Inbox', icon: 'list', badge: unread },
+    { href: '/admin/inbox', label: 'Inbox', icon: 'bell', badge: unread },
     { href: '/admin/people', label: 'Team', icon: 'users' },
     { href: '/admin/customers', label: 'Customers', icon: 'person' },
     { href: '/admin/mail', label: 'Mail', icon: 'mail' },

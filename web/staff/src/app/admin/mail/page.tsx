@@ -58,7 +58,7 @@ export default function MailPage() {
 
       {pending && !history ? <SkeletonList rows={6} /> : null}
       {history && !history.items.length ? (
-        <EmptyState icon="✉️" title="No emails sent yet" action={<button className="btn primary" onClick={() => setComposing(true)}>Write the first one</button>}>
+        <EmptyState icon="mail" title="No emails sent yet" action={<button className="btn primary" onClick={() => setComposing(true)}>Write the first one</button>}>
           Write once and send it to one person, a group, or any address.
         </EmptyState>
       ) : null}

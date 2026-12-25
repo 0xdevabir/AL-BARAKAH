@@ -79,7 +79,7 @@ export default function InvoicesPage() {
             <StatTile label="Collected" value={formatTk(data.totals.paidPoisha)} tone="ok" />
           </div>
           {!data.invoices.length ? (
-            <EmptyState icon="🧾" title="No bills yet">Bills are made automatically a few hours after each month ends.</EmptyState>
+            <EmptyState icon="receipt" title="No bills yet">Bills are made automatically a few hours after each month ends.</EmptyState>
           ) : (
             <div className="group cv">
               {data.invoices.map((i) => (

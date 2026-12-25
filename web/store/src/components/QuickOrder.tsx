@@ -101,7 +101,7 @@ export function QuickOrder({ open, onClose }: { open: boolean; onClose: () => vo
           </div>
           {error ? <p className="error" role="alert">{error}</p> : null}
           <button className="btn primary block" type="button" disabled={busy} onClick={() => void place()}>
-            {busy ? 'Placing…' : `Place order · ${formatTk(subtotal + fee)}`}
+            {busy ? 'Placing…' : `Place order for ${formatTk(subtotal + fee)}`}
           </button>
           <Link className="btn ghost block" href="/checkout">Change details</Link>
         </div>

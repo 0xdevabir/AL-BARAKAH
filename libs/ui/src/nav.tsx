@@ -3,6 +3,7 @@
 import NextLink from 'next/link';
 import { usePathname, useRouter as useNextRouter } from 'next/navigation';
 import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Icon } from './Icon.js';
 import { entering, goTo, pageShown } from './motion.js';
 
 const useBefore = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -79,4 +80,12 @@ export function usePageMotion() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+}
+
+/** The capsule at the top of a deeper page: to a named page, or whatever `onClick` steps back to. */
+export function Back({ href, onClick, children }: { href?: string; onClick?: () => void; children: React.ReactNode }) {
+  const inside = <><Icon name="back" size={18} />{children}</>;
+  return href
+    ? <Link className="btn small back glass" href={href}>{inside}</Link>
+    : <button type="button" className="btn small back glass" onClick={onClick}>{inside}</button>;
 }

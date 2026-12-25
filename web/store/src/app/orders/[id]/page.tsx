@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, fmtTime, fmtWhen, fmtWindow, haptic, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter } from '@albarakah/ui';
+import { Back, confirmAction, fmtTime, fmtWhen, fmtWindow, haptic, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter } from '@albarakah/ui';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -114,14 +114,14 @@ function OrderInner() {
 
   return (
     <div className="page stack screen">
-      <Link className="btn small back glass" href="/orders">‹ Orders</Link>
+      <Back href="/orders">Orders</Back>
 
       <div>
         <span className={`chip ${statusTone(order.status)}`}>{statusLabel(order.status)}</span>
         <h1 className="title" style={{ marginTop: 8 }}>
           {order.status === 'ASSIGNED' && !order.riderAccepted ? 'Finding your rider' : order.status === 'DELIVERED' ? 'Delivered' : order.status === 'CANCELLED' ? 'Cancelled' : order.status === 'FAILED' ? 'We could not deliver' : (STEP_COPY[order.status] ?? statusLabel(order.status))}
         </h1>
-        <p className="mono small muted">{order.code} · {order.type === 'EMERGENCY' ? 'Emergency' : 'Scheduled'}</p>
+        <p className="mono small muted">{order.code}{order.type === 'EMERGENCY' ? ', emergency' : ''}</p>
       </div>
 
       {order.status === 'PLACED' && !order.items.length ? (
@@ -204,7 +204,7 @@ function OrderInner() {
         <div className="row between"><strong>Total</strong><strong className="price">{formatTk(order.totalPoisha)}</strong></div>
         <div className="row between">
           <span className="muted">Payment</span>
-          <span>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'bKash'} · {statusLabel(order.paymentStatus)}</span>
+          <span>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'bKash'}, {statusLabel(order.paymentStatus).toLowerCase()}</span>
         </div>
       </div>
 

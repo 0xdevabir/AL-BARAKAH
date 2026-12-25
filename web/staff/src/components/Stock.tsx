@@ -63,7 +63,7 @@ export function StockView() {
           ))}
         </div>
       ) : (
-        <EmptyState icon="📦" title="Nothing here" />
+        <EmptyState icon="box" title="Nothing here" />
       )}
     </>
   );
@@ -112,7 +112,7 @@ export function MedicineRequests() {
       </div>
       {error && !data ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={5} /> : null}
-      {data && !data.rows.length ? <EmptyState icon="📝" title="No requests">Customers ask for medicines you don’t stock from the store.</EmptyState> : null}
+      {data && !data.rows.length ? <EmptyState icon="pencil" title="No requests">Customers ask for medicines you don’t stock from the store.</EmptyState> : null}
 
       {data?.demand.length && !status ? (
         <>

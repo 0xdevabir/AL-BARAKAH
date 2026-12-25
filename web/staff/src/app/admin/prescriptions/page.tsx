@@ -31,7 +31,7 @@ export default function PrescriptionsPage() {
       <LargeTitle sub="Written by your doctors after each visit">Prescriptions</LargeTitle>
       {error && !data ? <p className="error">{error.message}</p> : null}
       {pending && !data ? <SkeletonList rows={6} /> : null}
-      {data && !data.length ? <EmptyState icon="℞" title={page ? 'No more prescriptions' : 'No prescriptions yet'} /> : null}
+      {data && !data.length ? <EmptyState icon="rx" title={page ? 'No more prescriptions' : 'No prescriptions yet'} /> : null}
 
       {data?.length ? (
         <div className="group cv">

@@ -84,7 +84,7 @@ export default function DoctorEarnings() {
               ))}
             </div>
           ) : (
-            <EmptyState icon="💸" title="No earnings yet">Each session you complete is added here.</EmptyState>
+            <EmptyState icon="wallet" title="No earnings yet">Each session you complete is added here.</EmptyState>
           )}
         </>
       ) : null}

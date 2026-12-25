@@ -1,5 +1,6 @@
 export { ApiClient, ApiError, type SessionUser, type TokenVault } from './api.js';
 export { fmtDay, fmtRelative, fmtShortDay, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, statusLabel, statusTone } from './format.js';
+export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';
 export { clearQueries, invalidate, mutate, type QueryResult, useQuery } from './query.js';
@@ -21,5 +22,6 @@ export { type JpegPage, makePdf, pdfJpegPages } from './pdf.js';
 export { detectPaper, enhance, loadPhoto, type Pt, type Quad, type ScanMode, toJpeg, warp } from './scan.js';
 export { AREA_HUE, AreaIcon } from './AreaIcon.js';
 export { NavPill } from './NavPill.js';
-export { Link, usePageMotion, useRouter } from './nav.js';
+export { Back, Link, usePageMotion, useRouter } from './nav.js';
 export { KioskCode, type KioskIssued } from './KioskCode.js';
+export { Count } from './Count.js';

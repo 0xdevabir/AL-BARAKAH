@@ -117,7 +117,7 @@ function DoctorBookings() {
         </button>
       ) : null}
       {pending ? <SkeletonList rows={5} /> : null}
-      {data && !groups.length ? <EmptyState icon="📅" title={query || show !== 'all' ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
+      {data && !groups.length ? <EmptyState icon="calendar" title={query || show !== 'all' ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
       {groups.map(([day, rows]) => (
         <section key={day}>
           <p className="group-label">{day} · {rows.length}</p>

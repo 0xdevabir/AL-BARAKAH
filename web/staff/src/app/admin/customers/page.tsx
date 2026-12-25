@@ -49,7 +49,7 @@ export default function CustomersPage() {
         <SearchField value={q} onChange={setQ} placeholder="Name, phone or email" />
       </div>
       {pending ? <SkeletonList rows={8} /> : null}
-      {rows && !rows.length ? <EmptyState icon="👥" title="No customers found" /> : null}
+      {rows && !rows.length ? <EmptyState icon="users" title="No customers found" /> : null}
       {rows?.length ? (
         <div className="group cv">
           {rows.map((c) => (

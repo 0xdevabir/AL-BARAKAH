@@ -162,7 +162,7 @@ function OrdersBoard() {
       {error && !rows ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={6} /> : null}
       {rows && !rows.length ? (
-        <EmptyState icon="✓" title={dq ? 'No matches' : 'Nothing here'}>
+        <EmptyState icon="check" title={dq ? 'No matches' : 'Nothing here'}>
           {dq ? 'Try a different code, phone or name.' : filter === 'late' ? 'No order is running late.' : 'No orders in this view.'}
         </EmptyState>
       ) : null}

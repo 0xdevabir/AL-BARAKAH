@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, EmptyState, fmtDay, invalidate, LargeTitle, promptText, Sheet, SkeletonList, StatTile, toast } from '@albarakah/ui';
+import { confirmAction, EmptyState, fmtDay, Icon, invalidate, LargeTitle, promptText, Sheet, SkeletonList, StatTile, toast } from '@albarakah/ui';
 import { useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, poishaToTk, tkToPoisha } from '@/lib/app';
@@ -70,9 +70,9 @@ export default function PayoutsPage() {
       <LargeTitle sub="Each completed session is credited to the doctor; pay them once the month ends">Doctor payouts</LargeTitle>
       <div className="row between" style={{ marginBottom: 12 }}>
         <span className="row" style={{ gap: 6 }}>
-          <button type="button" className="btn small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}>‹</button>
+          <button type="button" className="btn small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}><Icon name="back" size={18} /></button>
           <strong>{monthName(month)}</strong>
-          <button type="button" className="btn small" aria-label="Next month" disabled={!closed} onClick={() => setMonth((m) => shiftMonth(m, 1))}>›</button>
+          <button type="button" className="btn small" aria-label="Next month" disabled={!closed} onClick={() => setMonth((m) => shiftMonth(m, 1))}><Icon name="next" size={18} /></button>
         </span>
         <span className="row" style={{ gap: 6 }}>
           {data?.payouts.length ? <button type="button" className="btn small" onClick={exportCsv}>CSV</button> : null}
@@ -91,7 +91,7 @@ export default function PayoutsPage() {
             <StatTile label="Not yet in a payout" value={formatTk(data.totals.unpaidPoisha)} hint="All doctors, incl. this month so far" />
           </div>
           {!data.payouts.length ? (
-            <EmptyState icon="💸" title={`No payouts for ${monthName(month)}`}>
+            <EmptyState icon="wallet" title={`No payouts for ${monthName(month)}`}>
               {closed ? 'Payouts are drafted automatically a few hours after the month ends. Tap “Draft payouts” to do it now.' : 'This month is still running.'}
             </EmptyState>
           ) : (

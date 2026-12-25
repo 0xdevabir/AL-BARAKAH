@@ -144,7 +144,7 @@ export default function FinancePage() {
               ))}
             </div>
           ) : (
-            <EmptyState icon="🧾" title="No expenses recorded">Add rent, salaries or stock purchases to see your real profit.</EmptyState>
+            <EmptyState icon="receipt" title="No expenses recorded">Add rent, salaries or stock purchases to see your real profit.</EmptyState>
           )}
         </div>
       ) : null}

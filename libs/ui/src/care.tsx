@@ -1,5 +1,6 @@
 'use client';
 
+import { Icon } from './Icon.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
 import { haptic, toast } from './feedback.js';
@@ -470,7 +471,7 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
                   m.file.contentType.startsWith('image/')
                     // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
                     ? <a href={m.file.url} target="_blank" rel="noreferrer"><img className="bubble-img" src={m.file.url} alt={m.file.name} loading="lazy" /></a>
-                    : <a className="bubble-file" href={m.file.url} target="_blank" rel="noreferrer"><span aria-hidden="true">📄</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.file.name}</span></a>
+                    : <a className="bubble-file" href={m.file.url} target="_blank" rel="noreferrer"><Icon name="doc" size={18} /><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.file.name}</span></a>
                 ) : null}
                 {m.body}
                 <span className="bubble-meta">
@@ -552,7 +553,7 @@ export function DocPages({ url, name }: { url: string; name: string }) {
   if (!pages.length) {
     return (
       <a className="bubble-file" href={url} target="_blank" rel="noreferrer" style={{ background: 'var(--surface)' }}>
-        <span aria-hidden="true">📄</span>
+        <Icon name="doc" size={18} />
         <span className="grow">{name}</span>
         <span className="muted small">Open PDF</span>
       </a>

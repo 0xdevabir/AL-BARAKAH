@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { clearQueries, confirmAction, EmptyState, haptic, hasPoint, initials, invalidate, Link, MapView, Sheet, SkeletonList, toast } from '@albarakah/ui';
+import { clearQueries, confirmAction, EmptyState, haptic, hasPoint, Icon, initials, invalidate, Link, MapView, Sheet, SkeletonList, toast } from '@albarakah/ui';
 import { useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -70,7 +70,7 @@ export default function AccountPage() {
 
       <p className="group-label">Saved addresses</p>
       {pending ? <SkeletonList rows={2} /> : null}
-      {addresses && !addresses.length ? <EmptyState icon="🏠" title="No saved addresses">Add one now to check out faster.</EmptyState> : null}
+      {addresses && !addresses.length ? <EmptyState icon="home" title="No saved addresses">Add one now to check out faster.</EmptyState> : null}
       {addresses?.length ? (
         <div className="addr-list">
           {addresses.map((a) => (
@@ -78,13 +78,14 @@ export default function AccountPage() {
               {hasPoint(a) ? (
                 <MapView still recenter={false} zoom={15.5} center={{ lat: a.lat!, lng: a.lng! }} pins={[{ id: 'home', kind: 'home', point: { lat: a.lat!, lng: a.lng! } }]} style={{ height: 110, borderRadius: 0 }} />
               ) : (
-                <button type="button" className="addr-nopin" onClick={() => setEditing(a)}>📍 Add a map pin so riders find you faster</button>
+                <button type="button" className="addr-nopin" onClick={() => setEditing(a)}><Icon name="map" size={17} /> Add a map pin so riders find you faster</button>
               )}
               <div className="addr-body">
                 <span className="grow" style={{ minWidth: 0 }}>
                   <strong>{a.label}</strong>
                   <span className="cell-sub" style={{ display: 'block' }}>{a.line}</span>
-                  <span className="cell-sub" style={{ display: 'block' }}>{a.zone.name} · delivery {formatTk(a.zone.deliveryFeePoisha)} · {a.phone}</span>
+                  <span className="cell-sub" style={{ display: 'block' }}>{a.zone.name}, {formatTk(a.zone.deliveryFeePoisha)} delivery</span>
+                  <span className="cell-sub" style={{ display: 'block' }}>{a.phone}</span>
                 </span>
                 <span className="row" style={{ gap: 4 }}>
                   <button className="btn small ghost" aria-label={`Edit ${a.label}`} onClick={() => setEditing(a)}>Edit</button>

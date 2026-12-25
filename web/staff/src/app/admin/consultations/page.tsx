@@ -64,7 +64,7 @@ export default function ConsultationsPage() {
       </div>
       {pending ? <SkeletonList rows={6} /> : null}
       {data && !rows.length ? (
-        <EmptyState icon={view === 'refund' ? '✓' : '🩺'} title={view === 'refund' ? 'No refunds due' : 'Nothing here'} />
+        <EmptyState icon={view === 'refund' ? 'check' : 'stetho'} title={view === 'refund' ? 'No refunds due' : 'Nothing here'} />
       ) : null}
       {rows.length ? (
         <div className="group cv">
@@ -78,7 +78,7 @@ export default function ConsultationsPage() {
                   </strong>
                   <span className="cell-sub">
                     {fmtWhen(c.startsAt)} · {c.kind === 'INSTANT' ? 'Instant · ' : ''}{CHANNEL[c.channel]} · <span className="mono">{c.code}</span>
-                    {c.organization ? ` · 🏫 ${c.organization.name}` : ''}
+                    {c.organization ? ` · ${c.organization.name}` : ''}
                     {paid?.trxId ? ` · bKash ${paid.trxId}` : ''}
                     {c.cancelledBy ? ` · cancelled by ${c.cancelledBy.toLowerCase()}${c.cancelReason ? `: “${c.cancelReason}”` : ''}` : ''}
                     {c.rating ? ` · ${'★'.repeat(c.rating)}${c.review ? ` “${c.review}”` : ''}` : ''}

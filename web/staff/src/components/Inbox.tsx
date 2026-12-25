@@ -27,7 +27,7 @@ export function InboxPage({ empty }: { empty: string }) {
       <LargeTitle sub="Prescription copies, requests and alerts">Inbox</LargeTitle>
       {error && !data ? <p className="error">{error.message}</p> : null}
       {pending && !data ? <SkeletonList rows={5} /> : null}
-      {data && !data.items.length ? <EmptyState icon="🔔" title="Nothing yet">{empty}</EmptyState> : null}
+      {data && !data.items.length ? <EmptyState icon="bell" title="Nothing yet">{empty}</EmptyState> : null}
       {data?.items.length ? (
         <ul className="group note-list">
           {data.items.map((n) => {

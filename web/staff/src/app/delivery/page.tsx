@@ -231,7 +231,7 @@ export default function RiderToday() {
 
       {pending ? <SkeletonList rows={3} /> : null}
       {jobs && !jobs.length && view === 'list' ? (
-        <EmptyState icon="🛵" title="No jobs right now">{s?.online ? 'New jobs appear here the moment they are assigned.' : 'Go on shift to start receiving jobs.'}</EmptyState>
+        <EmptyState icon="bike" title="No jobs right now">{s?.online ? 'New jobs appear here the moment they are assigned.' : 'Go on shift to start receiving jobs.'}</EmptyState>
       ) : null}
 
       {view === 'map' && jobs ? (

@@ -18,6 +18,7 @@ const OTP_MAX_ATTEMPTS = 5;
 const OTP_MAX_PER_WINDOW = 3;
 const OTP_WINDOW_MS = 10 * 60_000;
 const REFRESH_TTL_MS = 30 * 24 * 3_600_000;
+const REUSE_GRACE_MS = 20_000;
 
 /** Must match the accounts in packages/database/src/seed.ts. */
 export const DEMO_PHONES = {
@@ -366,10 +367,10 @@ export class AuthService {
     return this.issue(user.id, role === 'ADMIN', randomBytes(16).toString('hex'));
   }
 
-  private async issue(userId: string, mfa: boolean, familyId: string): Promise<Session> {
-    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+  private async issue(userId: string, mfa: boolean, familyId: string, db: Pick<PrismaClient, 'user' | 'refreshToken'> = this.prisma): Promise<Session> {
+    const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
     const refreshToken = randomBytes(48).toString('base64url');
-    await this.prisma.refreshToken.create({
+    await db.refreshToken.create({
       data: { userId, tokenHash: sha256(refreshToken), familyId, mfa, expiresAt: new Date(Date.now() + REFRESH_TTL_MS) },
     });
     const auth: AuthUser = { id: user.id, role: user.role, mfa };
@@ -384,13 +385,25 @@ export class AuthService {
   async refresh(token: string): Promise<Session> {
     const row = await this.prisma.refreshToken.findUnique({ where: { tokenHash: sha256(token) }, include: { user: true } });
     if (!row || row.expiresAt < new Date()) throw unauthorized('Your session has expired');
-    const claimed = await this.prisma.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
-    if (claimed.count === 0) {
-      await this.prisma.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
-      throw unauthorized('Your session has expired');
-    }
     if (!row.user.isActive) throw new AppError(403, 'ACCOUNT_DISABLED', 'This account has been disabled');
-    return this.issue(row.userId, row.mfa, row.familyId);
+    // Spending the old token and issuing the new one happen together, so a second tab never sees a login with neither.
+    const next = await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.refreshToken.updateMany({ where: { id: row.id, revokedAt: null }, data: { revokedAt: new Date() } });
+      return claimed.count ? this.issue(row.userId, row.mfa, row.familyId, tx) : null;
+    });
+    if (next) return next;
+    if (await this.justRotated(row)) return this.issue(row.userId, row.mfa, row.familyId);
+    await this.prisma.refreshToken.updateMany({ where: { familyId: row.familyId, revokedAt: null }, data: { revokedAt: new Date() } });
+    throw unauthorized('Your session has expired');
+  }
+
+  /**
+   * Two tabs opening together, or a reply lost on a weak connection, present the same token twice within seconds.
+   * That is not theft, so it still works for a moment, as long as the login has not been signed out since.
+   */
+  private async justRotated(row: { id: string; familyId: string }): Promise<boolean> {
+    const spent = await this.prisma.refreshToken.count({ where: { id: row.id, revokedAt: { gt: new Date(Date.now() - REUSE_GRACE_MS) } } });
+    return spent > 0 && (await this.prisma.refreshToken.count({ where: { familyId: row.familyId, revokedAt: null } })) > 0;
   }
 
   async logout(token: string): Promise<void> {

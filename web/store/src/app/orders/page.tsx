@@ -22,7 +22,7 @@ export default function OrdersPage() {
     return (
       <div className="page">
         <h1 className="title">Orders</h1>
-        <EmptyState icon="📦" title="Sign in to see your orders" action={<Link className="btn primary" href="/login?next=/orders">Sign in</Link>} />
+        <EmptyState icon="box" title="Sign in to see your orders" action={<Link className="btn primary" href="/login?next=/orders">Sign in</Link>} />
       </div>
     );
   }
@@ -43,7 +43,7 @@ export default function OrdersPage() {
       {pending || !ready ? <SkeletonList rows={3} /> : null}
       {orders && orders.length === 0 && page === 1 ? (
         <EmptyState
-          icon={scope === 'active' ? '🛵' : '🧾'}
+          icon={scope === 'active' ? 'bike' : 'receipt'}
           title={scope === 'active' ? 'Nothing on the way' : 'No past orders'}
           action={<Link className="btn primary" href="/search">Browse medicines</Link>}
         />
@@ -56,9 +56,9 @@ export default function OrdersPage() {
               <span className="price">{formatTk(o.totalPoisha)}</span>
             </span>
             <strong className="order-items">{o.items.map((i) => `${i.nameSnapshot} × ${i.qty}`).join(', ') || o.code}</strong>
-            {o.addressSnapshot?.line ? <span className="muted small">{o.addressSnapshot.label} · {o.addressSnapshot.line}</span> : null}
+            {o.addressSnapshot?.line ? <span className="muted small">{o.addressSnapshot.label}, {o.addressSnapshot.line}</span> : null}
             <span className="row between">
-              <span className="muted small">{fmtWhen(o.createdAt ?? o.promisedBy)}{o.type === 'EMERGENCY' ? ' · Emergency' : ''}</span>
+              <span className="muted small">{fmtWhen(o.createdAt ?? o.promisedBy)}{o.type === 'EMERGENCY' ? ', emergency' : ''}</span>
               {scope === 'past' && o.status !== 'PLACED' ? (
                 <button
                   type="button"

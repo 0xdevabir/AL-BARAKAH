@@ -42,7 +42,7 @@ export default function RiderEarnings() {
               ))}
             </div>
           ) : (
-            <EmptyState icon="💰" title="No activity yet">Earnings appear here after your first delivery.</EmptyState>
+            <EmptyState icon="wallet" title="No activity yet">Earnings appear here after your first delivery.</EmptyState>
           )}
         </>
       ) : null}

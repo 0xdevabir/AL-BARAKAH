@@ -66,7 +66,7 @@ export function QueueList({ items, responseMinutes = 10, readOnly }: { items: Qu
               {q.reason ? <span className="cell-sub">“{q.reason}”</span> : null}
               <span className="queue-tags">
                 {q.kind === 'INSTANT' ? (
-                  <span className={`chip ${left > 0 ? 'live' : 'bad'}`}>{left > 0 ? `⚡ Answer within ${left} min` : '⚡ Overdue'}</span>
+                  <span className={`chip ${left > 0 ? 'live' : 'bad'}`}><Icon name="bolt" size={14} />{left > 0 ? `Answer within ${left} min` : 'Overdue'}</span>
                 ) : (
                   <span className="chip">Paid {fmtRelative(q.waitingSince, now)}</span>
                 )}
@@ -250,9 +250,9 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
                 {t ? <span className="cell-sub">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span> : null}
                 {r.reason && r.reason !== `${r.areaLabel}: ${t?.symptoms.join(', ')}` ? <span className="cell-sub">“{r.reason}”</span> : null}
                 <span className="queue-tags">
-                  <span className={`chip ${r.overdue ? 'bad' : 'live'}`}>⚡ Waiting {waited} min</span>
-                  {r.organization ? <span className="chip">🏫 {r.organization.name}</span> : null}
-                  {t?.redFlags.length ? <span className="chip bad">⚠ {t.redFlags.join(', ')}</span> : null}
+                  <span className={`chip ${r.overdue ? 'bad' : 'live'}`}><Icon name="bolt" size={14} />Waiting {waited} min</span>
+                  {r.organization ? <span className="chip"><Icon name="building" size={14} />{r.organization.name}</span> : null}
+                  {t?.redFlags.length ? <span className="chip bad"><Icon name="warn" size={14} />{t.redFlags.join(', ')}</span> : null}
                   {!r.suits ? <span className="chip warn">Outside your specialty — no one else free</span> : null}
                 </span>
               </span>

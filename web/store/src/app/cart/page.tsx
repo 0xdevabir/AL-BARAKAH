@@ -1,6 +1,6 @@
 'use client';
 
-import { Link, useRouter } from '@albarakah/ui';
+import { EmptyState, Icon, Link, useRouter } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
 import { useState } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
@@ -29,17 +29,14 @@ export default function CartPage() {
     <div className="page">
       <h1 className="title">Cart</h1>
       {lines.length === 0 ? (
-        <div className="empty stack">
-          <p>Your cart is empty.</p>
-          <Link className="btn primary" href="/search">
-            Browse medicines
-          </Link>
-        </div>
+        <EmptyState icon="bag" title="Your cart is empty" action={<Link className="btn primary" href="/search">Browse medicines</Link>}>
+          Add medicines yourself, or send a photo of your prescription and we fill it for you.
+        </EmptyState>
       ) : (
         <>
           {rx ? (
             <div className="notice row between" style={{ gap: 10, marginBottom: 12 }}>
-              <span>℞ From {rx.doctor}&rsquo;s prescription · <span className="mono">{rx.code}</span></span>
+              <span>℞ From {rx.doctor}&rsquo;s prescription, <span className="mono">{rx.code}</span></span>
               <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}>Unlink</button>
             </div>
           ) : null}
@@ -51,7 +48,7 @@ export default function CartPage() {
                   <strong>{l.name}</strong>
                   {l.strength || l.unit === 'PIECE' ? (
                     <span className="muted small" style={{ display: 'block' }}>
-                      {[l.strength, l.unit === 'PIECE' ? `Loose ${pieceNoun(l.form, 2)} · ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(' · ')}
+                      {[l.strength, l.unit === 'PIECE' ? `loose ${pieceNoun(l.form, 2)} at ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(', ')}
                     </span>
                   ) : null}
                   <span className="price">{formatTk(l.pricePoisha * l.qty)}</span>
@@ -68,7 +65,7 @@ export default function CartPage() {
               </strong>
             </span>
             <button type="button" className="btn" onClick={() => setQuick(true)}>
-              ⚡ Quick order
+              <Icon name="bolt" size={17} /> Quick order
             </button>
             <button type="button" className="btn primary" disabled={going} onClick={() => void checkout()}>
               Checkout

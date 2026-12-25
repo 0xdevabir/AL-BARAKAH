@@ -1,3 +1,4 @@
+import type { Medicine } from './cart';
 import type { Doctor } from './doctors';
 
 /** The doctor last opened from a card: the profile draws at once from it, and the picture knows which card to return to. */
@@ -12,6 +13,17 @@ export function openDoctor(doctor: Doctor, fee: number, el: HTMLElement) {
 export const openedDoctor = () => opened;
 /** True when the page before this one is the list the card was on, so going back keeps the patient's place in it. */
 export const listIsBehind = () => !!opened && history.length === opened.depth + 1;
+
+/** The medicine last opened from a card, for the same reasons. */
+let med: { medicine: Medicine; depth: number } | null = null;
+export function openMedicine(medicine: Medicine, el: HTMLElement) {
+  med = { medicine, depth: history.length };
+  document.querySelector('.product.here')?.classList.remove('here');
+  el.closest('.product')?.classList.add('here');
+}
+export const openedMedicine = () => med?.medicine ?? null;
+/** True when the page before this one is the one the card was on. */
+export const cardIsBehind = () => !!med && history.length === med.depth + 1;
 
 /** What the patient typed before signing in. Kept in memory only: health details never go into an address. */
 let note: { doctorId: string; text: string } | null = null;
