@@ -1,8 +1,9 @@
 'use client';
 
-import { ChannelIcon, EmptyState, fmtTime, Segmented, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { Glyph } from '@/components/Glyph';
 import { useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { CHANNEL, type Channel, countdown, dayName } from '@/lib/doctors';
@@ -12,10 +13,15 @@ interface Row {
   startsAt: string;
   endsAt: string;
   status: string;
+  kind?: 'SCHEDULED' | 'INSTANT';
+  acceptedAt?: string | null;
   channel: Channel;
-  doctor: { specialty: string; user: { name: string } } | null;
+  doctor: { id: string; specialty: string; photoUrl: string | null; user: { name: string } } | null;
   patientName?: string | null;
+  prescribedAt?: string | null;
 }
+const who = (r: Row) => ({ id: r.doctor?.id ?? r.id, name: r.doctor?.user.name ?? (['CONFIRMED', 'HOLD'].includes(r.status) ? 'Finding a doctor' : 'Doctor on call'), photoUrl: r.doctor?.photoUrl });
+const month = (d: string) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
 
 export default function BookingsPage() {
   const user = useSignedIn('/doctors/bookings');
@@ -27,69 +33,96 @@ export default function BookingsPage() {
     return () => clearInterval(t);
   }, []);
 
-  const [upcoming, past] = useMemo(() => {
+  const [upcoming, months] = useMemo(() => {
     const up: Row[] = [];
-    const done: Row[] = [];
+    const done = new Map<string, Row[]>();
     for (const r of rows ?? []) {
-      const live = ['CONFIRMED', 'HOLD'].includes(r.status) && new Date(r.endsAt).getTime() > now;
-      (live ? up : done).push(r);
+      // An instant visit has no set end: it is on until the doctor closes it.
+      const open = ['CONFIRMED', 'HOLD'].includes(r.status) && (r.kind === 'INSTANT' || new Date(r.endsAt).getTime() > now);
+      if (open) up.push(r);
+      else done.set(month(r.startsAt), [...(done.get(month(r.startsAt)) ?? []), r]);
     }
-    up.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    return [up, done];
+    return [up.sort((a, b) => a.startsAt.localeCompare(b.startsAt)), [...done]];
   }, [rows, now]);
   // With nothing coming up, the past visits and prescriptions are what they came for.
-  const tab = picked ?? (!upcoming.length && past.length ? 'past' : 'upcoming');
-  const shown = tab === 'upcoming' ? upcoming : past;
+  const tab = picked ?? (!upcoming.length && months.length ? 'past' : 'upcoming');
+  const [next, ...later] = upcoming;
 
   return (
-    <div className="page stack screen">
+    <div className="page visits stack screen">
       <Link className="btn small back glass" href="/doctors">‹ Doctors</Link>
-      <h1 className="title">Consultations</h1>
+      <h1 className="title">Your visits</h1>
       <Segmented
-        label="Bookings"
+        label="Visits"
         value={tab}
         onChange={setTab}
-        options={[
-          { value: 'upcoming', label: `Upcoming${upcoming.length ? ` · ${upcoming.length}` : ''}` },
-          { value: 'past', label: 'Past & prescriptions' },
-        ]}
+        options={[{ value: 'upcoming', label: 'Coming up', badge: upcoming.length || undefined }, { value: 'past', label: 'Past visits' }]}
       />
-      {error ? <p className="error">{error.message}</p> : null}
-      {pending ? <SkeletonList rows={3} /> : null}
-      {rows && !shown.length ? (
-        <EmptyState
-          icon={tab === 'upcoming' ? '🗓️' : '℞'}
-          title={tab === 'upcoming' ? 'Nothing coming up' : 'No past consultations'}
-          action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}
-        >
-          {tab === 'upcoming' ? 'Book a doctor and the call shows up here with a countdown.' : 'Prescriptions from your calls are kept here.'}
-        </EmptyState>
-      ) : null}
+      {error && !rows ? <p className="error" role="alert">{error.message}</p> : null}
+      {pending ? <><Skeleton h={190} r={26} /><SkeletonList rows={2} /></> : null}
 
-      <div className="stack stagger" style={{ gap: 10 }}>
-        {shown.map((r) => {
-          const d = new Date(r.startsAt);
-          const ms = d.getTime() - now;
-          const soon = r.status === 'CONFIRMED' && ms < 10 * 60_000;
-          return (
-            <Link key={r.id} href={`/doctors/bookings/${r.id}`} className={`bk-card${soon ? ' soon' : ''}`}>
-              <span className="bk-date" aria-hidden="true">
-                <span>{d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Dhaka' })}</span>
-                <strong>{d.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</strong>
-              </span>
-              <span className="grow" style={{ minWidth: 0 }}>
-                <strong className="ellipsis" style={{ display: 'block' }}>{r.doctor?.user.name ?? (r.status === 'CONFIRMED' ? 'Finding a doctor…' : 'Doctor on call')}{r.patientName ? ` · ${r.patientName}` : ''}</strong>
-                <span className="muted small" style={{ display: 'block' }}>{r.doctor?.specialty ?? 'Instant consultation'} <ChannelIcon c={r.channel} size={16} /> {CHANNEL[r.channel].label}</span>
-                <span className="small" style={{ display: 'block', marginTop: 2 }}>
-                  {dayName(r.startsAt, now)}, {fmtTime(r.startsAt)}
-                  {tab === 'upcoming' && r.status === 'CONFIRMED' ? <b className="bk-in"> · {ms <= 0 ? 'happening now' : `in ${countdown(ms)}`}</b> : null}
-                </span>
-              </span>
-              {soon ? <span className="chip live">Join</span> : <span className={`chip ${statusTone(r.status)}`}>{statusLabel(r.status)}</span>}
-            </Link>
-          );
-        })}
-      </div>
+      {rows && tab === 'upcoming' ? (
+        next ? (
+          <>
+            <NextVisit r={next} now={now} />
+            {later.length ? <ul className="visit-list">{later.map((r) => <VisitRow key={r.id} r={r} now={now} />)}</ul> : null}
+          </>
+        ) : (
+          <EmptyState icon={<Glyph name="calendar" size={26} />} title="Nothing coming up" action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
+            Book a doctor and the call shows up here.
+          </EmptyState>
+        )
+      ) : null}
+      {rows && tab === 'past' ? (
+        months.length ? months.map(([m, list]) => (
+          <section key={m}>
+            <h2 className="visit-h">{m}</h2>
+            <ul className="visit-list">{list.map((r) => <VisitRow key={r.id} r={r} now={now} />)}</ul>
+          </section>
+        )) : (
+          <EmptyState icon={<Glyph name="rx" size={26} />} title="No past visits" action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
+            Every visit and its prescription is kept here.
+          </EmptyState>
+        )
+      ) : null}
     </div>
+  );
+}
+
+/** The one that matters most: the doctor's face, when it is, and the way in. */
+function NextVisit({ r, now }: { r: Row; now: number }) {
+  const ms = new Date(r.startsAt).getTime() - now;
+  const instant = r.kind === 'INSTANT';
+  const ready = r.status === 'CONFIRMED' && (instant ? !!r.acceptedAt : ms < 10 * 60_000);
+  return (
+    <Link href={`/doctors/bookings/${r.id}`} className={`visit-next${ready ? ' ready' : ''}`}>
+      {r.doctor ? <DoctorPortrait d={who(r)} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}
+      <span>
+        <strong>{who(r).name}</strong>
+        <small>{r.doctor?.specialty ?? 'Instant visit'}{r.patientName ? `, for ${r.patientName}` : ''}</small>
+        <span className="visit-next-when">
+          {instant ? (ready ? 'Your doctor is here' : 'You are next in line') : `${dayName(r.startsAt, now)}, ${fmtTime(r.startsAt)}`}
+          {instant ? null : <small>{r.status === 'HOLD' ? 'Waiting for your payment' : ms <= 0 ? 'Happening now' : `Starts in ${countdown(ms)}`}</small>}
+        </span>
+        <span className={`btn small${ready || r.status === 'HOLD' ? ' primary' : ''}`}>{ready ? 'Join the call' : r.status === 'HOLD' ? 'Finish booking' : 'Open'}</span>
+      </span>
+    </Link>
+  );
+}
+
+function VisitRow({ r, now }: { r: Row; now: number }) {
+  return (
+    <li>
+      <Link href={`/doctors/bookings/${r.id}`}>
+        <DoctorPhoto d={who(r)} size={52} />
+        <span className="grow">
+          <strong>{who(r).name}</strong>
+          <small>{dayName(r.startsAt, now)}, {fmtTime(r.startsAt)}{r.patientName ? `, for ${r.patientName}` : ''}</small>
+          <small>{r.doctor?.specialty ?? CHANNEL[r.channel].label}</small>
+        </span>
+        {r.status === 'COMPLETED' ? (r.prescribedAt ? <span className="visit-has"><Glyph name="rx" size={18} />Prescription</span> : null) : <span className={`chip ${r.status === 'CONFIRMED' ? 'ok' : statusTone(r.status)}`}>{statusLabel(r.status)}</span>}
+        <span className="chev" aria-hidden="true" />
+      </Link>
+    </li>
   );
 }

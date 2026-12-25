@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import '@albarakah/ui/styles.css';
 import './store.css';
 import './front.css';
+import './visit.css';
 import { Shell } from '@/components/Shell';
 import { SITE } from '@/lib/server';
 

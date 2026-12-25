@@ -3,6 +3,7 @@
 import { CallPanel, ChatPanel, Skeleton, useCall, useQuery } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
+import { Glyph } from '@/components/Glyph';
 import { api } from '@/lib/api';
 
 interface Peek { code: string; open: boolean; peer: { name: string; specialty: string | null; photoUrl: string | null } }
@@ -31,7 +32,7 @@ function Closed({ text }: { text: string }) {
   return (
     <div className="page stack" style={{ paddingTop: 48 }}>
       <BrandLockup size={30} />
-      <div className="empty"><span className="empty-icon" aria-hidden="true">💬</span><strong className="empty-title">This chat can’t be opened</strong><p>{text}</p></div>
+      <div className="empty"><span className="empty-icon" aria-hidden="true"><Glyph name="chat" size={26} /></span><strong className="empty-title">This chat can’t be opened</strong><p>{text}</p></div>
     </div>
   );
 }

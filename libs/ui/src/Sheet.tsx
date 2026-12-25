@@ -94,7 +94,8 @@ export function Sheet({
       className="sheet"
       aria-label={title}
       onClose={(e) => {
-        if (e.target === dialog.current) onClose();
+        // The browser reports a close late; by then the sheet may have been opened again.
+        if (e.target === dialog.current && !dialog.current.open) onClose();
       }}
       onCancel={(e) => {
         if (!dismissible && e.target === dialog.current) e.preventDefault();

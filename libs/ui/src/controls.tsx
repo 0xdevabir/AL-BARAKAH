@@ -38,7 +38,7 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function EmptyState({ icon = '○', title, children, action }: { icon?: string; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+export function EmptyState({ icon = '○', title, children, action }: { icon?: React.ReactNode; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="empty">
       <span className="empty-icon" aria-hidden="true">{icon}</span>

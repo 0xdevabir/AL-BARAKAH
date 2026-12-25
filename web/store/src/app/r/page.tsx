@@ -1,9 +1,11 @@
 'use client';
 
-import { CallCard, DocPages, fmtDay, fmtTime, type Meeting, Skeleton } from '@albarakah/ui';
+import { CallCard, DocPages, type Meeting, Skeleton } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BrandLockup } from '@/components/BrandLockup';
+import { Glyph } from '@/components/Glyph';
+import { type Rx, RxPad } from '@/components/RxPad';
 
 interface Shared {
   code: string;
@@ -14,7 +16,7 @@ interface Shared {
   areaLabel: string | null;
   organization: { name: string; logoUrl: string | null; primaryColor: string | null; supportPhone: string | null } | null;
   doctor: { name: string; specialty: string; bmdcNo: string; qualifications: string; workplace: string; photoUrl: string } | null;
-  prescription: { diagnosis: string; items: { medicine: string; dose: string; frequency: string; days: number; instructions: string }[]; advice: string; followUpDays: number } | null;
+  prescription: Rx | null;
   prescribedAt: string | null;
   rxValidUntil: string | null;
   followUpOn: string | null;
@@ -52,7 +54,7 @@ export default function SharedRx() {
     return (
       <div className="page stack" style={{ paddingTop: 48 }}>
         <BrandLockup size={30} />
-        <div className="empty"><span className="empty-icon" aria-hidden="true">🔒</span><strong className="empty-title">Prescription not found</strong><p>{err}</p></div>
+        <div className="empty"><span className="empty-icon" aria-hidden="true"><Glyph name="lock" size={26} /></span><strong className="empty-title">Prescription not found</strong><p>{err}</p></div>
       </div>
     );
   }
@@ -70,8 +72,8 @@ export default function SharedRx() {
           <img src={s.organization.logoUrl} alt="" width={40} height={40} style={{ borderRadius: 10, objectFit: 'contain', background: '#fff' }} />
         ) : <BrandLockup size={28} />}
         <span className="grow">
-          <strong>{s.organization?.name ?? 'BarakaBari'}</strong>
-          <small>Doctor consultation · Ref <span className="mono">{s.code}</span></small>
+          {s.organization ? <strong>{s.organization.name}</strong> : null}
+          <small>Doctor consultation {s.code}</small>
         </span>
       </header>
 
@@ -83,53 +85,19 @@ export default function SharedRx() {
         </section>
       ) : null}
 
-      <article className="rx-pad">
-        <div className="rx-pad-top">
-          <div>
-            <strong className="rx-pad-doc">{s.doctor?.name ?? 'Doctor'}</strong>
-            <small>{[s.doctor?.qualifications, s.doctor?.specialty].filter(Boolean).join(' · ')}</small>
-            {s.doctor ? <small>BMDC Reg. {s.doctor.bmdcNo}{s.doctor.workplace ? ` · ${s.doctor.workplace}` : ''}</small> : null}
-          </div>
-          <span className="rx-pad-date">{fmtDay(s.prescribedAt ?? s.startsAt)}</span>
-        </div>
-        <dl className="rx-pad-meta">
-          <div><dt>Patient</dt><dd>{s.patientName ?? '—'}{s.memberId ? <span className="mono"> · {s.memberId}</span> : null}</dd></div>
-          {s.areaLabel ? <div><dt>Seen for</dt><dd>{s.areaLabel}</dd></div> : null}
-        </dl>
-        {s.status !== 'COMPLETED' ? (
-          <p className="muted">The doctor has not finished this visit yet. This page updates by itself.</p>
-        ) : (
-          <>
-            {rx?.diagnosis ? <p className="rx-pad-dx"><small>Diagnosis</small>{rx.diagnosis}</p> : null}
-            {rx?.items.length ? (
-              <>
-                <span className="rx-pad-symbol" aria-hidden="true">℞</span>
-                <ol className="rx-pad-items">
-                  {rx.items.map((i, n) => (
-                    <li key={n}>
-                      <strong>{i.medicine} {i.dose}</strong>
-                      <span>{[i.frequency, i.days ? `${i.days} days` : '', i.instructions].filter(Boolean).join(' · ')}</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : null}
-            {rx?.advice ? <p className="rx-pad-dx"><small>Advice</small>{rx.advice}</p> : null}
-            {s.files.map((f) =>
-              f.contentType === 'application/pdf'
-                ? <DocPages key={f.id} url={f.url} name={f.name} />
-                // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
-                : <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.name} style={{ width: '100%', borderRadius: 8 }} /></a>,
-            )}
-            {!rx?.items.length && !s.files.length ? <p className="muted">No medicine was prescribed at this visit.</p> : null}
-            <footer className="rx-pad-foot">
-              {s.followUpOn ? <span><small>Follow up</small><b>{fmtDay(s.followUpOn)}</b></span> : null}
-              {s.rxValidUntil ? <span><small>Valid until</small><b>{fmtDay(s.rxValidUntil)}</b></span> : null}
-              <span><small>Issued</small><b>{fmtTime(s.prescribedAt ?? s.startsAt)}</b></span>
-            </footer>
-          </>
+      <RxPad
+        doctor={s.doctor} writtenAt={s.prescribedAt ?? s.startsAt} patient={s.patientName} memberId={s.memberId} area={s.areaLabel}
+        rx={s.status === 'COMPLETED' ? rx ?? { diagnosis: '', items: [], advice: '', followUpDays: 0 } : null} followUpOn={s.followUpOn} validUntil={s.rxValidUntil}
+      >
+        {s.status !== 'COMPLETED' ? <p className="muted">The doctor has not finished this visit yet. This page updates by itself.</p> : null}
+        {s.files.map((f) =>
+          f.contentType === 'application/pdf'
+            ? <DocPages key={f.id} url={f.url} name={f.name} />
+            // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
+            : <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.name} style={{ width: '100%', borderRadius: 8 }} /></a>,
         )}
-      </article>
+        {s.status === 'COMPLETED' && !rx?.items.length && !s.files.length ? <p className="muted">No medicine was prescribed at this visit.</p> : null}
+      </RxPad>
 
       <div className="stack" style={{ gap: 8 }}>
         {s.status === 'COMPLETED' ? <button type="button" className="btn block" onClick={() => window.print()}>Print or save as PDF</button> : null}

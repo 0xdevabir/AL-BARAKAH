@@ -33,9 +33,9 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 
 ## 3. Consultation
 - [ ] Booking: slot picker, hold timer, health check, bKash; instant triage and waiting
-- [ ] `/doctors/bookings`, `/doctors/bookings/[id]`
-- [ ] `/c` guest call, `/r` shared prescription
-- [ ] Follow-up and medicine reminders
+- [x] `/doctors/bookings`, `/doctors/bookings/[id]`
+- [x] `/c` guest call, `/r` shared prescription
+- [x] Medicine plan with daily ticks; follow-up and medicine reminders
 
 ## 4. Pharmacy
 - [ ] `/search`, `/medicine/[slug]`

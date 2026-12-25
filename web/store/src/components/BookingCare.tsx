@@ -1,26 +1,29 @@
 'use client';
 
-import { confirmAction, fmtTime, invalidate, promptText, Sheet, toast } from '@albarakah/ui';
+import { fmtTime, haptic, invalidate, Sheet, toast } from '@albarakah/ui';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { byDay, dayName, partsOf, type Slot } from '@/lib/doctors';
+import { Glyph } from './Glyph';
 
 interface Options { canCancel: boolean; canReschedule: boolean; reschedulesLeft: number; canRate: boolean; reason: string | null; paid: boolean }
 interface CareFile { id: string; name: string; contentType: string; createdAt: string; url: string }
 interface Props {
   id: string; doctorId: string | null; status: string; kind?: 'SCHEDULED' | 'INSTANT';
-  rating?: number | null; review?: string | null; cancelledBy?: string | null;
+  rating?: number | null; review?: string | null; cancelledBy?: string | null; doctorName?: string;
 }
 const ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf';
 const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_FILES = 10;
 
 /** Everything a patient can do around a booking besides joining the call. */
-export function BookingCare({ id, doctorId, status, kind, rating, review, cancelledBy }: Props) {
+export function BookingCare({ id, doctorId, status, kind, rating, review, cancelledBy, doctorName }: Props) {
   const open = ['HOLD', 'CONFIRMED', 'COMPLETED'].includes(status);
   const { data: opts } = useGet<Options>(open ? `/consultations/${id}/options` : null, { staleMs: 15_000 });
   const { data: files } = useGet<CareFile[]>(open ? `/consultations/${id}/files` : null, { staleMs: 60_000 });
   const [moving, setMoving] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = () => {
@@ -28,17 +31,11 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
     invalidate('/consultations');
   };
 
-  async function cancel() {
-    const ok = await confirmAction({
-      title: 'Cancel this consultation?',
-      message: opts?.paid ? 'Your bKash payment is refunded to the same number, usually within 3 working days.' : 'The time is released for other patients.',
-      confirm: 'Cancel booking', destructive: true,
-    });
-    if (!ok) return;
-    const reason = await promptText({ title: 'Why are you cancelling?', message: 'Optional — it helps the doctor.', confirm: 'Done', placeholder: 'Feeling better, wrong time…' });
+  async function cancel(reason: string | null) {
     setBusy(true);
     try {
       const r = await api.post<{ refundDue: boolean }>(`/consultations/${id}/cancel`, reason ? { reason } : {});
+      setLeaving(false);
       toast(r.refundDue ? 'Cancelled. Your refund is on its way.' : 'Booking cancelled');
       refresh();
     } catch (e) {
@@ -72,29 +69,35 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
 
   return (
     <>
-      {open ? (
-        <div className="card stack" style={{ gap: 10 }}>
-          <div className="row between">
-            <strong>Reports & photos</strong>
-            <span className="muted small">{files?.length ?? 0}/10</span>
+      {status === 'COMPLETED' ? <Rate id={id} canRate={!!opts?.canRate} rating={rating} review={review} doctorName={doctorName} onDone={refresh} /> : null}
+
+      {open && (status !== 'COMPLETED' || files?.length) ? (
+        <section className="visit-card">
+          <div>
+            <h2 className="visit-h">{status === 'COMPLETED' ? 'What you shared' : 'Reports and photos'}</h2>
+            <p className="muted small">{status === 'COMPLETED' ? 'Only you and your doctor can see these.' : `Old prescriptions, test results or a photo of the problem. Only your doctor can see them. Up to ${MAX_FILES}.`}</p>
           </div>
-          <p className="muted small" style={{ margin: 0 }}>Old prescriptions, test results or a photo of the problem. Only your doctor can see them.</p>
-          {files?.length ? (
-            <ul className="care-files">
-              {files.map((f) => (
-                <li key={f.id}>
-                  <a href={f.url} target="_blank" rel="noreferrer">{f.name}</a>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {status !== 'COMPLETED' && (files?.length ?? 0) < 10 ? (
-            <label className={`btn block${busy ? ' disabled' : ''}`}>
-              <input type="file" accept={ACCEPT} hidden disabled={busy} onChange={(e) => void upload(e)} />
-              {busy ? 'Uploading…' : '+ Add a report or photo'}
-            </label>
-          ) : null}
-        </div>
+          <ul className="care-tiles">
+            {files?.map((f) => (
+              <li key={f.id}>
+                <a href={f.url} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
+                  {f.contentType.startsWith('image/') ? <img src={f.url} alt="" loading="lazy" /> : <span className="care-pdf"><Glyph name="file" size={30} /></span>}
+                  <span>{f.name}</span>
+                </a>
+              </li>
+            ))}
+            {status !== 'COMPLETED' && (files?.length ?? 0) < MAX_FILES ? (
+              <li>
+                <label className={`care-add${busy ? ' busy' : ''}`}>
+                  <input type="file" accept={ACCEPT} disabled={busy} onChange={(e) => void upload(e)} />
+                  <Glyph name="plus" size={26} />
+                  <span>{busy ? 'Working…' : 'Add a report or photo'}</span>
+                </label>
+              </li>
+            ) : null}
+          </ul>
+        </section>
       ) : null}
 
       {opts && (opts.canCancel || opts.canReschedule || (!opts.canCancel && opts.reason && status === 'CONFIRMED')) ? (
@@ -106,8 +109,8 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
             </button>
           ) : null}
           {opts.canCancel ? (
-            <button className="row between" type="button" onClick={() => void cancel()} disabled={busy}>
-              <span className="bad">Cancel booking</span>
+            <button className="row between" type="button" onClick={() => setLeaving(true)} disabled={busy}>
+              <span className="bad">Cancel visit</span>
               <span className="muted small">{opts.paid ? 'Full refund' : ''}</span>
             </button>
           ) : opts.reason ? (
@@ -122,26 +125,48 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
         </p>
       ) : null}
 
-      {status === 'COMPLETED' ? <Rate id={id} canRate={!!opts?.canRate} rating={rating} review={review} onDone={refresh} /> : null}
 
       {['COMPLETED', 'NO_SHOW', 'CANCELLED', 'REFUNDED'].includes(status) && kind !== 'INSTANT' && doctorId ? (
         <Link className="btn block" href={`/doctors/${doctorId}`}>Book this doctor again</Link>
       ) : null}
 
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Cancel this visit?">
+        <CancelForm paid={!!opts?.paid} busy={busy} onKeep={() => setLeaving(false)} onCancel={(reason) => void cancel(reason)} />
+      </Sheet>
       {moving && doctorId ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
     </>
   );
 }
 
-function Rate({ id, canRate, rating, review, onDone }: { id: string; canRate: boolean; rating?: number | null; review?: string | null; onDone: () => void }) {
+const WHY = ['I feel better', 'The time doesn’t suit me', 'I saw another doctor', 'Booked by mistake'];
+
+/** One screen instead of two questions in a row: what happens to the money, why (if they like), and the two ways out. */
+function CancelForm({ paid, busy, onKeep, onCancel }: { paid: boolean; busy: boolean; onKeep: () => void; onCancel: (reason: string | null) => void }) {
+  const [why, setWhy] = useState<string | null>(null);
+  return (
+    <div className="stack">
+      <p>{paid ? 'Your bKash payment goes back to the same number, usually within 3 working days.' : 'Your time is given to another patient.'}</p>
+      <div className="why" role="group" aria-label="Why are you cancelling? You can skip this.">
+        {WHY.map((w) => <button key={w} type="button" aria-pressed={why === w} onClick={() => { haptic(); setWhy(why === w ? null : w); }}>{w}</button>)}
+      </div>
+      <button type="button" className="btn danger block" disabled={busy} onClick={() => onCancel(why)}>{busy ? 'Cancelling…' : 'Cancel visit'}</button>
+      <button type="button" className="btn block" onClick={onKeep}>Keep it</button>
+    </div>
+  );
+}
+
+const Star = ({ on }: { on: boolean }) => <svg viewBox="0 0 24 24" className={on ? 'on' : undefined} aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.2 6.1-.8z" /></svg>;
+const SAY = ['', 'Poor', 'Not great', 'Fine', 'Good', 'Excellent'];
+
+function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string; canRate: boolean; rating?: number | null; review?: string | null; doctorName?: string; onDone: () => void }) {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   if (rating) {
     return (
-      <div className="card stack" style={{ gap: 4 }}>
-        <strong>Your rating</strong>
-        <span className="stars" aria-label={`${rating} of 5 stars`}>{'★'.repeat(rating)}{'☆'.repeat(5 - rating)}</span>
+      <div className="visit-card">
+        <h2 className="visit-h">Your rating</h2>
+        <span className="rate" role="img" aria-label={`${rating} of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} on={n <= rating} />)}</span>
         {review ? <span className="muted small">“{review}”</span> : null}
       </div>
     );
@@ -160,16 +185,19 @@ function Rate({ id, canRate, rating, review, onDone }: { id: string; canRate: bo
     }
   }
   return (
-    <div className="card stack" style={{ gap: 10 }}>
-      <strong>How was your consultation?</strong>
-      <div className="stars-pick" role="radiogroup" aria-label="Rating">
+    <div className="visit-card">
+      <div>
+        <h2 className="visit-h">How was {doctorName ?? 'your visit'}?</h2>
+        <p className="muted small" aria-live="polite">{SAY[stars] || 'Your stars help other patients choose.'}</p>
+      </div>
+      <div className="rate" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n === 1 ? '' : 's'}`} className={n <= stars ? 'on' : undefined} onClick={() => setStars(n)}>★</button>
+          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n === 1 ? '' : 's'}`} onClick={() => { haptic(); setStars(n); }}><Star on={n <= stars} /></button>
         ))}
       </div>
       {stars ? (
         <>
-          <textarea className="input" maxLength={500} rows={2} placeholder="Anything to add? (optional)" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea className="input" maxLength={500} rows={2} aria-label="Anything to add?" placeholder="Anything to add? You can skip this" value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn primary block" type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Send rating'}</button>
         </>
       ) : null}

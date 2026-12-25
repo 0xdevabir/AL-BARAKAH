@@ -910,35 +910,7 @@ html[data-scrolled='1'] .search-head {
 .book-next { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
 .book-next li { display: flex; gap: 10px; align-items: flex-start; }
 
-.bk-card { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: var(--surface); color: inherit; text-decoration: none; box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); transition: transform 0.5s var(--spring-soft); }
-.bk-card:active { transform: scale(0.98); transition-duration: 0.12s; }
-.bk-card.soon { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
-.bk-date { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 56px; border-radius: 14px; background: var(--sage-soft); color: var(--accent-ink); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
-.bk-date strong { font-size: 1.4rem; line-height: 1; }
-.bk-in { color: var(--accent-ink); }
 
-.consult-hero { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 22px; background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); }
-.consult-hero > .chip { align-self: flex-start; }
-.consult-hero.live { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
-.consult-when { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--sage-soft); }
-.consult-when > div { display: flex; flex-direction: column; }
-.consult-when strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
-.journey { position: relative; display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 4px 0; list-style: none; }
-.journey::before { content: ''; position: absolute; left: 13px; top: 18px; bottom: 18px; width: 2px; background: var(--line); }
-.journey li { position: relative; display: flex; gap: 12px; align-items: flex-start; color: var(--muted); }
-.journey li.done, .journey li.now { color: inherit; }
-.journey-dot { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 0.8rem; font-weight: 700; }
-.journey li.done .journey-dot { background: var(--sage); color: var(--on-accent); box-shadow: none; }
-.journey li.now .journey-dot { background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 5px var(--sage-soft); }
-.rx-items { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rx-items li { display: flex; align-items: center; gap: 10px; }
-.rx-n { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: var(--sage-soft); color: var(--accent-ink); font-size: 0.8rem; font-weight: 700; }
-@media print {
-  body * { visibility: hidden; }
-  .rx-card, .rx-card * { visibility: visible; }
-  .rx-card { position: absolute; inset: 0 auto auto 0; width: 100%; box-shadow: none; }
-  .rx-card .btn { display: none; }
-}
 
 /* Checkout: delivery day + time picker */
 .day-tabs { display: flex; gap: 8px; margin: 0 -20px; padding: 2px 20px 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
@@ -1206,13 +1178,7 @@ html[data-scrolled='1'] .search-head {
 @media (max-width: 899px) { .meds-section .section a { display: none; } }
 
 /* Consultation care: shared reports and ratings */
-.care-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.care-files a { display: block; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stars { color: #e0a100; font-size: 1.25rem; letter-spacing: 2px; }
-.stars-pick { display: flex; gap: 6px; }
-.stars-pick button { font-size: 2rem; line-height: 1; background: none; border: 0; padding: 4px; color: var(--line); cursor: pointer; transition: transform .15s var(--ease), color .15s var(--ease); }
-.stars-pick button.on { color: #e0a100; }
-.stars-pick button:active { transform: scale(.88); }
 
 /* See a doctor now: triage steps */
 .triage-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -1432,10 +1398,7 @@ body { background: var(--bg); }
 }
 .instant-card { background: linear-gradient(150deg, #0b4f9c 0%, #0b63c1 60%, #0f8a7e 130%); }
 .instant-card.on { background: linear-gradient(140deg, #0f2236 0%, #0b4f9c 60%, #0f8a7e 120%); }
-.consult-hero { border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.consult-hero.live { box-shadow: 0 0 0 2px var(--care), 0 16px 40px -16px rgb(15 138 126 / 0.55); }
 .tabbar a[data-active='true'] { color: var(--accent); }
-.rx-card { border-top: 4px solid var(--care); }
 
 /* The shared prescription a kiosk patient opens from the QR code. */
 .shared-rx { max-width: 620px; padding-top: calc(20px + env(safe-area-inset-top)); }
@@ -1469,10 +1432,6 @@ body { background: var(--bg); }
 .rx-pad-foot { display: flex; flex-wrap: wrap; gap: 10px 28px; padding-top: 14px; border-top: 1px dashed rgb(15 34 54 / 0.18); font-family: var(--font); }
 .rx-pad-foot small { display: block; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
 .rx-pad-foot b { font-size: 0.95rem; }
-@media print {
-  .shared-rx > :not(.rx-pad) { display: none !important; }
-  .rx-pad { box-shadow: none; border-radius: 0; }
-}
 
 /* ---- talk to a doctor now: one question per screen ---- */
 .flow { position: fixed; inset: 0; z-index: 700; display: grid; background: var(--bg); }
