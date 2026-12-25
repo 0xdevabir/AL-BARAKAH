@@ -27,7 +27,7 @@ const splitPhones = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(
 const hour = (h: number) => (h === 0 || h === 24 ? '12 am' : h === 12 ? '12 pm' : h < 12 ? `${h} am` : `${h - 12} pm`);
 
 export default function SettingsPage() {
-  const { data, refetch } = useGet<Settings>('/settings', { staleMs: 60_000 });
+  const { data, error, refetch } = useGet<Settings>('/settings', { staleMs: 60_000 });
   const [s, setS] = useState<Settings | null>(null);
   const [money, setMoney] = useState<Record<string, string>>({});
   const [hot, setHot] = useState('');
@@ -42,7 +42,8 @@ export default function SettingsPage() {
     setHot((data.hotlines ?? []).join(', '));
   }, [data]);
 
-  if (!s || !data) return <SkeletonList rows={8} />;
+  const title = <LargeTitle sub="Fees, hours, pickup point and the Android app">Settings</LargeTitle>;
+  if (!s || !data) return <div className="settings">{title}{error ? <p className="error">{error.message}</p> : <SkeletonList rows={8} />}</div>;
   const cur = s;
 
   const moneyDirty = MONEY.some(([k]) => tkToPoisha(money[k] ?? '') !== data[k]);
@@ -85,7 +86,7 @@ export default function SettingsPage() {
 
   return (
     <div className="settings">
-      <LargeTitle sub="Fees, hours, pickup point and the Android app">Settings</LargeTitle>
+      {title}
 
       <p className="group-label">Fees and payouts (Tk)</p>
       <div className="group">
@@ -226,6 +227,7 @@ export default function SettingsPage() {
           onClick={() => {
             setS(data);
             setMoney(Object.fromEntries(MONEY.map(([k]) => [k, poishaToTk(data[k])])));
+            setHot((data.hotlines ?? []).join(', '));
           }}
         >
           Discard

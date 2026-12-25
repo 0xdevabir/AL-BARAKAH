@@ -59,9 +59,9 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [x] `/delivery`, history, earnings
 
 ## 8. Admin
-- [ ] Dashboard, orders, deliveries, medicines, zones, customers, prescriptions
-- [ ] Consultations, people, doctors, partners, invoices, payouts
-- [ ] Finance, mail, inbox, audit, settings
+- [x] Dashboard, orders, deliveries, medicines, zones, customers, prescriptions
+- [x] Consultations, people, doctors, partners, invoices, payouts
+- [x] Finance, mail, inbox, audit, settings
 
 ## 9. Finish
 - [ ] Bangla / English, if wanted

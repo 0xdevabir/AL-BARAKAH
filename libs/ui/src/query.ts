@@ -91,13 +91,16 @@ export interface QueryResult<T> {
   loading: boolean;
   /** True only on the very first load, when nothing is cached to show. */
   pending: boolean;
+  /** With `keep`: what is shown belongs to the previous key. */
+  stale: boolean;
   refetch: () => Promise<T | undefined>;
 }
 
 export function useQuery<T>(
   key: string | null,
   fetcher: () => Promise<T>,
-  { staleMs = 15_000, pollMs }: { staleMs?: number; pollMs?: number } = {},
+  /** `keep`: while another key loads for the first time, go on showing what the last one gave (`stale` is true meanwhile). */
+  { staleMs = 15_000, pollMs, keep }: { staleMs?: number; pollMs?: number; keep?: boolean } = {},
 ): QueryResult<T> {
   const fetchRef = useRef(fetcher);
   fetchRef.current = fetcher;
@@ -123,6 +126,9 @@ export function useQuery<T>(
     }
   }, [key]);
   const refetch = useCallback(() => get(true), [get]);
+  const held = useRef<T | undefined>(undefined);
+  if (snap.data !== undefined) held.current = snap.data as T;
+  const stale = !!keep && !!key && snap.data === undefined && !snap.error && held.current !== undefined;
 
   // Fetch when missing or stale, including after invalidate() drops `at` to 0.
   useEffect(() => {
@@ -147,10 +153,11 @@ export function useQuery<T>(
   }, [key, staleMs, pollMs, get]);
 
   return {
-    data: snap.data as T | undefined,
+    data: stale ? held.current : (snap.data as T | undefined),
     error: snap.error,
     loading: snap.loading,
-    pending: snap.data === undefined && !snap.error,
+    pending: snap.data === undefined && !snap.error && !stale,
+    stale,
     refetch,
   };
 }

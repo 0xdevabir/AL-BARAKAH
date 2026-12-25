@@ -181,12 +181,47 @@ export class AdminController {
   @Get('audit')
   async audit(@Query('action') action?: string, @Query('before') before?: string) {
     const rows = await this.prisma.auditLog.findMany({
-      where: { ...(action ? { action: { startsWith: action } } : {}), ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
+      where: { ...(action ? { OR: action.split(',').slice(0, 10).map((a) => ({ action: { startsWith: a } })) } : {}), ...(before ? { createdAt: { lt: new Date(before) } } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 50,
       include: { actor: { select: { name: true, role: true, phone: true } } },
     });
-    return { items: rows, next: rows.length === 50 ? rows[rows.length - 1]!.createdAt.toISOString() : null };
+    const names = await this.auditNames(rows);
+    return { items: rows.map((r) => ({ ...r, about: names.get(r.entityId ?? '') || null, person: names.get((r.data as { userId?: string } | null)?.userId ?? '') ?? null })), next: rows.length === 50 ? rows[rows.length - 1]!.createdAt.toISOString() : null };
+  }
+
+  /** What each entry is about, in words the office knows: an order code, a medicine, a doctor. Patients are never named. */
+  private async auditNames(rows: { entity: string; entityId: string | null; data: unknown }[]) {
+    const ids = (entity: string) => ({ where: { id: { in: rows.filter((r) => r.entity === entity && r.entityId).map((r) => r.entityId!) } } });
+    const members = rows.map((r) => (r.data as { userId?: string } | null)?.userId).filter((x): x is string => !!x);
+    const [orders, visits, payments, medicines, batches, doctors, invites, staff, orgs, bills, payouts, mails] = await Promise.all([
+      this.prisma.order.findMany({ ...ids('Order'), select: { id: true, code: true } }),
+      this.prisma.consultation.findMany({ ...ids('Consultation'), select: { id: true, code: true } }),
+      this.prisma.payment.findMany({ ...ids('Payment'), select: { id: true, order: { select: { code: true } }, consultation: { select: { code: true } } } }),
+      this.prisma.medicine.findMany({ ...ids('Medicine'), select: { id: true, name: true, strength: true } }),
+      this.prisma.batch.findMany({ ...ids('Batch'), select: { id: true, medicine: { select: { name: true, strength: true } } } }),
+      this.prisma.doctor.findMany({ ...ids('Doctor'), select: { id: true, user: { select: { name: true } } } }),
+      this.prisma.doctorInvite.findMany({ ...ids('DoctorInvite'), select: { id: true, name: true } }),
+      this.prisma.user.findMany({ where: { id: { in: [...ids('User').where.id.in, ...members] }, role: { not: 'CUSTOMER' } }, select: { id: true, name: true } }),
+      this.prisma.organization.findMany({ ...ids('Organization'), select: { id: true, name: true } }),
+      this.prisma.partnerInvoice.findMany({ ...ids('PartnerInvoice'), select: { id: true, organization: { select: { name: true } } } }),
+      this.prisma.doctorPayout.findMany({ ...ids('DoctorPayout'), select: { id: true, doctor: { select: { user: { select: { name: true } } } } } }),
+      this.prisma.emailMessage.findMany({ ...ids('EmailMessage'), select: { id: true, subject: true } }),
+    ]);
+    return new Map<string, string>([
+      ...orders.map((o) => [o.id, o.code] as const),
+      ...visits.map((c) => [c.id, c.code] as const),
+      ...payments.map((p) => [p.id, p.order?.code ?? p.consultation?.code ?? ''] as const),
+      ...medicines.map((m) => [m.id, `${m.name} ${m.strength}`.trim()] as const),
+      ...batches.map((b) => [b.id, `${b.medicine.name} ${b.medicine.strength}`.trim()] as const),
+      ...doctors.map((d) => [d.id, d.user.name] as const),
+      ...invites.map((i) => [i.id, i.name] as const),
+      ...staff.map((u) => [u.id, u.name] as const),
+      ...orgs.map((o) => [o.id, o.name] as const),
+      ...bills.map((b) => [b.id, b.organization.name] as const),
+      ...payouts.map((p) => [p.id, p.doctor.user.name] as const),
+      ...mails.map((m) => [m.id, m.subject] as const),
+    ]);
   }
 }
 

@@ -33,7 +33,7 @@ export default function DoctorPortalView() {
 
   return (
     <>
-      <LargeTitle sub={`${TIER[d.tier]}, ${d.specialty}, BMDC ${d.bmdcNo}`} action={<Link className="btn small" href="/admin/people">Team</Link>}>
+      <LargeTitle sub={`${TIER[d.tier]}, ${d.specialty}, BMDC ${d.bmdcNo}`} action={<Link className="btn small" href="/admin/people?view=DOCTOR">Doctors</Link>}>
         {d.user.name}
       </LargeTitle>
       <p className="notice small">Read-only view of this doctor’s portal. Your visit is recorded in the audit log.</p>
@@ -64,7 +64,7 @@ export default function DoctorPortalView() {
                 </div>
               ))}
             </div>
-          ) : <p className="muted small">No hours set — patients cannot book.</p>}
+          ) : <p className="muted small">No hours set, so patients cannot book.</p>}
         </>
       ) : null}
 

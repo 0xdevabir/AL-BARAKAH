@@ -1,8 +1,9 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, Icon, invalidate, KioskCode, type KioskIssued, LargeTitle, Link, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, Icon, invalidate, KioskCode, type KioskIssued, LargeTitle, Link, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast, plural, useFlip } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
+import { dhakaMonth, monthName, MonthStep } from '@/components/MonthStep';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, poishaToTk } from '@/lib/app';
 import { type PartnerOrg, partnerPortalUrl } from '@/lib/partner';
@@ -22,13 +23,19 @@ interface Billing {
   }[];
 }
 
-const dhakaMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' }).slice(0, 7);
-const monthName = (m: string) => new Date(`${m}-01T00:00:00+06:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
-const shiftMonth = (m: string, by: number) => {
-  const [y, mo] = m.split('-').map(Number) as [number, number];
-  const d = new Date(Date.UTC(y, mo - 1 + by, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-};
+
+function OrgHead({ o }: { o: Org }) {
+  return (
+    <div className="pt-head" style={{ '--pv-p': o.primaryColor, '--pv-a': o.accentColor } as React.CSSProperties}>
+      <span className="pt-head-logo">{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>
+      <span className="grow" style={{ minWidth: 0 }}>
+        <strong>{o.displayName || o.name}</strong>
+        <small>{o.tagline || o.name}</small>
+      </span>
+      {!o.isActive ? <span className="chip warn">Paused</span> : null}
+    </div>
+  );
+}
 
 /**
  * Partners such as a university medical centre. Their admins run their own portal, team and kiosks; patients are sent
@@ -43,6 +50,7 @@ export default function PartnersPage() {
     const id = new URLSearchParams(window.location.search).get('open');
     if (id) setOpen(id);
   }, []);
+  const flip = useFlip<HTMLDivElement>();
   const total = (data ?? []).reduce((s, o) => s + o.thisMonth.amountPoisha, 0);
   const sessions = (data ?? []).reduce((s, o) => s + o.thisMonth.sessions, 0);
 
@@ -51,12 +59,12 @@ export default function PartnersPage() {
       <LargeTitle sub="Medical centres with their own branded doctor desk" action={<Link href="/admin/partners/new" className="btn primary small">Add partner</Link>}>
         Partners
       </LargeTitle>
-      {error ? <p className="error">{error.message}</p> : null}
+      {error && !data ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={3} /> : null}
       {data?.length ? (
         <div className="stats" style={{ marginBottom: 12 }}>
-          <StatTile label="Partners" value={data.filter((o) => o.isActive).length} hint={`${data.reduce((s, o) => s + o.kiosks, 0)} team members`} />
-          <StatTile label="Sessions this month" value={sessions} />
+          <StatTile label="Partners" value={data.filter((o) => o.isActive).length} hint={plural(data.reduce((s, o) => s + o.kiosks, 0), 'team member')} />
+          <StatTile label="Visits this month" value={sessions} />
           <StatTile label="To bill this month" value={formatTk(total)} />
         </div>
       ) : null}
@@ -66,14 +74,14 @@ export default function PartnersPage() {
         </EmptyState>
       ) : null}
       {data?.length ? (
-        <div className="group">
+        <div ref={flip} className="group flip">
           {data.map((o) => (
-            <button key={o.id} type="button" className="chev" onClick={() => setOpen(o.id)}>
+            <button key={o.id} data-k={o.id} type="button" className="chev" onClick={() => setOpen(o.id)}>
               <span className="cell-icon pt-logo" style={{ background: o.primaryColor }}>{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>
               <span className="cell-main">
                 <strong>{o.displayName || o.name} <span className="muted small mono">{o.code}</span></strong>
                 <span className="cell-sub">
-                  partners/{o.slug}, {o.kiosks} member{o.kiosks === 1 ? '' : 's'}, {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a session{o.ratePoisha === null ? ' (standard fee)' : ''}
+                  {plural(o.kiosks, 'member')}, {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a visit{o.ratePoisha === null ? ' (standard fee)' : ''}
                 </span>
               </span>
               <span className="cell-end">
@@ -87,18 +95,19 @@ export default function PartnersPage() {
       ) : null}
 
       <Sheet open={!!open} onClose={() => setOpen(null)} title="Partner">
-        {open ? <OrgView id={open} /> : null}
+        {open ? <OrgView id={open} row={data?.find((o) => o.id === open)} /> : null}
       </Sheet>
     </>
   );
 }
 
-function OrgView({ id }: { id: string }) {
+function OrgView({ id, row }: { id: string; row?: Org }) {
+  const team = useFlip<HTMLDivElement>();
   const [issued, setIssued] = useState<(KioskIssued & { seen: string | null }) | null>(null);
   // While a kiosk's code is on screen, look for the device that used it.
-  const { data: o } = useGet<OrgDetail>(`/admin/organizations/${id}`, issued ? { pollMs: 2500 } : undefined);
+  const { data: o, error } = useGet<OrgDetail>(`/admin/organizations/${id}`, issued ? { pollMs: 2500 } : undefined);
   const [month, setMonth] = useState(dhakaMonth);
-  const { data: bill, pending } = useGet<Billing>(`/admin/organizations/${id}/billing?month=${month}`);
+  const { data: bill, pending, stale } = useGet<Billing>(`/admin/organizations/${id}/billing?month=${month}`, { keep: true });
   const [kiosk, setKiosk] = useState({ phone: '', name: '', partnerRole: 'OWNER' as 'OWNER' | 'DESK' | 'KIOSK' });
   const [busy, setBusy] = useState(false);
   const current = month === dhakaMonth();
@@ -145,7 +154,7 @@ function OrgView({ id }: { id: string }) {
   function exportBill() {
     if (!bill || !o) return;
     downloadCsv(`${o.code}-${bill.month}`, [
-      ['Date', 'Time', 'Code', 'Student', 'Student ID', 'Problem', 'Doctor', 'Status', 'Billed (Tk)'],
+      ['Date', 'Time', 'Code', 'Patient', 'Member ID', 'Problem', 'Doctor', 'Status', 'Billed (Tk)'],
       ...bill.sessions.map((s) => [
         fmtDay(s.createdAt), fmtTime(s.createdAt), s.code, s.patientName ?? '', s.memberId ?? '', s.areaLabel, s.doctor ?? '', statusLabel(s.status),
         s.status === 'COMPLETED' ? poishaToTk(s.feePoisha) : '0',
@@ -155,7 +164,7 @@ function OrgView({ id }: { id: string }) {
     ]);
   }
 
-  if (!o) return <SkeletonList rows={3} />;
+  if (!o) return <div className="stack">{row ? <OrgHead o={row} /> : null}{error ? <p className="error">{error.message}</p> : <SkeletonList rows={3} />}</div>;
   const shown = o.kiosks.find((k) => k.id === issued?.kiosk.id);
   if (issued) {
     return (
@@ -171,14 +180,7 @@ function OrgView({ id }: { id: string }) {
   }
   return (
     <div className="stack">
-      <div className="pt-head" style={{ '--pv-p': o.primaryColor, '--pv-a': o.accentColor } as React.CSSProperties}>
-        <span className="pt-head-logo">{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>
-        <span className="grow" style={{ minWidth: 0 }}>
-          <strong>{o.displayName || o.name}</strong>
-          <small>{o.tagline || o.name}</small>
-        </span>
-        {!o.isActive ? <span className="chip warn">Paused</span> : null}
-      </div>
+      <OrgHead o={o} />
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <Link href={`/admin/partners/${o.id}`} className="btn small primary">Edit branding &amp; settings</Link>
         <a href={partnerPortalUrl(o.slug)} target="_blank" rel="noreferrer" className="btn small">Open portal <Icon name="open" size={15} /></a>
@@ -186,9 +188,9 @@ function OrgView({ id }: { id: string }) {
       <p className="muted small" style={{ margin: 0 }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(', ') || 'No contact saved'}</p>
 
       <p className="group-label">Team</p>
-      <div className="group">
+      <div ref={team} className="group flip">
         {o.kiosks.map((k) => (
-          <div key={k.id}>
+          <div key={k.id} data-k={k.id}>
             <span className="cell-main">
               <strong>{k.name} <span className={`chip ${k.partnerRole === 'OWNER' ? 'live' : 'off'}`}>{ROLE[k.partnerRole]}</span></strong>
               <span className="cell-sub">{k.partnerRole === 'KIOSK' ? (k.signedIn ? 'Signed in on a device' : 'Not signed in') : k.phone}{k.isActive ? '' : ', account blocked'}</span>
@@ -211,18 +213,14 @@ function OrgView({ id }: { id: string }) {
 
       <div className="row between">
         <p className="group-label" style={{ margin: 0 }}>Bill</p>
-        <span className="row" style={{ gap: 6 }}>
-          <button type="button" className="btn small" aria-label="Previous month" onClick={() => setMonth((m) => shiftMonth(m, -1))}><Icon name="back" size={18} /></button>
-          <strong className="small">{monthName(month)}</strong>
-          <button type="button" className="btn small" aria-label="Next month" disabled={current} onClick={() => setMonth((m) => shiftMonth(m, 1))}><Icon name="next" size={18} /></button>
-        </span>
+        <MonthStep month={month} onChange={setMonth} />
       </div>
       {pending && !bill ? <SkeletonList rows={2} /> : null}
       {bill ? (
-        <>
+        <div className={`stack fades${stale ? ' stale' : ''}`}>
           <div className="stats">
-            <StatTile label={current ? 'Owed so far' : 'Amount due'} value={formatTk(bill.totals.amountPoisha)} hint={`${bill.totals.completed} completed session${bill.totals.completed === 1 ? '' : 's'}`} />
-            <StatTile label="Students seen" value={bill.totals.uniqueStudents} hint={`${bill.totals.requests} requests`} />
+            <StatTile label={current ? 'Owed so far' : 'Amount due'} value={formatTk(bill.totals.amountPoisha)} hint={`${plural(bill.totals.completed, 'visit')} completed`} />
+            <StatTile label="Patients" value={bill.totals.uniqueStudents} hint={plural(bill.totals.requests, 'request')} />
             <StatTile label="Not billed" value={bill.totals.noShow + bill.totals.cancelled} hint={`${bill.totals.noShow} no-show, ${bill.totals.cancelled} cancelled`} />
           </div>
           {bill.byArea.length ? <BarList items={bill.byArea.map((a) => ({ label: a.label, value: a.sessions }))} /> : null}
@@ -232,20 +230,20 @@ function OrgView({ id }: { id: string }) {
                 {bill.sessions.map((s) => (
                   <div key={s.id}>
                     <span className="cell-main">
-                      <strong>{s.patientName ?? 'Student'}{s.memberId ? <span className="muted small">, {s.memberId}</span> : null}</strong>
+                      <strong>{s.patientName ?? 'Patient'}{s.memberId ? <span className="muted small">, {s.memberId}</span> : null}</strong>
                       <span className="cell-sub">{fmtDay(s.createdAt)} {fmtTime(s.createdAt)}, {s.areaLabel}{s.doctor ? `, ${s.doctor}` : ''}, <span className="mono">{s.code}</span></span>
                     </span>
                     <span className="cell-end">
                       <span className={`chip ${statusTone(s.status)}`}>{statusLabel(s.status)}</span>
-                      <span className="small mono">{s.status === 'COMPLETED' ? formatTk(s.feePoisha) : '—'}</span>
+                      <span className="small mono">{s.status === 'COMPLETED' ? formatTk(s.feePoisha) : 'Not billed'}</span>
                     </span>
                   </div>
                 ))}
               </div>
-              <button type="button" className="btn block" onClick={exportBill}>Download bill (CSV)</button>
+              <button type="button" className="btn block" disabled={stale} onClick={exportBill}>Download this bill</button>
             </>
-          ) : <p className="muted small">No sessions in {monthName(month)}.</p>}
-        </>
+          ) : <p className="muted small">No visits in {monthName(bill.month)}.</p>}
+        </div>
       ) : null}
     </div>
   );

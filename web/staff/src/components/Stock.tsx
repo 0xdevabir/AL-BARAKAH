@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtRelative, invalidate, Segmented, SkeletonList, StatTile, toast, plural } from '@albarakah/ui';
+import { EmptyState, fmtRelative, invalidate, Segmented, SkeletonList, StatTile, toast, plural, useFlip } from '@albarakah/ui';
 import { useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message } from '@/lib/app';
@@ -15,6 +15,7 @@ interface Inventory {
 export function StockView() {
   const { data, pending, error } = useGet<Inventory>('/admin/inventory', { staleMs: 30_000 });
   const [show, setShow] = useState<'all' | 'out' | 'low'>('all');
+  const list = useFlip<HTMLDivElement>();
   if (error && !data) return <p className="error">{error.message}</p>;
   if (pending || !data) return <SkeletonList rows={6} />;
   const t = data.totals;
@@ -45,25 +46,25 @@ export function StockView() {
         </button>
       </div>
       {items.length ? (
-        <div className="group cv">
+        <div ref={list} className="group flip">
           {items.map((i) => (
-            <div key={i.id} className="cell">
+            <div key={i.id} data-k={i.id} className="cell">
               <span className="cell-main">
                 <strong>{i.name}</strong>
                 <span className="cell-sub">
                   Reorder at {i.reorderLevel}
-                  {i.sourcingDays ? `, sourced on order (+${i.sourcingDays}d)` : ''}
+                  {i.sourcingDays ? `, sourced on order (+${plural(i.sourcingDays, 'day')})` : ''}
                   {i.requests ? `, ${i.requests} waiting` : ''}
                 </span>
               </span>
               <span className={`chip ${i.packs === 0 && i.loose === 0 ? 'bad' : i.packs <= i.reorderLevel ? 'warn' : ''}`}>
-                {i.packs} packs{i.loose ? ` + ${i.loose} loose` : ''}
+                {plural(i.packs, 'pack')}{i.loose ? ` + ${i.loose} loose` : ''}
               </span>
             </div>
           ))}
         </div>
       ) : (
-        <EmptyState icon="box" title="Nothing here" />
+        <EmptyState icon="box" title={show === 'out' ? 'Nothing has run out' : show === 'low' ? 'Nothing is running low' : 'No medicines yet'} />
       )}
     </>
   );
@@ -83,7 +84,8 @@ const STATUS_TONE: Record<ReqStatus, string> = { OPEN: 'live', SOURCING: 'warn',
 /** Medicines customers asked for: grouped by demand so the most-wanted are sourced first. */
 export function MedicineRequests() {
   const [status, setStatus] = useState<'' | ReqStatus>('');
-  const { data, pending, error } = useGet<Requests>(`/admin/medicine-requests${status ? `?status=${status}` : ''}`, { pollMs: 60_000 });
+  const { data, pending, stale, error } = useGet<Requests>(`/admin/medicine-requests${status ? `?status=${status}` : ''}`, { pollMs: 60_000, keep: true });
+  const list = useFlip<HTMLDivElement>();
   const [busy, setBusy] = useState('');
 
   async function setTo(id: string, to: ReqStatus) {
@@ -124,7 +126,7 @@ export function MedicineRequests() {
                   <strong>{d.name}</strong>
                   <span className="cell-sub">{d.medicineId ? 'In the catalogue, out of stock' : 'Not in the catalogue'}</span>
                 </span>
-                <span className="chip">{d.requests} {d.requests === 1 ? 'person' : 'people'}, {d.qty} packs</span>
+                <span className="chip">{d.requests} {d.requests === 1 ? 'person' : 'people'}, {plural(d.qty, 'pack')}</span>
               </div>
             ))}
           </div>
@@ -134,9 +136,9 @@ export function MedicineRequests() {
       {data?.rows.length ? (
         <>
           <p className="group-label">Requests</p>
-          <div className="group cv">
+          <div ref={list} className={`group flip${stale ? ' stale' : ''}`}>
             {data.rows.map((r) => (
-              <div key={r.id} className="cell" style={{ flexWrap: 'wrap' }}>
+              <div key={r.id} data-k={r.id} className="cell" style={{ flexWrap: 'wrap' }}>
                 <span className="cell-main">
                   <strong>{r.medicine ? `${r.medicine.name} ${r.medicine.strength}` : r.name} × {r.qty}</strong>
                   <span className="cell-sub">

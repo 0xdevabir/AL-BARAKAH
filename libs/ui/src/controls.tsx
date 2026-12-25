@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName, isIcon } from './Icon.js';
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
@@ -69,6 +69,37 @@ export function StatTile({ label, value, delta, hint, tone }: { label: string; v
   );
 }
 
+/** The same curve drawn with `n` points. */
+const resample = (ys: number[], n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    if (!ys.length) return 0;
+    const at = n < 2 ? 0 : (i * (ys.length - 1)) / (n - 1);
+    const a = ys[Math.floor(at)]!;
+    return a + (ys[Math.ceil(at)]! - a) * (at % 1);
+  });
+
+/** Heights that flow to their new values, so a chart bends into another range instead of being swapped. It rises from the floor at first. */
+function useFlow(target: number[]) {
+  const [ys, setYs] = useState<number[]>([]);
+  const now = useRef<number[]>([]);
+  const key = target.join();
+  useEffect(() => {
+    const from = resample(now.current, target.length);
+    const show = (v: number[]) => { now.current = v; setYs(v); };
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return show(target);
+    const t0 = performance.now();
+    let raf = requestAnimationFrame(function tick(t) {
+      const p = Math.min(1, Math.max(0, (t - t0) / 650));
+      const e = 1 - (1 - p) ** 4;
+      show(target.map((y, i) => from[i]! + (y - from[i]!) * e));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return ys.length === target.length ? ys : resample(ys, target.length);
+}
+
 /** Area chart with a hover/tap read-out. One series, so no legend is needed. */
 export function AreaChart({
   points,
@@ -87,14 +118,15 @@ export function AreaChart({
   const H = height;
   const pad = 8;
   const max = Math.max(1, ...points.map((p) => p.y));
+  const ys = useFlow(points.map((p) => p.y / max));
   const coords = useMemo(
-    () => points.map((p, i) => ({ x: points.length < 2 ? W / 2 : pad + (i * (W - pad * 2)) / (points.length - 1), y: H - 24 - (p.y / max) * (H - 40) })),
-    [points, max, H],
+    () => points.map((p, i) => ({ x: points.length < 2 ? W / 2 : pad + (i * (W - pad * 2)) / (points.length - 1), y: H - 24 - ys[i]! * (H - 40) })),
+    [points, ys, H],
   );
   if (!points.length) return null;
   const line = coords.map((c, i) => `${i ? 'L' : 'M'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
   const area = `${line} L${coords[coords.length - 1]!.x},${H - 24} L${coords[0]!.x},${H - 24} Z`;
-  const active = hover ?? points.length - 1;
+  const active = Math.min(hover ?? Infinity, points.length - 1);
   const ac = coords[active]!;
 
   return (
@@ -148,7 +180,7 @@ export function BarList({ items, format = String }: { items: { label: string; va
         <div key={i.label} className="barlist-row">
           <div className="barlist-track">
             <span className="barlist-fill" style={{ width: i.value ? `${Math.max(2, (i.value / max) * 100)}%` : 0 }} />
-            <span className="barlist-label">{i.label}</span>
+            <span className="barlist-label">{i.label}{i.sub ? <small>{i.sub}</small> : null}</span>
           </div>
           <span className="barlist-val mono">{format(i.value)}</span>
         </div>
@@ -187,7 +219,7 @@ export function LargeTitle({ children, action, sub }: { children: React.ReactNod
         <h1 className="title">{children}</h1>
         {sub ? <p className="muted large-sub">{sub}</p> : null}
       </div>
-      {action}
+      {action ? <div className="large-act">{action}</div> : null}
     </header>
   );
 }

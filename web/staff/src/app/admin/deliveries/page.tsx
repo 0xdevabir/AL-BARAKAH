@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, fmtRelative, fmtTime, LargeTitle, type LatLng, Link, type MapPin, MapView, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
+import { EmptyState, fmtRelative, fmtTime, LargeTitle, type LatLng, Link, type MapPin, MapView, SkeletonList, StatTile, statusLabel, statusTone, useFlip } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { telLink } from '@/lib/app';
@@ -30,8 +30,11 @@ export default function LiveDeliveries() {
   const { data, error, pending } = useGet<Live>('/admin/deliveries/live', { pollMs: 15_000 });
   const [sel, setSel] = useState<string | null>(null);
 
-  if (error && !data) return <p className="error">{error.message}</p>;
-  if (pending || !data) return <SkeletonList rows={5} />;
+  const list = useFlip<HTMLDivElement>();
+
+  const title = <LargeTitle sub="Open deliveries and where each rider is now">Live deliveries</LargeTitle>;
+  if (error && !data) return <>{title}<p className="error">{error.message}</p></>;
+  if (pending || !data) return <>{title}<SkeletonList rows={5} /></>;
 
   const now = Date.now();
   const orders = data.orders;
@@ -61,10 +64,10 @@ export default function LiveDeliveries() {
 
   return (
     <>
-      <LargeTitle sub="Open deliveries and where each rider is now">Live deliveries</LargeTitle>
+      {title}
       <div className="stats">
         <StatTile label="Open deliveries" value={orders.length} />
-        <StatTile label="Riders sharing GPS" value={riderSeen.size} />
+        <StatTile label="Riders on the map" value={riderSeen.size} />
         <StatTile label="Waiting for a rider" value={orders.filter((o) => !o.rider).length} tone={orders.some((o) => !o.rider) ? 'warn' : undefined} />
         <StatTile label="Late" value={orders.filter((o) => o.late).length} tone={orders.some((o) => o.late) ? 'bad' : undefined} />
       </div>
@@ -72,13 +75,13 @@ export default function LiveDeliveries() {
       {orders.length ? (
         <>
           <div className="live-map">
-            <MapView pins={pins} fitKey={sel ?? `all-${orders.length}`} focus={focus} style={{ height: 'min(56vh, 460px)' }} />
+            <MapView pins={pins} fitKey={sel ?? `all-${orders.length}`} focus={focus} style={{ height: 'min(42vh, 460px)' }} />
           </div>
-          <div className="group cv" style={{ marginTop: 14 }}>
+          <div ref={list} className="group flip" style={{ marginTop: 14 }}>
             {orders.map((o) => {
               const stale = o.location ? now - new Date(o.location.at).getTime() > STALE_MS : false;
               return (
-                <div key={o.id} className={`cell live-row${sel === o.id ? ' on' : ''}`} onClick={() => setSel(sel === o.id ? null : o.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(o.id)}>
+                <div key={o.id} data-k={o.id} className={`cell live-row${sel === o.id ? ' on' : ''}`} onClick={() => setSel(sel === o.id ? null : o.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(o.id)}>
                   <span className="cell-main">
                     <strong>
                       {o.code} <span className="muted small">{o.area}</span>
@@ -88,11 +91,11 @@ export default function LiveDeliveries() {
                         <>
                           {o.rider.name}, <a href={telLink(o.rider.phone)} onClick={(e) => e.stopPropagation()}>{o.rider.phone}</a>
                           {o.rider && !o.riderAccepted ? ', not accepted yet' : ''}
-                          {o.location ? `, GPS ${fmtRelative(o.location.at, now)}${stale ? ' (stale)' : ''}` : ', no GPS'}
+                          {o.location ? `, ${stale ? 'last seen' : 'seen'} ${fmtRelative(o.location.at, now)}` : ', location off'}
                         </>
                       ) : 'No rider assigned'}
                     </span>
-                    {o.promisedBy ? <span className={`cell-sub${o.late ? ' bad' : ''}`}>{o.late ? 'Late — promised ' : 'Promised by '}{fmtTime(o.promisedBy)}{o.type === 'EMERGENCY' ? ', urgent' : ''}</span> : null}
+                    {o.promisedBy ? <span className={`cell-sub${o.late ? ' bad' : ''}`}>{o.late ? 'Late, promised by ' : 'Promised by '}{fmtTime(o.promisedBy)}{o.type === 'EMERGENCY' ? ', urgent' : ''}</span> : null}
                   </span>
                   <span className="row" style={{ gap: 6 }}>
                     <span className={`chip ${statusTone(o.status)}`}>{statusLabel(o.status)}</span>
@@ -102,7 +105,7 @@ export default function LiveDeliveries() {
               );
             })}
           </div>
-          {!onRoad.length ? <p className="muted small" style={{ marginTop: 8 }}>No rider is sharing a location right now. Riders share GPS from the rider app once they accept a job.</p> : null}
+          {!onRoad.length ? <p className="muted small" style={{ marginTop: 8 }}>No rider is sharing a location right now. They appear on the map once they accept a job in the rider app.</p> : null}
         </>
       ) : (
         <EmptyState icon="bike" title="No deliveries on the road">Orders appear here once they are assigned to a rider.</EmptyState>

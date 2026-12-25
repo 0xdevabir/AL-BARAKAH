@@ -24,6 +24,8 @@ const THIRTY_DAYS = 30 * 24 * 3600;
 const StrictLimit = () => RouteConfig({ rateLimit: { max: 10, timeWindow: '10 minutes' } });
 /** Higher, because Bangladeshi mobile carriers put many customers behind one shared IP. Per-phone limits still apply. */
 const OtpLimit = () => RouteConfig({ rateLimit: { max: 60, timeWindow: '10 minutes' } });
+/** Demo accounts have no secret to guess, and one office tries many of them; this only stops a script that never ends. */
+const DemoLimit = () => RouteConfig({ rateLimit: { max: 200, timeWindow: '10 minutes' } });
 /** Same shared-IP reasoning; guessing one account's password is stopped by the per-account lockout in AuthService. */
 const LoginLimit = () => RouteConfig({ rateLimit: { max: 30, timeWindow: '10 minutes' } });
 
@@ -181,7 +183,7 @@ export class AuthController {
   }
 
   @Public()
-  @OtpLimit()
+  @DemoLimit()
   @Post('demo-login')
   @HttpCode(200)
   async demoLogin(

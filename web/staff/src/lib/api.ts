@@ -28,6 +28,6 @@ export function useApi() {
 }
 
 /** Cached GET: instant on revisit, quietly refreshed in the background. */
-export function useGet<T>(path: string | null, opts?: { staleMs?: number; pollMs?: number }): QueryResult<T> {
+export function useGet<T>(path: string | null, opts?: { staleMs?: number; pollMs?: number; keep?: boolean }): QueryResult<T> {
   return useQuery<T>(path, () => api.get<T>(path!), opts);
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { AreaChart, BarList, confirmAction, EmptyState, fmtDay, fmtShortDay, invalidate, LargeTitle, Segmented, SkeletonList, StatTile, toast, plural } from '@albarakah/ui';
+import { AreaChart, BarList, confirmAction, EmptyState, fmtDay, fmtShortDay, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, StatTile, toast, plural, useFlip } from '@albarakah/ui';
 import { useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, tkToPoisha } from '@/lib/app';
 
@@ -38,17 +39,56 @@ function presetRange(p: Preset): { from: string; to: string } {
   return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
 }
 
+/** The server only sends days that sold something. The chart needs every day, up to today. */
+function everyDay({ from, to, daily }: Finance) {
+  const sold = new Map(daily.map((d) => [d.day, d.salesPoisha]));
+  const today = dhakaDay(new Date());
+  const end = Date.parse(to < today ? to : today);
+  const out: { x: string; y: number }[] = [];
+  for (let t = Date.parse(from); t <= end; t += 86_400_000) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    out.push({ x: fmtShortDay(day), y: sold.get(day) ?? 0 });
+  }
+  return out;
+}
+
 /** Money in and out: sales, consultation commission, rider payouts and recorded expenses. */
 export default function FinancePage() {
   const [preset, setPreset] = useState<Preset>('month');
   const { from, to } = presetRange(preset);
   const qs = `from=${from}&to=${to}`;
-  const { data, error, pending } = useGet<Finance>(`/admin/finance?${qs}`, { staleMs: 30_000 });
-  const { data: exp } = useGet<Expenses>(`/admin/expenses?${qs}`, { staleMs: 30_000 });
+  const { data, error, pending, stale } = useGet<Finance>(`/admin/finance?${qs}`, { staleMs: 30_000, keep: true });
+  const { data: exp } = useGet<Expenses>(`/admin/expenses?${qs}`, { staleMs: 30_000, keep: true });
+  const [adding, setAdding] = useState(false);
+  const list = useFlip<HTMLDivElement>();
 
   return (
     <>
-      <LargeTitle sub={data ? `${fmtDay(data.from)} – ${fmtDay(data.to)}` : 'Income, spending and commission'}>Finance</LargeTitle>
+      <LargeTitle
+        sub={data ? `${fmtDay(data.from)} – ${fmtDay(data.to)}` : 'Income, spending and commission'}
+        action={
+          <span className="row" style={{ gap: 8 }}>
+            <button
+              className="btn small" disabled={!data || stale}
+              onClick={() =>
+                data && downloadCsv(`finance-${from}-${to}`, [
+                  ['Day', 'Delivered sales (Tk)', 'Orders'],
+                  ...data.daily.map((d) => [d.day, d.salesPoisha / 100, d.orders]),
+                  [],
+                  ['Category', 'Spent (Tk)'],
+                  ['Rider payouts', data.expenses.riderPayoutsPoisha / 100],
+                  ...data.expenses.byCategory.map((c) => [c.category, c.amountPoisha / 100]),
+                ])
+              }
+            >
+              Export
+            </button>
+            <button className="btn small primary" onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Expense</button>
+          </span>
+        }
+      >
+        Finance
+      </LargeTitle>
       <div className="toolbar">
         <Segmented<Preset>
           label="Period"
@@ -56,33 +96,16 @@ export default function FinancePage() {
           onChange={setPreset}
           options={[{ value: 'month', label: 'This month' }, { value: 'last', label: 'Last month' }, { value: '90', label: '90 days' }]}
         />
-        {data ? (
-          <button
-            className="btn small"
-            onClick={() =>
-              downloadCsv(`finance-${from}-${to}`, [
-                ['Day', 'Delivered sales (Tk)', 'Orders'],
-                ...data.daily.map((d) => [d.day, d.salesPoisha / 100, d.orders]),
-                [],
-                ['Category', 'Spent (Tk)'],
-                ['Rider payouts', data.expenses.riderPayoutsPoisha / 100],
-                ...data.expenses.byCategory.map((c) => [c.category, c.amountPoisha / 100]),
-              ])
-            }
-          >
-            Export
-          </button>
-        ) : null}
       </div>
 
       {error && !data ? <p className="error">{error.message}</p> : null}
       {pending && !data ? <SkeletonList rows={6} /> : null}
 
       {data ? (
-        <div className="stack stagger">
+        <div className={`stack stagger fades${stale ? ' stale' : ''}`}>
           <div className="stats">
-            <StatTile label="Income" value={formatTk(data.incomePoisha)} hint="sales + consult commission" />
-            <StatTile label="Spending" value={formatTk(data.spendingPoisha)} hint="payouts + expenses" />
+            <StatTile label="Income" value={formatTk(data.incomePoisha)} hint="Sales and our share of visits" />
+            <StatTile label="Spending" value={formatTk(data.spendingPoisha)} hint="Rider pay and expenses" />
             <StatTile label="Net" value={formatTk(data.netPoisha)} tone={data.netPoisha < 0 ? 'bad' : 'ok'} />
             <StatTile label="Delivered orders" value={data.sales.orders} hint={formatTk(data.sales.grossPoisha)} />
           </div>
@@ -90,7 +113,7 @@ export default function FinancePage() {
           <div className="panel">
             <div className="panel-title"><strong>Delivered sales per day</strong></div>
             {data.daily.length ? (
-              <AreaChart label="Delivered sales per day" format={formatTk} points={data.daily.map((d) => ({ x: fmtShortDay(d.day), y: d.salesPoisha }))} />
+              <AreaChart label="Delivered sales per day" format={formatTk} points={everyDay(data)} />
             ) : <p className="muted small">No delivered orders in this period.</p>}
           </div>
 
@@ -102,7 +125,7 @@ export default function FinancePage() {
                 items={[
                   { label: 'Medicines', value: data.sales.medicinePoisha },
                   { label: 'Delivery fees', value: data.sales.deliveryFeesPoisha },
-                  { label: `Consult commission (${data.commissionPct}%)`, value: data.consultations.commissionPoisha, sub: `${plural(data.consultations.count, 'visit')}, ${data.consultations.instant} instant` },
+                  { label: `Our share of doctor visits (${data.commissionPct}%)`, value: data.consultations.commissionPoisha, sub: `${plural(data.consultations.count, 'visit')}, ${data.consultations.instant} instant` },
                 ]}
               />
               <p className="muted small" style={{ marginTop: 8 }}>
@@ -123,13 +146,11 @@ export default function FinancePage() {
             </div>
           </div>
 
-          <AddExpense />
-
           <p className="group-label">Expenses</p>
           {exp?.rows.length ? (
-            <div className="group cv">
+            <div ref={list} className="group flip">
               {exp.rows.map((r) => (
-                <div key={r.id} className="cell">
+                <div key={r.id} data-k={r.id} className="cell">
                   <span className="cell-main">
                     <strong>{r.category}</strong>
                     <span className="cell-sub">
@@ -144,10 +165,13 @@ export default function FinancePage() {
               ))}
             </div>
           ) : (
-            <EmptyState icon="receipt" title="No expenses recorded">Add rent, salaries or stock purchases to see your real profit.</EmptyState>
+            <EmptyState icon="receipt" title="No expenses recorded" action={<button className="btn primary" onClick={() => setAdding(true)}>Add an expense</button>}>Add rent, salaries or stock purchases to see your real profit.</EmptyState>
           )}
         </div>
       ) : null}
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add an expense">
+        {adding ? <AddExpense onDone={() => setAdding(false)} /> : null}
+      </Sheet>
     </>
   );
 }
@@ -164,7 +188,7 @@ async function remove(id: string) {
   }
 }
 
-function AddExpense() {
+function AddExpense({ onDone }: { onDone: () => void }) {
   const [category, setCategory] = useState(CATEGORIES[0]!);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -179,8 +203,7 @@ function AddExpense() {
     try {
       await api.post('/admin/expenses', { category, amountPoisha, spentAt, ...(note.trim() ? { note: note.trim() } : {}) });
       toast('Expense added');
-      setAmount('');
-      setNote('');
+      onDone();
       invalidate('/admin/expenses');
       invalidate('/admin/finance');
     } catch (err) {
@@ -191,8 +214,7 @@ function AddExpense() {
   }
 
   return (
-    <form className="panel stack" style={{ gap: 10 }} onSubmit={(e) => void save(e)}>
-      <div className="panel-title"><strong>Record an expense</strong></div>
+    <form className="stack" onSubmit={(e) => void save(e)}>
       <div className="form-grid two">
         <label className="field">
           <span>Category</span>
@@ -213,10 +235,8 @@ function AddExpense() {
           <input className="input" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
         </label>
       </div>
-      <div className="row between">
-        <span className="muted small">Rider payouts are counted automatically.</span>
-        <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Add expense'}</button>
-      </div>
+      <p className="muted small">Rider payouts are counted for you, so leave them out.</p>
+      <button className="btn primary block" disabled={busy}>{busy ? 'Saving…' : 'Add expense'}</button>
     </form>
   );
 }

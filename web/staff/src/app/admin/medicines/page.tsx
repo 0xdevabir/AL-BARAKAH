@@ -2,7 +2,7 @@
 
 import { formatTk } from '@albarakah/domain';
 import {
-  EmptyState, fmtShortDay, invalidate, LargeTitle, promptText, SearchField, Sheet, SkeletonList, Switch, toast, plural,
+  Chips, EmptyState, fmtShortDay, invalidate, LargeTitle, promptText, SearchField, Sheet, SkeletonList, Switch, toast, plural, useFlip,
 } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
@@ -49,7 +49,8 @@ function Catalog() {
   if (dq) qs.set('q', dq);
   if (filter !== 'all') qs.set('filter', filter);
   if (category) qs.set('category', category);
-  const { data: meds, pending, error } = useGet<Med[]>(special ? null : `/admin/medicines?${qs}`);
+  const { data: meds, pending, stale, error } = useGet<Med[]>(special ? null : `/admin/medicines?${qs}`, { keep: true });
+  const list = useFlip<HTMLDivElement>();
   const { data: cats } = useGet<Category[]>('/categories', { staleMs: 300_000 });
 
   // Keep the open editor in sync after a save or batch change.
@@ -66,10 +67,10 @@ function Catalog() {
   return (
     <>
       <LargeTitle
-        sub={meds ? meds.length === 200 ? '200+ items' : plural(meds.length, 'item') : 'Medicines, stock and batches'}
+        sub={meds && !special ? meds.length === 200 ? '200+ items' : plural(meds.length, 'item') : 'Medicines, stock and batches'}
         action={
           <span className="row" style={{ gap: 8 }}>
-            <button className="btn small" onClick={exportCsv} disabled={!meds?.length}>Export</button>
+            {special ? null : <button className="btn small" onClick={exportCsv} disabled={!meds?.length}>Export</button>}
             <button className="btn small primary" onClick={() => setEditing('new')}>
               <Icon name="plus" size={16} /> New
             </button>
@@ -79,6 +80,7 @@ function Catalog() {
         Catalog
       </LargeTitle>
 
+      <Chips label="Show" value={filter} onChange={setFilter} options={FILTERS} />
       {special ? null : <div className="toolbar">
         <SearchField value={q} onChange={setQ} placeholder="Name, generic or maker" />
         <select className="input select" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
@@ -88,27 +90,18 @@ function Catalog() {
           ))}
         </select>
       </div>}
-      <div className="toolbar">
-      </div>
-      <div className="hscroll" role="tablist" aria-label="Filter" style={{ marginBottom: 14 }}>
-        {FILTERS.map((f) => (
-          <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} className={`btn small${filter === f.value ? ' primary' : ''}`} onClick={() => setFilter(f.value)}>
-            {f.label}
-          </button>
-        ))}
-      </div>
 
       {filter === 'stock' ? <StockView /> : null}
       {filter === 'requests' ? <MedicineRequests /> : null}
 
       {error && !meds ? <p className="error">{error.message}</p> : null}
-      {pending ? <SkeletonList rows={8} /> : null}
-      {meds && !meds.length ? <EmptyState icon="pill" title="No medicines match">Try another search or filter.</EmptyState> : null}
+      {pending && !special ? <SkeletonList rows={8} /> : null}
+      {!special && meds && !meds.length ? <EmptyState icon="pill" title="No medicines match">Try another search or filter.</EmptyState> : null}
 
-      {meds?.length ? (
-        <div className="group cv">
+      {!special && meds?.length ? (
+        <div ref={list} className={`group flip${stale ? ' stale' : ''}`}>
           {meds.map((m) => (
-            <button key={m.id} className="chev" onClick={() => setEditing(m)}>
+            <button key={m.id} data-k={m.id} className="chev" onClick={() => setEditing(m)}>
               {m.imageUrl ? <img src={m.imageUrl} alt="" className="thumb" loading="lazy" /> : <span className="cell-icon">{m.form.slice(0, 2)}</span>}
               <span className="cell-main">
                 <strong>
@@ -123,7 +116,7 @@ function Catalog() {
                 <span className="row" style={{ gap: 4 }}>
                   {!m.isActive ? <span className="chip off">Hidden</span> : null}
                   {m.isRx ? <span className="chip bad" title="Prescription-only: never sold">Restricted</span> : null}
-                  {m.sourcingDays ? <span className="chip">+{m.sourcingDays}d sourcing</span> : null}
+                  {m.sourcingDays ? <span className="chip" title="Sourced on order">+{plural(m.sourcingDays, 'day')}</span> : null}
                   <span className={`chip ${m.stock === 0 ? 'bad' : m.lowStock ? 'warn' : ''}`}>{m.stock} in stock{m.looseStock ? ` + ${m.looseStock} loose` : ''}</span>
                   {m.expiredQty ? <span className="chip bad">{m.expiredQty} expired</span> : null}
                 </span>
@@ -212,8 +205,8 @@ function Editor({ med, cats, onSaved }: { med: Med | null; cats: Category[]; onS
         <label className="field">Availability
           <select className="input" value={f.sourcingDays} onChange={set('sourcingDays')}>
             <option value="0">Kept in the pharmacy</option>
-            <option value="1">Rare — sourced on order, +1 day</option>
-            <option value="2">Rare — sourced on order, +2 days</option>
+            <option value="1">Rare, sourced on order (+1 day)</option>
+            <option value="2">Rare, sourced on order (+2 days)</option>
           </select>
         </label>
         <label className="field span">Category
@@ -223,11 +216,17 @@ function Editor({ med, cats, onSaved }: { med: Med | null; cats: Category[]; onS
             ))}
           </select>
         </label>
-        <label className="field span">Image URL<input className="input" type="url" placeholder="https://…" value={f.imageUrl} onChange={set('imageUrl')} /></label>
-        <label className="field span">Or upload a photo
-          <input className="input" type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(e) => void uploadPhoto(e)} />
-          {uploading ? <span>Uploading…</span> : null}
-        </label>
+        <div className="field span">Photo
+          <div className="med-photo">
+            {f.imageUrl ? <img key={f.imageUrl} src={f.imageUrl} alt="" /> : <span><Icon name="image" size={24} /></span>}
+            <label className="btn small">
+              {uploading ? 'Uploading…' : f.imageUrl ? 'Change photo' : 'Upload a photo'}
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(e) => void uploadPhoto(e)} />
+            </label>
+            {f.imageUrl ? <button type="button" className="btn small ghost" onClick={() => setF({ ...f, imageUrl: '' })}>Remove</button> : null}
+          </div>
+          <input className="input" type="url" aria-label="Link to a photo" placeholder="Or paste a link to a photo" value={f.imageUrl} onChange={set('imageUrl')} />
+        </div>
         <label className="field span">Description<textarea className="input" value={f.description} onChange={set('description')} /></label>
         <div className="group span">
           <div><span className="grow muted small">Over-the-counter only: prescription medicines, injectables and controlled drugs are refused.</span></div>
@@ -244,7 +243,7 @@ function Editor({ med, cats, onSaved }: { med: Med | null; cats: Category[]; onS
 function Batches({ med }: { med: Med }) {
   const [b, setB] = useState({ batchNo: '', expiresAt: '', qty: '' });
   const [busy, setBusy] = useState(false);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
   async function add(e: React.FormEvent) {
     e.preventDefault();

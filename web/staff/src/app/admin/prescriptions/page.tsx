@@ -2,6 +2,8 @@
 
 import { EmptyState, fmtWhen, LargeTitle, SkeletonList, toast, plural } from '@albarakah/ui';
 import { useState } from 'react';
+import { Icon } from '@/components/Icon';
+import { Pager } from '@/components/Pager';
 import { useGet } from '@/lib/api';
 import { printRx } from '@/lib/doctor';
 import type { Rx } from '@/lib/types';
@@ -22,36 +24,36 @@ const PAGE = 50;
 
 /** Every prescription doctors have written, newest first. A copy of each also lands in the admins' inbox and email. */
 export default function PrescriptionsPage() {
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
-  const { data, error, pending } = useGet<Row[]>(`/admin/prescriptions?page=${page}`, { staleMs: 30_000 });
+  const { data, error, pending, stale } = useGet<Row[]>(`/admin/prescriptions?page=${page - 1}`, { staleMs: 30_000, keep: true });
 
   return (
     <>
       <LargeTitle sub="Written by your doctors after each visit">Prescriptions</LargeTitle>
       {error && !data ? <p className="error">{error.message}</p> : null}
       {pending && !data ? <SkeletonList rows={6} /> : null}
-      {data && !data.length ? <EmptyState icon="rx" title={page ? 'No more prescriptions' : 'No prescriptions yet'} /> : null}
+      {data && !data.length ? <EmptyState icon="rx" title={page > 1 ? 'No more prescriptions' : 'No prescriptions yet'} /> : null}
 
       {data?.length ? (
-        <div className="group cv">
+        <div className={`group${stale ? ' stale' : ''}`}>
           {data.map((r) => {
             const rx = r.prescription;
             const patient = r.customer.name || r.patientPhone;
             return (
-              <div key={r.id} className="cell" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
-                <button type="button" className="rx-row" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
+              <div key={r.id} className={`rx-cell${open === r.id ? ' open' : ''}`}>
+                <button type="button" className="rx-row" aria-expanded={open === r.id} disabled={!rx} onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <span className="cell-main">
                     <strong>{patient} <span className="muted small mono">{r.code}</span></strong>
                     <span className="cell-sub">
                       {r.doctor.user.name}, {r.doctor.specialty}, {fmtWhen(r.prescribedAt ?? r.startsAt)}{r.kind === 'INSTANT' ? ', instant' : ''}
                     </span>
-                    {rx ? <span className="cell-sub">{rx.diagnosis ? `${rx.diagnosis}, ` : ''}{rx.items.length} {rx.items.length === 1 ? 'medicine' : 'medicines'}</span> : null}
+                    {rx ? <span className="cell-sub">{rx.diagnosis ? `${rx.diagnosis}, ` : ''}{plural(rx.items.length, 'medicine')}</span> : null}
                   </span>
-                  <span className="chip">{open === r.id ? 'Hide' : 'View'}</span>
+                  {rx ? <Icon name="down" size={18} /> : null}
                 </button>
-                {open === r.id && rx ? (
-                  <div className="rx-sheet">
+                {rx ? (
+                  <div className="fold" inert={open !== r.id}><div><div className="rx-sheet">
                     <ol>
                       {rx.items.map((i, n) => (
                         <li key={n}>
@@ -69,7 +71,7 @@ export default function PrescriptionsPage() {
                         Print
                       </button>
                     </div>
-                  </div>
+                  </div></div></div>
                 ) : null}
               </div>
             );
@@ -77,13 +79,7 @@ export default function PrescriptionsPage() {
         </div>
       ) : null}
 
-      {data && (page > 0 || data.length === PAGE) ? (
-        <div className="row between" style={{ marginTop: 14 }}>
-          <button className="btn small" disabled={page === 0} onClick={() => setPage(page - 1)}>Newer</button>
-          <span className="muted small">Page {page + 1}</span>
-          <button className="btn small" disabled={data.length < PAGE} onClick={() => setPage(page + 1)}>Older</button>
-        </div>
-      ) : null}
+      {data ? <Pager page={page} more={data.length === PAGE} onChange={setPage} back="Newer" on="Older" /> : null}
     </>
   );
 }

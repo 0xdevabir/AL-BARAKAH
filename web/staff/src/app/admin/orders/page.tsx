@@ -2,13 +2,14 @@
 
 import { canTransition, formatTk, ORDER_STATUSES, type OrderStatus } from '@albarakah/domain';
 import {
-  chooseAction, confirmAction, EmptyState, fmtRelative, fmtTime, fmtWhen, haptic, invalidate, LargeTitle, promptText,
-  hasPoint, MapView, SearchField, Sheet, SkeletonList, statusLabel, statusTone, toast, Stars, plural,
+  chooseAction, Chips, confirmAction, EmptyState, fmtRelative, fmtTime, fmtWhen, haptic, invalidate, LargeTitle, promptText,
+  hasPoint, MapView, SearchField, Sheet, SkeletonList, statusLabel, statusTone, toast, Stars, plural, useFlip,
 } from '@albarakah/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { OrderItemsEditor } from '@/components/OrderItemsEditor';
+import { Pager } from '@/components/Pager';
 import { api, useGet } from '@/lib/api';
 import { mapsLink, message, telLink } from '@/lib/app';
 import { useLive } from '@/lib/live';
@@ -58,7 +59,8 @@ function OrdersBoard() {
   if (dq) qs.set('q', dq);
   if (emergency) qs.set('type', 'EMERGENCY');
   qs.set('page', String(page));
-  const { data: rows, pending, error } = useGet<AdminOrderRow[]>(`/admin/orders?${qs}`, { staleMs: 10_000 });
+  const { data: rows, pending, stale, error } = useGet<AdminOrderRow[]>(`/admin/orders?${qs}`, { staleMs: 10_000, keep: true });
+  const list = useFlip<HTMLDivElement>();
   const { data: counts } = useGet<Counts>('/admin/orders/counts');
 
   useEffect(() => {
@@ -99,6 +101,10 @@ function OrdersBoard() {
     return to && to !== 'ASSIGNED' && chosen.every((r) => r.status === chosen[0]!.status) ? to : null;
   }, [chosen]);
 
+  // The bar keeps its words while it slides away.
+  const bar = useRef<{ n: number; to: OrderStatus | null }>({ n: 0, to: null });
+  if (selected.size) bar.current = { n: selected.size, to: bulkTo };
+
   async function runBulk() {
     if (!bulkTo) return;
     if (!(await confirmAction({ title: `${VERB[bulkTo]} ${plural(chosen.length, 'order')}?`, confirm: VERB[bulkTo]! }))) return;
@@ -122,44 +128,18 @@ function OrdersBoard() {
       </LargeTitle>
 
       <div className="toolbar">
-        <SearchField value={q} onChange={setQ} placeholder="Order code, phone or name" />
+        <SearchField value={q} onChange={setQ} placeholder="Code, phone or name" />
         <button className={`btn small${emergency ? ' primary' : ''}`} aria-pressed={emergency} onClick={() => setEmergency((v) => !v)}>
           <Icon name="bolt" size={16} /> Emergency
         </button>
       </div>
 
-      <div className="hscroll" role="tablist" aria-label="Status" style={{ marginBottom: 14 }}>
-        {FILTERS.map((f) => {
-          const n = badge(f.value);
-          if (f.value === 'refund' && !n && filter !== 'refund') return null;
-          return (
-            <button
-              key={f.value}
-              role="tab"
-              aria-selected={filter === f.value}
-              className={`btn small${filter === f.value ? ' primary' : ''}`}
-              onClick={() => setFilter(f.value)}
-            >
-              {f.label}
-              {n ? <span className={`badge${f.value === 'late' || f.value === 'refund' ? '' : ' soft'}`}>{n}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-
-      {selected.size ? (
-        <div className="notice ok row between" style={{ marginBottom: 12 }}>
-          <span>{selected.size} selected</span>
-          <span className="row" style={{ gap: 8 }}>
-            <button className="btn small ghost" onClick={() => setSelected(new Set())}>
-              Clear
-            </button>
-            <button className="btn small primary" disabled={!bulkTo} onClick={() => void runBulk()}>
-              {bulkTo ? VERB[bulkTo] : 'Mixed statuses'}
-            </button>
-          </span>
-        </div>
-      ) : null}
+      <Chips
+        label="Status" value={filter} onChange={setFilter}
+        options={FILTERS.filter((f) => f.value !== 'refund' || badge('refund') || filter === 'refund').map((f) => ({
+          ...f, badge: badge(f.value), alert: f.value === 'late' || f.value === 'refund',
+        }))}
+      />
 
       {error && !rows ? <p className="error">{error.message}</p> : null}
       {pending ? <SkeletonList rows={6} /> : null}
@@ -170,12 +150,12 @@ function OrdersBoard() {
       ) : null}
 
       {rows?.length ? (
-        <div className="group cv stagger">
+        <div ref={list} className={`group flip${stale ? ' stale' : ''}`}>
           {rows.map((o) => {
-            const late = new Date(o.promisedBy).getTime() < Date.now() && !['DELIVERED', 'CANCELLED', 'FAILED'].includes(o.status);
+            const late = isLate(o);
             const bulkable = !!PRIMARY[o.status] && PRIMARY[o.status] !== 'ASSIGNED';
             return (
-              <div key={o.id} className="order-row">
+              <div key={o.id} data-k={o.id} className="order-row">
                 {bulkable ? (
                   <input
                     type="checkbox"
@@ -217,31 +197,52 @@ function OrdersBoard() {
         </div>
       ) : null}
 
-      {rows && (page > 1 || rows.length >= 20) ? (
-        <div className="row between" style={{ marginTop: 14 }}>
-          <button className="btn small" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span className="muted small">Page {page}</span>
-          <button className="btn small" disabled={rows.length < 20} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
-        </div>
-      ) : null}
+      {rows ? <Pager page={page} more={rows.length >= 20} onChange={setPage} /> : null}
+
+      <div className={`savebar${selected.size ? ' show' : ''}`} aria-hidden={!selected.size}>
+        <span className="grow">{bar.current.n} selected</span>
+        <button className="btn small ghost" onClick={() => setSelected(new Set())}>Clear</button>
+        <button className="btn small primary" disabled={!bar.current.to} onClick={() => void runBulk()}>
+          {bar.current.to ? VERB[bar.current.to] : 'Mixed statuses'}
+        </button>
+      </div>
+      {selected.size ? <div className="bar-room" /> : null}
 
       <Sheet open={!!openId} onClose={() => setParam('open', null)} title="Order">
-        {openId ? <OrderDetail id={openId} onDone={() => setParam('open', null)} /> : null}
+        {openId ? <OrderDetail id={openId} row={rows?.find((r) => r.id === openId)} onDone={() => setParam('open', null)} /> : null}
       </Sheet>
     </>
   );
 }
 
-function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
+const CLOSED = ['DELIVERED', 'CANCELLED', 'FAILED'];
+const isLate = (o: Pick<AdminOrderRow, 'status' | 'promisedBy'>) => !CLOSED.includes(o.status) && new Date(o.promisedBy).getTime() < Date.now();
+
+function OrderHead({ o }: { o: Pick<AdminOrderRow, 'code' | 'type' | 'status' | 'promisedBy' | 'createdAt'> }) {
+  const late = isLate(o);
+  return (
+    <div className="row between">
+      <div>
+        <div className="row" style={{ gap: 8 }}>
+          <strong className="mono" style={{ fontSize: '1.3rem' }}>{o.code}</strong>
+          {o.type === 'EMERGENCY' ? <span className="chip bad">Emergency</span> : null}
+        </div>
+        <span className={`small ${late ? 'late' : 'muted'}`}>
+          {CLOSED.includes(o.status) ? `Placed ${fmtWhen(o.createdAt)}` : `${late ? 'Late, was due' : 'Due'} ${fmtWhen(o.promisedBy)}`}
+        </span>
+      </div>
+      <span key={o.status} className={`chip swap ${statusTone(o.status)}`}>{statusLabel(o.status)}</span>
+    </div>
+  );
+}
+
+function OrderDetail({ id, row, onDone }: { id: string; row?: AdminOrderRow; onDone: () => void }) {
   const { data: o, error, refetch } = useGet<AdminOrderDetail>(`/admin/orders/${id}`, { staleMs: 5_000 });
   const [busy, setBusy] = useState(false);
 
   if (error && !o) return <p className="error">{error.message}</p>;
-  if (!o) return <SkeletonList rows={5} />;
+  // What the list already knows shows at once; the rest follows.
+  if (!o) return <div className="stack">{row ? <OrderHead o={row} /> : null}<SkeletonList rows={5} /></div>;
 
   const order = o;
   const nexts = ORDER_STATUSES.filter((to) => canTransition(order.status, to, 'ADMIN') && !(to === 'ASSIGNED' && order.paymentStatus === 'REFUNDED'));
@@ -249,9 +250,6 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
   const primary = PRIMARY[order.status] && nexts.includes(PRIMARY[order.status]!) ? PRIMARY[order.status]! : null;
   const secondary = nexts.filter((s) => s !== primary);
   const actor = (aid: string | null) => order.actors.find((a) => a.id === aid);
-  const open = !['DELIVERED', 'CANCELLED', 'FAILED'].includes(order.status);
-  const late = open && new Date(order.promisedBy).getTime() < Date.now();
-
   async function move(to: OrderStatus) {
     let riderId: string | undefined;
     let note: string | undefined;
@@ -273,7 +271,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
         title: to === 'CANCELLED' ? `Cancel ${order.code}?` : `Mark ${order.code} failed?`,
         message: to === 'CANCELLED' ? 'Stock goes back to the shelf. The customer sees this reason.' : 'Say what went wrong.',
         placeholder: 'Reason',
-        confirm: VERB[to] ?? "Save",
+        confirm: VERB[to] ?? 'Save',
         required: true,
         destructive: true,
       });
@@ -324,18 +322,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
 
   return (
     <div className="stack">
-      <div className="row between">
-        <div>
-          <div className="row" style={{ gap: 8 }}>
-            <strong className="mono" style={{ fontSize: '1.3rem' }}>{order.code}</strong>
-            {order.type === 'EMERGENCY' ? <span className="chip bad">Emergency</span> : null}
-          </div>
-          <span className={`small ${late ? 'late' : 'muted'}`}>
-            {open ? `${late ? 'Late, was due' : 'Due'} ${fmtWhen(order.promisedBy)}` : `Placed ${fmtWhen(order.createdAt)}`}
-          </span>
-        </div>
-        <span className={`chip ${statusTone(order.status)}`}>{statusLabel(order.status)}</span>
-      </div>
+      <OrderHead o={order} />
 
       {owed ? (
         <div className="notice row between">
@@ -398,7 +385,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
         ) : null}
         {order.notes ? (
           <div>
-            <span className="cell-icon warn">“</span>
+            <span className="cell-icon warn"><Icon name="chat" size={18} /></span>
             <span className="cell-main"><span className="cell-sub">{order.notes}</span></span>
           </div>
         ) : null}

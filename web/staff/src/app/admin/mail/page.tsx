@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmAction, EmptyState, fmtWhen, haptic, invalidate, LargeTitle, Segmented, SearchField, Sheet, SkeletonList, toast, Icon } from '@albarakah/ui';
+import { confirmAction, EmptyState, fmtWhen, haptic, invalidate, LargeTitle, Segmented, SearchField, Sheet, SkeletonList, toast, Icon, plural, useFlip } from '@albarakah/ui';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { message } from '@/lib/app';
@@ -41,6 +41,7 @@ const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 export default function MailPage() {
   const [composing, setComposing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const list = useFlip<HTMLDivElement>();
   const { data: status } = useGet<Status>('/admin/mail/status', { staleMs: 300_000 });
   const { data: history, pending } = useGet<{ items: Sent[]; next: string | null }>('/admin/mail', { pollMs: 8_000 });
 
@@ -51,7 +52,7 @@ export default function MailPage() {
       </LargeTitle>
 
       {status && !status.live ? (
-        <p className="notice bad">Email is in test mode: messages are only written to the server log. Set EMAIL_PROVIDER=brevo with BREVO_API_KEY and EMAIL_FROM to send for real.</p>
+        <p className="notice warn">Email isn’t connected yet, so nothing you send here reaches anyone. Ask whoever runs the server to connect an email provider.</p>
       ) : status?.from ? (
         <p className="muted small" style={{ margin: '0 0 12px' }}>Sent through {status.provider === 'brevo' ? 'Brevo' : status.provider.toUpperCase()} from <span className="mono">{status.from.name} &lt;{status.from.email}&gt;</span></p>
       ) : null}
@@ -63,9 +64,9 @@ export default function MailPage() {
         </EmptyState>
       ) : null}
       {history?.items.length ? (
-        <div className="group cv">
+        <div ref={list} className="group flip">
           {history.items.map((m) => (
-            <button key={m.id} className="chev" onClick={() => setOpen(m.id)}>
+            <button key={m.id} data-k={m.id} className="chev" onClick={() => setOpen(m.id)}>
               <span className="cell-main">
                 <strong>{m.subject}</strong>
                 <span className="cell-sub">
@@ -73,7 +74,7 @@ export default function MailPage() {
                   {', '}{fmtWhen(m.createdAt)}{m.sender ? `, ${m.sender.name}` : ''}
                 </span>
               </span>
-              <span className={`chip ${STATUS[m.status].tone}`}>{STATUS[m.status].label}</span>
+              <span key={m.status} className={`chip swap ${STATUS[m.status].tone}`}>{STATUS[m.status].label}</span>
             </button>
           ))}
         </div>
@@ -83,7 +84,7 @@ export default function MailPage() {
         {composing ? <Compose onDone={(id) => { setComposing(false); setOpen(id); }} onCancel={() => setComposing(false)} /> : null}
       </Sheet>
       <Sheet open={!!open} onClose={() => setOpen(null)} title="Email">
-        {open ? <MessageDetail id={open} /> : null}
+        {open ? <MessageDetail id={open} row={history?.items.find((m) => m.id === open)} /> : null}
       </Sheet>
     </>
   );
@@ -106,7 +107,7 @@ function Compose({ onDone, onCancel }: { onDone: (id: string) => void; onCancel:
   const canSend = !busy && subject.trim() !== '' && body.trim() !== '' && count > 0 && !(mode === 'emails' && badEmail);
 
   async function send() {
-    const who = mode === 'group' ? `${GROUPS.find((g) => g.role === group)!.label.toLowerCase()} (${count})` : `${count} ${count === 1 ? 'recipient' : 'recipients'}`;
+    const who = mode === 'group' ? `${GROUPS.find((g) => g.role === group)!.label.toLowerCase()} (${count})` : plural(count, 'recipient');
     if (!(await confirmAction({ title: 'Send this email?', message: `“${subject.trim()}” goes to ${who}. Each person gets their own copy.`, confirm: 'Send' }))) return;
     setBusy(true);
     setError(null);
@@ -229,7 +230,26 @@ function PeoplePicker({ picked, onChange }: { picked: Person[]; onChange: (p: Pe
   );
 }
 
-function MessageDetail({ id }: { id: string }) {
+function MailHead({ m }: { m: Sent }) {
+  return (
+    <>
+      <div>
+        <strong style={{ fontSize: '1.15rem' }}>{m.subject}</strong>
+        <p className="muted small" style={{ margin: '4px 0 0' }}>
+          {m.audience}, {fmtWhen(m.createdAt)}{m.sender ? `, by ${m.sender.name}` : ''}
+        </p>
+      </div>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <span key={m.status} className={`chip swap ${STATUS[m.status].tone}`}>{STATUS[m.status].label}</span>
+        <span className="chip ok">{m.sent} sent</span>
+        {m.failed ? <span className="chip bad">{m.failed} failed</span> : null}
+        {m.status === 'QUEUED' || m.status === 'SENDING' ? <span className="chip off">{m.total - m.sent - m.failed} waiting</span> : null}
+      </div>
+    </>
+  );
+}
+
+function MessageDetail({ id, row }: { id: string; row?: Sent }) {
   const working = (s?: string) => s === 'QUEUED' || s === 'SENDING';
   const [poll, setPoll] = useState(true);
   const { data: m, error } = useGet<Detail>(`/admin/mail/${id}`, poll ? { pollMs: 4_000 } : undefined);
@@ -238,8 +258,7 @@ function MessageDetail({ id }: { id: string }) {
     if (m) setPoll(working(m.status));
   }, [m]);
 
-  if (error) return <p className="error">{error.message}</p>;
-  if (!m) return <SkeletonList rows={4} />;
+  if (!m) return <div className="stack">{row ? <MailHead m={row} /> : null}{error ? <p className="error">{error.message}</p> : <SkeletonList rows={4} />}</div>;
 
   async function retry() {
     setBusy(true);
@@ -258,18 +277,7 @@ function MessageDetail({ id }: { id: string }) {
 
   return (
     <div className="stack">
-      <div>
-        <strong style={{ fontSize: '1.15rem' }}>{m.subject}</strong>
-        <p className="muted small" style={{ margin: '4px 0 0' }}>
-          {m.audience}, {fmtWhen(m.createdAt)}{m.sender ? `, by ${m.sender.name}` : ''}
-        </p>
-      </div>
-      <div className="row wrap" style={{ gap: 6 }}>
-        <span className={`chip ${STATUS[m.status].tone}`}>{STATUS[m.status].label}</span>
-        <span className="chip ok">{m.sent} sent</span>
-        {m.failed ? <span className="chip bad">{m.failed} failed</span> : null}
-        {working(m.status) ? <span className="chip off">{m.total - m.sent - m.failed} waiting</span> : null}
-      </div>
+      <MailHead m={m} />
       {m.failed && !working(m.status) ? (
         <button className="btn small" disabled={busy} onClick={() => void retry()}>{busy ? 'Please wait…' : `Retry ${m.failed} failed`}</button>
       ) : null}
@@ -277,7 +285,7 @@ function MessageDetail({ id }: { id: string }) {
       <p className="group-label" style={{ margin: '8px 0 0' }}>Recipients{m.total > m.recipients.length ? ` (first ${m.recipients.length} of ${m.total})` : ''}</p>
       <div className="group cv">
         {m.recipients.map((r) => (
-          <div key={r.id} className="press row between">
+          <div key={r.id}>
             <span className="cell-main">
               <strong>{r.name || r.email}</strong>
               <span className="cell-sub">{r.name ? r.email : ''}{r.error ? `${r.name ? ', ' : ''}${r.error}` : ''}</span>

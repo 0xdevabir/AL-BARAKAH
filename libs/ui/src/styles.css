@@ -161,6 +161,16 @@ html.sheet-open body { overflow: hidden; }
 .large-title { display: flex; align-items: flex-end; gap: 12px; margin: 4px 0 18px; }
 .large-title .title { margin: 0; }
 .large-sub { margin-top: 4px; font-size: 1rem; }
+.large-act { display: flex; flex: none; align-items: center; gap: 8px; }
+/* On a phone the buttons sit beside the title and the line below it gets the full width. */
+@media (max-width: 559px) {
+  .large-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
+  .large-title > .grow { display: contents; }
+  .large-title .title { grid-column: 1; }
+  .large-title .title:only-child { grid-column: 1 / -1; }
+  .large-act { grid-column: 2; grid-row: 1; }
+  .large-title .large-sub { grid-column: 1 / -1; margin-top: 6px; text-wrap: pretty; }
+}
 
 /* Grouped lists: richer rows */
 .group-label { margin: 26px 2px 8px; color: var(--muted); }
@@ -175,6 +185,7 @@ html.sheet-open body { overflow: hidden; }
 .cell-sub { font-size: 0.9rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A phone row has little width, so its detail takes a second line instead of being cut off. */
 @media (max-width: 559px) {
+  .cell-main > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
   .cell-main > .cell-sub, .cell-main > span.cell-sub:first-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; text-wrap: pretty; }
 }
 .cell-end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; text-align: right; }
@@ -243,7 +254,7 @@ html.sheet-open body { overflow: hidden; }
 .barlist { display: flex; flex-direction: column; gap: 8px; }
 .barlist-row { display: flex; align-items: center; gap: 12px; }
 .barlist-track { position: relative; flex: 1; min-width: 0; height: 34px; border-radius: 10px; background: var(--surface); overflow: hidden; }
-.barlist-fill { position: absolute; inset: 0 auto 0 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 30%, var(--sage-soft)); transform-origin: left; animation: grow-x 0.7s var(--ease) both; }
+.barlist-fill { position: absolute; inset: 0 auto 0 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 30%, var(--sage-soft)); transform-origin: left; animation: grow-x 0.7s var(--ease) both; transition: width 0.6s var(--ease); }
 @keyframes grow-x { from { transform: scaleX(0); } }
 .barlist-label { position: relative; display: block; padding: 0 12px; line-height: 34px; font-size: 0.92rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .barlist-val { flex: none; min-width: 56px; text-align: right; font-size: 0.92rem; font-weight: 600; }
@@ -705,6 +716,7 @@ textarea.input { line-height: 1.5; }
 .notice + :is(.group, .empty, .stats) { margin-top: 14px; }
 .notice.ok { background: var(--care-soft); color: var(--care-ink); box-shadow: none; }
 .notice.bad { background: var(--bad-soft); color: var(--danger); box-shadow: none; }
+.notice.warn { background: var(--warn-soft); color: var(--warn); box-shadow: none; }
 .avatar { background: linear-gradient(150deg, #2b7fd6, var(--care)); }
 .cell-icon { border-radius: 9px; }
 
@@ -1013,6 +1025,20 @@ textarea.input { line-height: 1.5; }
 .nav-pill { position: absolute; z-index: -1; top: 0; left: 0; border-radius: 999px; background: var(--nav-pill, var(--sage-soft)); pointer-events: none; }
 .nav-pill.ready { transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.4, 1), width 0.4s var(--ease), height 0.4s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .nav-pill.ready { transition: none; } }
+
+/* —— a row of filters, one chosen —— */
+.chipbar { --nav-pill: var(--accent); position: relative; isolation: isolate; display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter, 20px)); padding: 3px var(--gutter, 20px); }
+.chipbar::-webkit-scrollbar { display: none; }
+.chipbar button { display: inline-flex; flex: none; align-items: center; gap: 7px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); font: inherit; font-size: 0.93rem; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 0.25s, box-shadow 0.25s, scale 0.4s var(--spring); }
+.chipbar button:active { scale: 0.95; transition-duration: 0.1s; }
+.chipbar [aria-selected='true'] { color: var(--on-accent); box-shadow: inset 0 0 0 1px transparent; }
+.chipbar .badge { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chipbar .badge.soft { background: none; opacity: 0.6; }
+.chipbar + * { margin-top: 12px; }
+.stats + .toolbar { margin-top: 14px; }
+.sheet .stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.chipbar button:not([aria-selected='true']) .badge:not(.soft) { color: var(--danger); }
+.barlist-label small { margin-left: 8px; color: var(--muted); font-size: 0.82rem; font-weight: 500; }
 
 /* —— the code that signs a kiosk in —— */
 .kc { display: grid; gap: 20px; }

@@ -1,8 +1,9 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, Link, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast, plural } from '@albarakah/ui';
-import { useDeferredValue, useState } from 'react';
+import { confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, Link, mutate, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast, plural, useFlip } from '@albarakah/ui';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
 import { PhotoPicker } from '@/components/DoctorProfileFields';
 import { Icon } from '@/components/Icon';
 import { api, useApi, useGet } from '@/lib/api';
@@ -40,8 +41,18 @@ type View = 'RIDER' | 'DOCTOR' | 'ADMIN';
 const LEDGER_LABEL = { EARNING: 'Delivery earning', COD_COLLECTED: 'Cash collected', SETTLEMENT: 'Settled with office' } as const;
 
 export default function TeamPage() {
+  return (
+    <Suspense fallback={<SkeletonList rows={5} />}>
+      <Team />
+    </Suspense>
+  );
+}
+
+function Team() {
   const { user } = useApi();
-  const [view, setView] = useState<View>('RIDER');
+  const asked = useSearchParams().get('view');
+  const [view, setView] = useState<View>(asked === 'DOCTOR' || asked === 'ADMIN' ? asked : 'RIDER');
+  const flip = useFlip<HTMLDivElement>();
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q.trim().toLowerCase());
   const [adding, setAdding] = useState<View | null>(null);
@@ -63,6 +74,9 @@ export default function TeamPage() {
 
   async function toggleStaff(s: Staff, isActive: boolean) {
     if (!isActive && !(await confirmAction({ title: `Disable ${s.name}?`, message: 'They are signed out everywhere and cannot sign back in.', confirm: 'Disable', destructive: true }))) return;
+    // The switch answers at once; a refusal puts it back.
+    const put = (on: boolean) => mutate<Staff[]>('/admin/staff', (all) => (all ?? []).map((x) => (x.id === s.id ? { ...x, isActive: on } : x)));
+    put(isActive);
     try {
       await api.patch(`/admin/staff/${s.id}/active`, { isActive });
       toast(isActive ? `${s.name} enabled` : `${s.name} disabled`);
@@ -70,15 +84,19 @@ export default function TeamPage() {
       invalidate('/admin/riders');
       invalidate('/admin/doctors');
     } catch (err) {
+      put(!isActive);
       toast(message(err), 'bad');
     }
   }
   async function toggleDoctor(d: DoctorRow, isActive: boolean) {
+    const put = (on: boolean) => mutate<DoctorRow[]>('/admin/doctors', (all) => (all ?? []).map((x) => (x.id === d.id ? { ...x, isActive: on } : x)));
+    put(isActive);
     try {
       await api.patch(`/admin/doctors/${d.id}/active`, { isActive });
       toast(isActive ? `${d.user.name} is bookable` : `${d.user.name} hidden from booking`);
       invalidate('/admin/doctors');
     } catch (err) {
+      put(!isActive);
       toast(message(err), 'bad');
     }
   }
@@ -86,7 +104,11 @@ export default function TeamPage() {
   return (
     <>
       <LargeTitle
-        sub={`${plural(onlineCount, 'rider')} on shift`}
+        sub={
+          view === 'DOCTOR' ? `Patients can book ${plural((doctors ?? []).filter((d) => stageOf(d) === 'live').length, 'doctor')}`
+          : view === 'ADMIN' ? 'People who can open these admin pages'
+          : `${plural(onlineCount, 'rider')} on shift`
+        }
         action={
           <button className="btn small primary" onClick={() => setAdding(view)}>
             <Icon name="plus" size={16} /> Add
@@ -124,7 +146,7 @@ export default function TeamPage() {
           </EmptyState>
         ) : null
       ) : list.length ? (
-        <div className="group cv">
+        <div ref={flip} className="group flip">
           {list.map((s) => {
             const r = load.get(s.id);
             const row = (
@@ -137,14 +159,14 @@ export default function TeamPage() {
                   <strong>{s.name}{s.id === user?.id ? ' (you)' : ''}</strong>
                   <span className="cell-sub">
                     {s.phone}
-                    {s.role === 'RIDER' && r ? `, ${r.online ? 'On shift' : 'Off shift'}, ${r.activeJobs} active` : ''}
+                    {s.role === 'RIDER' && r ? `, ${r.online ? 'on shift' : 'off shift'}, ${r.activeJobs ? plural(r.activeJobs, 'job') : 'no jobs'} now` : ''}
                     {s.role === 'ADMIN' ? (s.totpEnabled ? ', 2FA on' : ', 2FA not set up') : ''}
                   </span>
                 </span>
               </>
             );
             return (
-              <div key={s.id}>
+              <div key={s.id} data-k={s.id}>
                 {s.role === 'RIDER' ? (
                   <button className="row grow bare-btn" onClick={() => setRider(s)}>{row}</button>
                 ) : (
@@ -210,24 +232,13 @@ function DoctorsView({ docs, invites, onOpen, onToggle }: {
   const live = by('live');
   const setup = by('setup');
   const hidden = by('hidden');
-  const pending = invites.filter((i) => i.status === 'PENDING').length;
-  const group = (label: string, rows: DoctorRow[]) =>
-    rows.length ? (
-      <>
-        <p className="group-label">{label} <b>{rows.length}</b></p>
-        <div className="group cv">
-          {rows.map((d) => <DoctorItem key={d.id} d={d} onOpen={() => onOpen(d)} onToggle={(v) => onToggle(d, v)} />)}
-        </div>
-      </>
-    ) : null;
+  const flip = useFlip<HTMLDivElement>();
+  const group = (label: string, rows: DoctorRow[]) => [
+    rows.length ? <p key={label} data-k={label} className="group-label">{label} <b>{rows.length}</b></p> : null,
+    ...rows.map((d) => <DoctorItem key={d.id} d={d} onOpen={() => onOpen(d)} onToggle={(v) => onToggle(d, v)} />),
+  ];
   return (
     <div className="stack">
-      <div className="stats">
-        <StatTile label="Live" value={String(live.length)} />
-        <StatTile label="Setting up" value={String(setup.length)} tone={setup.length ? 'warn' : undefined} />
-        <StatTile label="Invited" value={String(pending)} />
-        <StatTile label="Hidden" value={String(hidden.length)} />
-      </div>
       {invites.length ? (
         <>
           <p className="group-label">Invitations <b>{invites.length}</b></p>
@@ -236,9 +247,11 @@ function DoctorsView({ docs, invites, onOpen, onToggle }: {
           </div>
         </>
       ) : null}
-      {group('Setting up', setup)}
-      {group('Live', live)}
-      {group('Hidden', hidden)}
+      <div ref={flip} className="flip loose">
+        {group('Setting up', setup)}
+        {group('Live', live)}
+        {group('Hidden', hidden)}
+      </div>
     </div>
   );
 }
@@ -246,17 +259,16 @@ function DoctorsView({ docs, invites, onOpen, onToggle }: {
 function DoctorItem({ d, onOpen, onToggle }: { d: DoctorRow; onOpen: () => void; onToggle: (v: boolean) => void }) {
   const stage = stageOf(d);
   return (
-    <div>
+    <div data-k={d.id} className="loose-row">
       <button className="row grow bare-btn" onClick={onOpen}>
         <DoctorPhoto d={{ id: d.id, name: d.user.name, photoUrl: d.photoUrl }} size={40} />
         <span className="cell-main">
           <strong>{d.user.name}</strong>
           <span className="cell-sub">
             {d.tier === 'INTERN' ? 'Duty doctor, ' : ''}{d.specialty}, BMDC {d.bmdcNo}
-            {stage === 'setup' ? `, ${d.availability.length ? 'hours set' : 'no hours yet'}` : `, ${d._count.consultations} consults`}
+            {stage === 'setup' ? `, ${d.availability.length ? 'hours set' : 'no hours yet'}` : `, ${plural(d._count.consultations, 'visit')}`}
           </span>
         </span>
-        <span className={`inv-badge ${stage}`}>{STAGE_LABEL[stage]}</span>
       </button>
       {stage !== 'setup' ? <Switch label={`${d.user.name} bookable`} checked={d.isActive} onChange={onToggle} /> : null}
     </div>
@@ -328,8 +340,8 @@ function TierPicker({ value, onChange }: { value: Tier; onChange: (v: Tier) => v
   return (
     <label className="field span">Doctor type
       <select className="input" value={value} onChange={(e) => onChange(e.target.value as Tier)}>
-        <option value="SPECIALIST">{TIER.SPECIALIST} — booked in daily 2–4 hour slots</option>
-        <option value="INTERN">{TIER.INTERN} — takes instant prepaid calls</option>
+        <option value="SPECIALIST">{TIER.SPECIALIST}, booked in daily 2–4 hour slots</option>
+        <option value="INTERN">{TIER.INTERN}, takes instant prepaid calls</option>
       </select>
     </label>
   );
@@ -471,8 +483,8 @@ function DoctorDetail({ d, onToggle }: { d: DoctorRow; onToggle: (v: boolean) =>
         <div className="cell"><span className="cell-main"><span>Sign-in number</span></span><a className="mono" href={telLink(d.user.phone)}>{d.user.phone}</a></div>
         {d.user.email ? <div className="cell"><span className="cell-main"><span>Email</span></span><span className="small">{d.user.email}</span></div> : null}
         <div className="cell"><span className="cell-main"><span>BMDC number</span></span><strong className="mono">{d.bmdcNo}</strong></div>
-        <div className="cell"><span className="cell-main"><span>Completed consults</span></span><strong>{d._count.consultations}</strong></div>
-        <div className="cell"><span className="cell-main"><span>Hours</span></span><strong>{d.availability.length ? `${d.availability.length} window${d.availability.length === 1 ? '' : 's'}` : 'Not set'}</strong></div>
+        <div className="cell"><span className="cell-main"><span>Completed visits</span></span><strong>{d._count.consultations}</strong></div>
+        <div className="cell"><span className="cell-main"><span>Hours</span></span><strong>{d.availability.length ? `${plural(d.availability.length, 'time')} a week` : 'Not set'}</strong></div>
         {stage === 'setup' ? null : (
           <div className="cell">
             <span className="cell-main"><span>Bookable by patients</span></span>

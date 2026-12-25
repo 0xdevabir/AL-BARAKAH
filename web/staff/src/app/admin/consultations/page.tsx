@@ -2,7 +2,7 @@
 
 import { type CallChannel, CHANNEL } from '@/lib/doctor';
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, EmptyState, fmtWhen, invalidate, LargeTitle, SearchField, Segmented, SkeletonList, statusLabel, statusTone, toast, plural } from '@albarakah/ui';
+import { confirmAction, EmptyState, fmtWhen, invalidate, LargeTitle, SearchField, Segmented, SkeletonList, statusLabel, statusTone, toast, useFlip } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -31,6 +31,7 @@ function Consultations() {
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q.trim().toLowerCase());
   const { data, pending } = useGet<Row[]>('/admin/consultations', { pollMs: 60_000 });
+  const list = useFlip<HTMLDivElement>();
   const now = Date.now();
 
   // A paid booking the doctor never held (no-show by doctor, or a hold that lapsed) should be refunded.
@@ -81,17 +82,17 @@ function Consultations() {
         </EmptyState>
       ) : null}
       {rows.length ? (
-        <div className="group cv">
+        <div ref={list} className="group flip">
           {rows.map((c) => {
             const paid = c.payments.find((p) => p.status === 'PAID');
             return (
-              <div key={c.id}>
+              <div key={c.id} data-k={c.id}>
                 <span className="cell-main">
                   <strong>
                     {c.patientName || c.customer.name} <span className="muted small">{c.doctor ? `with ${c.doctor.user.name}` : c.status === 'CONFIRMED' ? 'waiting for a doctor' : 'no doctor'}</span>
                   </strong>
                   <span className="cell-sub">
-                    {fmtWhen(c.startsAt)}, {c.kind === 'INSTANT' ? 'Instant, ' : ''}{CHANNEL[c.channel]}, <span className="mono">{c.code}</span>
+                    {fmtWhen(c.startsAt)}, {CHANNEL[c.channel]}{c.kind === 'INSTANT' && !/instant/i.test(CHANNEL[c.channel]) ? ', instant' : ''}, <span className="mono">{c.code}</span>
                     {c.organization ? `, ${c.organization.name}` : ''}
                     {paid?.trxId ? `, bKash ${paid.trxId}` : ''}
                     {c.cancelledBy ? `, cancelled by ${c.cancelledBy.toLowerCase()}${c.cancelReason ? `: “${c.cancelReason}”` : ''}` : ''}
