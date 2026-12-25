@@ -8,7 +8,7 @@ import { careArea, consultationSlots, doctorSuits, routeArea, dhakaDayStart, dha
 import { Redis } from 'ioredis';
 import type { z } from 'zod';
 import { type AuthUser, CurrentUser, MailService, Public, RequirePermission, SessionService } from '@albarakah/nest-common';
-import { badRequest, conflict, notFound, ZodPipe } from '@albarakah/nest-common';
+import { badRequest, conflict, isKioskPhone, notFound, ZodPipe } from '@albarakah/nest-common';
 import { PRISMA, REDIS } from '@albarakah/nest-common';
 import { activeAdminIds, emailRx, notify, rxText } from '../notifications/notify.js';
 import { MeetingsModule } from '../meetings/meetings.module.js';
@@ -20,6 +20,7 @@ import { DoctorOnboardingController } from './doctor-onboarding.controller.js';
 import { DoctorLedger, doctorDutyKey, DUTY_TTL, INSTANT_MINUTES, LiveDesk, LiveDeskModule } from './live-desk.module.js';
 import { LiveController } from './live.controller.js';
 import { PartnerController } from './partner.controller.js';
+import { PartnerTeam } from './partner-team.js';
 import { PracticeController } from './practice.controller.js';
 import { readRx, rxCart } from './rx.js';
 
@@ -81,7 +82,7 @@ export class ConsultationsService {
         feePoisha: org ? (org.ratePoisha ?? s.instantConsultFeePoisha) : s.instantConsultFeePoisha,
         status: org ? 'CONFIRMED' : 'HOLD',
         holdExpiresAt: org ? null : new Date(now.getTime() + HOLD_MS),
-        reason: input.reason, patientPhone: input.patientPhone ?? user.phone,
+        reason: input.reason, patientPhone: input.patientPhone ?? (isKioskPhone(user.phone) ? '' : user.phone),
         specialty: area, triage: input.triage ?? undefined,
         organizationId: org?.id ?? null, patientName: input.patientName ?? null, memberId: input.memberId ?? null,
         photoKey: input.photoKey ?? null, patientId,
@@ -829,7 +830,7 @@ export class ConsultationsController {
 @Module({
   imports: [SettingsModule, StorageModule, LiveDeskModule, MeetingsModule],
   controllers: [ConsultationsController, DoctorOnboardingController, LiveController, PartnerController, PracticeController],
-  providers: [ConsultationsService, MailService, RxReader],
+  providers: [ConsultationsService, MailService, PartnerTeam, RxReader],
   exports: [ConsultationsService, LiveDeskModule, MeetingsModule],
 })
 export class ConsultationsModule {}

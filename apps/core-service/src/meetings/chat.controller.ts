@@ -75,9 +75,9 @@ export class ChatService {
     if (c.doctor.userId === userId) side = 'doctor';
     else if (c.customerId === userId) side = c.organizationId ? 'desk' : 'patient';
     else if (c.organizationId) {
-      // Any desk at the same centre can follow up on its students' visits.
-      const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { kioskOrgId: true } });
-      if (u?.kioskOrgId === c.organizationId) side = 'desk';
+      // Any of the centre's people can follow up on its students' visits; a kiosk only has its own.
+      const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { kioskOrgId: true, partnerRole: true } });
+      if (u?.kioskOrgId === c.organizationId && u.partnerRole !== 'KIOSK') side = 'desk';
     }
     if (!side) throw notFound('Conversation not found');
     return { c, side, ...this.window(c), userId, by: userId, viaPhone: false };

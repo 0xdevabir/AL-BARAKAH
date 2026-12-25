@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { BarList, confirmAction, EmptyState, KioskCode, type KioskIssued, fmtDay, fmtTime, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -10,7 +10,9 @@ import { type PartnerOrg, partnerPortalUrl } from '@/lib/partner';
 
 type Org = PartnerOrg;
 interface OrgRow extends Org { kiosks: number; thisMonth: { sessions: number; amountPoisha: number } }
-interface OrgDetail extends Org { kiosks: { id: string; name: string; phone: string; isActive: boolean; createdAt: string; partnerRole: 'OWNER' | 'DESK' | null }[] }
+interface Member { id: string; name: string; phone: string; isActive: boolean; createdAt: string; partnerRole: 'OWNER' | 'DESK' | 'KIOSK'; signedIn?: boolean; lastSeenAt?: string | null; codeOpen?: boolean }
+interface OrgDetail extends Org { kiosks: Member[] }
+const ROLE = { OWNER: 'Admin', DESK: 'Desk staff', KIOSK: 'Kiosk' } as const;
 interface Billing {
   organization: Org; month: string; previousMonth: string;
   totals: { requests: number; completed: number; noShow: number; cancelled: number; amountPoisha: number; uniqueStudents: number };
@@ -30,8 +32,8 @@ const shiftMonth = (m: string, by: number) => {
 };
 
 /**
- * Partners such as a university medical centre. Their kiosks (always-signed-in desk accounts) send students
- * to the live doctors without paying; each completed session goes on the partner's monthly bill.
+ * Partners such as a university medical centre. Their admins run their own portal, team and kiosks; patients are sent
+ * to the live doctors from it without paying; each completed session goes on the partner's monthly bill.
  */
 export default function PartnersPage() {
   const { data, pending, error } = useGet<OrgRow[]>('/admin/organizations', { pollMs: 120_000 });
@@ -93,10 +95,12 @@ export default function PartnersPage() {
 }
 
 function OrgView({ id }: { id: string }) {
-  const { data: o } = useGet<OrgDetail>(`/admin/organizations/${id}`);
+  const [issued, setIssued] = useState<(KioskIssued & { seen: string | null }) | null>(null);
+  // While a kiosk's code is on screen, look for the device that used it.
+  const { data: o } = useGet<OrgDetail>(`/admin/organizations/${id}`, issued ? { pollMs: 2500 } : undefined);
   const [month, setMonth] = useState(dhakaMonth);
   const { data: bill, pending } = useGet<Billing>(`/admin/organizations/${id}/billing?month=${month}`);
-  const [kiosk, setKiosk] = useState({ phone: '', name: '', partnerRole: 'DESK' as 'OWNER' | 'DESK' });
+  const [kiosk, setKiosk] = useState({ phone: '', name: '', partnerRole: 'OWNER' as 'OWNER' | 'DESK' | 'KIOSK' });
   const [busy, setBusy] = useState(false);
   const current = month === dhakaMonth();
 
@@ -104,9 +108,14 @@ function OrgView({ id }: { id: string }) {
     e.preventDefault();
     setBusy(true);
     try {
+      if (kiosk.partnerRole === 'KIOSK') {
+        setIssued({ ...(await api.post<KioskIssued>(`/admin/organizations/${id}/kiosk-devices`, { name: kiosk.name })), seen: null });
+        setKiosk({ phone: '', name: '', partnerRole: 'OWNER' });
+        return invalidate('/admin/organizations');
+      }
       await api.post(`/admin/organizations/${id}/kiosks`, kiosk);
       toast(`Added. They sign in at ${partnerPortalUrl(o?.slug ?? '').replace(/^https?:\/\//, '')} with this phone.`);
-      setKiosk({ phone: '', name: '', partnerRole: 'DESK' });
+      setKiosk({ phone: '', name: '', partnerRole: 'OWNER' });
       invalidate('/admin/organizations');
     } catch (err) {
       toast(message(err), 'bad');
@@ -115,8 +124,17 @@ function OrgView({ id }: { id: string }) {
     }
   }
 
+  async function kioskCode(k: { id: string; lastSeenAt?: string | null }) {
+    try {
+      setIssued({ ...(await api.post<KioskIssued>(`/admin/organizations/${id}/kiosk-devices/${k.id}/code`, {})), seen: k.lastSeenAt ?? null });
+      invalidate('/admin/organizations');
+    } catch (err) {
+      toast(message(err), 'bad');
+    }
+  }
+
   async function removeKiosk(k: OrgDetail['kiosks'][number]) {
-    if (!(await confirmAction({ title: `Remove ${k.name}?`, message: 'They are signed out of the partner portal and become an ordinary patient account. Past sessions stay on the bill.', confirm: 'Remove', destructive: true }))) return;
+    if (!(await confirmAction({ title: `Remove ${k.name}?`, message: k.partnerRole === 'KIOSK' ? 'The device is signed out. Past sessions stay on the bill.' : 'They are signed out of the partner portal and become an ordinary patient account. Past sessions stay on the bill.', confirm: 'Remove', destructive: true }))) return;
     try {
       await api.del(`/admin/organizations/${id}/kiosks/${k.id}`);
       invalidate('/admin/organizations');
@@ -139,6 +157,19 @@ function OrgView({ id }: { id: string }) {
   }
 
   if (!o) return <SkeletonList rows={3} />;
+  const shown = o.kiosks.find((k) => k.id === issued?.kiosk.id);
+  if (issued) {
+    return (
+      <div className="stack">
+        <strong>Sign in {issued.kiosk.name} at {o.displayName || o.name}</strong>
+        <KioskCode
+          issued={issued} paired={!!shown?.signedIn && !shown.codeOpen && shown.lastSeenAt !== issued.seen}
+          onNew={() => void kioskCode({ id: issued.kiosk.id, lastSeenAt: shown?.lastSeenAt ?? issued.seen })} onDone={() => setIssued(null)}
+        />
+        <button type="button" className="btn block" onClick={() => setIssued(null)}>Back to the partner</button>
+      </div>
+    );
+  }
   return (
     <div className="stack">
       <div className="pt-head" style={{ '--pv-p': o.primaryColor, '--pv-a': o.accentColor } as React.CSSProperties}>
@@ -160,21 +191,23 @@ function OrgView({ id }: { id: string }) {
         {o.kiosks.map((k) => (
           <div key={k.id}>
             <span className="cell-main">
-              <strong>{k.name} <span className={`chip ${k.partnerRole === 'OWNER' ? 'live' : 'off'}`}>{k.partnerRole === 'OWNER' ? 'Owner' : 'Desk'}</span></strong>
-              <span className="cell-sub mono">{k.phone}{k.isActive ? '' : ' · account blocked'}</span>
+              <strong>{k.name} <span className={`chip ${k.partnerRole === 'OWNER' ? 'live' : 'off'}`}>{ROLE[k.partnerRole]}</span></strong>
+              <span className="cell-sub">{k.partnerRole === 'KIOSK' ? (k.signedIn ? 'Signed in on a device' : 'Not signed in') : k.phone}{k.isActive ? '' : ', account blocked'}</span>
             </span>
+            {k.partnerRole === 'KIOSK' ? <button type="button" className="btn small" onClick={() => void kioskCode(k)}>Get code</button> : null}
             <button type="button" className="btn small ghost" onClick={() => void removeKiosk(k)}>Remove</button>
           </div>
         ))}
-        {!o.kiosks.length ? <div><span className="muted small">Nobody yet. Add the centre&rsquo;s owner first: they can add their own desk staff from the portal.</span></div> : null}
+        {!o.kiosks.length ? <div><span className="muted small">Nobody yet. Add the centre&rsquo;s admin first: they can add other admins, desk staff and kiosks themselves.</span></div> : null}
       </div>
       <form className="form-grid two" onSubmit={(e) => void addKiosk(e)}>
-        <label className="field">Phone<input className="input" inputMode="tel" required placeholder="01XXXXXXXXX" value={kiosk.phone} onChange={(e) => setKiosk({ ...kiosk, phone: e.target.value })} /></label>
-        <label className="field">Name<input className="input" required minLength={2} placeholder="Dr. Rahim (centre head)" value={kiosk.name} onChange={(e) => setKiosk({ ...kiosk, name: e.target.value })} /></label>
-        <div className="field span">Access
-          <Segmented label="Access" value={kiosk.partnerRole} onChange={(v) => setKiosk({ ...kiosk, partnerRole: v })} options={[{ value: 'OWNER', label: 'Owner · team & bills' }, { value: 'DESK', label: 'Desk · send patients' }]} />
+        <div className="field span">Add
+          <Segmented label="Kind of account" value={kiosk.partnerRole} onChange={(v) => setKiosk({ ...kiosk, partnerRole: v })} options={[{ value: 'OWNER', label: 'Admin' }, { value: 'DESK', label: 'Desk staff' }, { value: 'KIOSK', label: 'Kiosk' }]} />
+          <small className="muted">{kiosk.partnerRole === 'OWNER' ? 'Runs the centre’s portal: team, kiosks, settings, reports and bills.' : kiosk.partnerRole === 'DESK' ? 'Sends patients and looks up their records.' : 'A shared device patients use themselves. It signs in with a code, not a phone.'}</small>
         </div>
-        <button className="btn block span" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
+        {kiosk.partnerRole === 'KIOSK' ? null : <label className="field">Phone<input className="input" inputMode="tel" required placeholder="01XXXXXXXXX" value={kiosk.phone} onChange={(e) => setKiosk({ ...kiosk, phone: e.target.value })} /></label>}
+        <label className={`field${kiosk.partnerRole === 'KIOSK' ? ' span' : ''}`}>Name<input className="input" required minLength={2} maxLength={40} placeholder={kiosk.partnerRole === 'KIOSK' ? 'Reception tablet' : 'Dr. Rahim (centre head)'} value={kiosk.name} onChange={(e) => setKiosk({ ...kiosk, name: e.target.value })} /></label>
+        <button className="btn block span" disabled={busy}>{busy ? 'Adding…' : kiosk.partnerRole === 'KIOSK' ? 'Get its sign-in code' : 'Add to team'}</button>
       </form>
 
       <div className="row between">

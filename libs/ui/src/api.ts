@@ -231,6 +231,12 @@ export class ApiClient {
     return this.user!;
   }
 
+  /** Signs this device in as a medical centre's kiosk, with the code its admin made. */
+  async pairKiosk(code: string) {
+    await this.adopt(await this.post<Session>('/auth/kiosk/pair', { code }));
+    return this.user!;
+  }
+
   async demoLogin(role: string) {
     await this.adopt(await this.post<Session>('/auth/demo-login', { role }));
   }

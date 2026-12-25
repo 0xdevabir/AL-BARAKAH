@@ -401,11 +401,33 @@ export const organizationBrandSchema = z.object({
   careAreas: z.array(z.string().trim().max(24)).max(20).default([]),
 });
 export const organizationFullSchema = organizationSchema.extend(organizationBrandSchema.shape);
-/** Adds someone to a partner's team: an owner manages the team and sees the bill, a desk sends patients. */
+/** Adds someone to a partner's team: an admin (OWNER) runs the centre's portal, desk staff send patients. */
 export const kioskAccountSchema = z.object({
   phone: phoneSchema,
   name: z.string().trim().min(2).max(80),
   partnerRole: z.enum(['OWNER', 'DESK']).default('DESK'),
+});
+/** A new partner, with its first admin so the centre can take over from there. */
+export const organizationCreateSchema = organizationFullSchema.extend({
+  admin: z.object({ phone: phoneSchema, name: z.string().trim().min(2).max(80) }).optional(),
+});
+/** A person's name or access, or a kiosk's name. */
+export const partnerMemberUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(80).optional(),
+  partnerRole: z.enum(['OWNER', 'DESK']).optional(),
+});
+/** A shared device at the centre, named after where it stands. */
+export const kioskDeviceSchema = z.object({ name: z.string().trim().min(2).max(40) });
+/** The code read off the admin's screen; spaces, dashes and small letters are fine. */
+export const kioskPairSchema = z.object({
+  code: z.string().max(20).transform((v) => v.replace(/[\s-]/g, '').toUpperCase()).pipe(z.string().regex(/^[2-9A-HJKMNP-Z]{8}$/, 'The code has 8 letters and numbers')),
+});
+/** What a centre's own admin may change. The legal name, code, portal address, rate and on/off stay with BarakaBari. */
+export const centreSettingsSchema = organizationBrandSchema.omit({ slug: true }).extend({
+  logoUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).nullable().transform((v) => v || null),
+  contactName: organizationSchema.shape.contactName,
+  contactEmail: organizationSchema.shape.contactEmail,
+  contactPhone: organizationSchema.shape.contactPhone,
 });
 /** A patient sent to a doctor from a partner's desk. */
 export const partnerSessionSchema = z.object({

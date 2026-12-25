@@ -26,3 +26,4 @@ export { MailError, MailService, type MailTo } from './common/mail.service.js';
 export { ENV, loadEnv, type Env } from './config/env.js';
 export { createNestApp } from './bootstrap.js';
 
+export { isKioskPhone, KIOSK_CODE_TTL_S, kioskCodeKey, kioskOpenCodeKey, kioskPhone, newKioskCode } from './common/kiosk-code.js';

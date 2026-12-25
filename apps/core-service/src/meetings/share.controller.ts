@@ -44,9 +44,9 @@ export class ShareController {
   @RequirePermission('partner:desk')
   @Get('partner/sessions/:id/share')
   async deskShare(@CurrentUser() u: AuthUser, @Param('id') id: string) {
-    const me = await this.prisma.user.findUnique({ where: { id: u.id }, select: { kioskOrgId: true } });
+    const me = await this.prisma.user.findUnique({ where: { id: u.id }, select: { kioskOrgId: true, partnerRole: true } });
     if (!me?.kioskOrgId) throw forbidden('This account is not linked to a medical partner');
-    if (!(await this.prisma.consultation.count({ where: { id, organizationId: me.kioskOrgId } }))) throw notFound('Session not found');
+    if (!(await this.prisma.consultation.count({ where: { id, organizationId: me.kioskOrgId, ...(me.partnerRole === 'KIOSK' ? { customerId: u.id } : {}) } }))) throw notFound('Session not found');
     return this.card(id);
   }
 

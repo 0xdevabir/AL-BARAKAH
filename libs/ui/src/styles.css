@@ -1000,3 +1000,29 @@ textarea.input { line-height: 1.5; }
 @media (min-width: 900px) {
   .call-banner { left: auto; right: 24px; translate: none; width: 440px; }
 }
+
+/* —— the highlight that slides between navigation links —— */
+.nav-pill { position: absolute; z-index: -1; top: 0; left: 0; border-radius: 999px; background: var(--nav-pill, var(--sage-soft)); pointer-events: none; }
+.nav-pill.ready { transition: transform 0.5s cubic-bezier(0.3, 1.25, 0.4, 1), width 0.4s var(--ease), height 0.4s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .nav-pill.ready { transition: none; } }
+
+/* —— the code that signs a kiosk in —— */
+.kc { display: grid; gap: 20px; }
+.kc p { margin: 0; line-height: 1.5; }
+.kc-qr { justify-self: center; width: min(100%, 220px); aspect-ratio: 1; padding: 10px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); animation: kc-pop 0.5s cubic-bezier(0.3, 1.3, 0.4, 1) both; }
+.kc-qr svg { display: block; width: 100%; height: 100%; }
+.kc-how { display: grid; gap: 16px; }
+.kc-code { display: flex; justify-content: center; gap: 12px; }
+.kc-code span { flex: 1; display: flex; gap: 5px; min-width: 0; } .kc-code span:first-child { justify-content: flex-end; }
+.kc-code b { display: grid; place-items: center; flex: 1 1 34px; min-width: 0; max-width: 40px; width: 34px; height: clamp(44px, 12vw, 54px); border-radius: 12px; background: var(--sage-soft); color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; animation: kc-pop 0.45s cubic-bezier(0.3, 1.3, 0.4, 1) both; }
+.kc-wait { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+.kc-wait i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+.kc-done { justify-items: center; gap: 10px; text-align: center; }
+.kc-done strong { font-size: 1.3rem; letter-spacing: -0.02em; }
+.kc-done p { max-width: 38ch; color: var(--muted); }
+.kc-done .btn { margin-top: 12px; }
+.kc-tick { display: grid; place-items: center; width: 92px; height: 92px; margin: 8px 0; border-radius: 50%; background: var(--accent); color: #fff; animation: kc-pop 0.55s cubic-bezier(0.3, 1.4, 0.4, 1) both; }
+.kc-tick svg { width: 50px; height: 50px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: kc-draw 0.45s ease-out 0.25s both; }
+@keyframes kc-pop { from { opacity: 0; scale: 0.6; } }
+@keyframes kc-draw { from { stroke-dashoffset: 1; } }
+@media (min-width: 560px) { .kc:not(.kc-done) { grid-template-columns: 200px minmax(0, 1fr); align-items: center; } }

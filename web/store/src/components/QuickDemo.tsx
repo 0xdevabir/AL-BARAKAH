@@ -4,7 +4,7 @@ import { toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
 
-const LABEL: Record<string, string> = { CUSTOMER: 'Customer', RIDER: 'Rider', DOCTOR: 'Doctor', PARTNER: 'Partner', ADMIN: 'Admin' };
+const LABEL: Record<string, string> = { CUSTOMER: 'Customer', RIDER: 'Rider', DOCTOR: 'Doctor', PARTNER: 'Partner', KIOSK: 'Kiosk', ADMIN: 'Admin' };
 
 /** One-tap sign-in to each demo account the server allows; renders nothing when demo sign-in is off. */
 export function QuickDemo() {

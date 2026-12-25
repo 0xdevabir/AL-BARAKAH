@@ -9,6 +9,8 @@ import { PRISMA } from '@albarakah/nest-common';
 import { type AuthUser, SessionService, TokenService } from '@albarakah/nest-common';
 import { ENV, type Env } from '@albarakah/nest-common';
 import { MailService } from '@albarakah/nest-common';
+import type { Redis } from 'ioredis';
+import { kioskCodeKey, kioskOpenCodeKey, REDIS } from '@albarakah/nest-common';
 import { SmsService } from '../notifications/sms.service.js';
 
 const OTP_TTL_MS = 5 * 60_000;
@@ -24,6 +26,8 @@ export const DEMO_PHONES = {
   RIDER: '+8801700000002',
   DOCTOR: '+8801700000003',
   PARTNER: '+8801700000005',
+  /** A shared device at the demo centre: an account with a name instead of a number. */
+  KIOSK: 'kiosk:demo',
 } as const;
 
 /** Demo roles that may sign in. The demo admin skips TOTP, so it never works in production. */
@@ -76,6 +80,7 @@ export class AuthService {
     private readonly sms: SmsService,
     private readonly mail: MailService,
     private readonly sessions: SessionService,
+    @Inject(REDIS) private readonly redis: Redis,
   ) {
     this.totpKey = createHash('sha256').update(env.TOTP_ENCRYPTION_KEY).digest();
   }
@@ -199,6 +204,24 @@ export class AuthService {
     });
     await this.sessions.revokeAllForUser(user.id);
     return this.issue(user.id, false, randomBytes(16).toString('hex'));
+  }
+
+  /** Signs a shared device in with the code from its centre's admin. A kiosk is one device: the previous one is signed out. */
+  async pairKiosk(code: string): Promise<Session> {
+    const userId = await this.redis.getdel(kioskCodeKey(code));
+    const user = userId ? await this.prisma.user.findFirst({ where: { id: userId, partnerRole: 'KIOSK', kioskOrgId: { not: null }, isActive: true } }) : null;
+    if (!user) throw badRequest('KIOSK_CODE', 'This code is wrong or has run out. Ask your centre’s admin for a new one.');
+    await this.redis.del(kioskOpenCodeKey(user.id));
+    await this.sessions.revokeAllForUser(user.id);
+    await this.prisma.auditLog.create({ data: { actorId: user.id, action: 'organization.kiosk.pair', entity: 'Organization', entityId: user.kioskOrgId! } });
+    return this.issue(user.id, false, randomBytes(16).toString('hex'));
+  }
+
+  /** The demo accounts that exist in this database, in the order the buttons are shown. */
+  async demoAccounts(): Promise<string[]> {
+    const roles = demoRoles(this.env.NODE_ENV === 'production');
+    const rows = await this.prisma.user.findMany({ where: { phone: { in: roles.map((r) => DEMO_PHONES[r]) }, isActive: true }, select: { phone: true } });
+    return roles.filter((r) => rows.some((x) => x.phone === DEMO_PHONES[r]));
   }
 
   /** Email login still binds a phone — every account needs a number for delivery and SMS alerts. */
@@ -338,7 +361,7 @@ export class AuthService {
 
   /** Only reachable when DEMO_LOGIN is on. The demo admin skips TOTP so testers get straight in. */
   async demoLogin(role: keyof typeof DEMO_PHONES): Promise<Session> {
-    const user = await this.prisma.user.findFirst({ where: { phone: DEMO_PHONES[role], role, isActive: true } });
+    const user = await this.prisma.user.findFirst({ where: { phone: DEMO_PHONES[role], role: role === 'KIOSK' ? 'PARTNER' : role, isActive: true } });
     if (!user) throw new AppError(404, 'DEMO_ACCOUNT_MISSING', 'Demo account not found. Run pnpm db:seed first.');
     return this.issue(user.id, role === 'ADMIN', randomBytes(16).toString('hex'));
   }

@@ -3,8 +3,8 @@
 import { CARE_AREAS, formatTk } from '@albarakah/domain';
 import { AREA_HUE, AreaIcon, fmtDay, fmtTime, SkeletonList, statusLabel } from '@albarakah/ui';
 import Link from 'next/link';
-import { useState } from 'react';
 import { Count } from '@/components/Count';
+import { DayChart, dhakaToday } from '@/components/DayChart';
 import { MonthPicker, monthName, shiftMonth, thisMonth, useMonth } from '@/components/MonthPicker';
 import { useMe } from '@/components/PortalShell';
 import { useGet } from '@/lib/api';
@@ -16,54 +16,28 @@ interface Report {
   byArea: { label: string; sessions: number }[];
   byDay: { day: string; sessions: number }[];
 }
-const visits = (n: number) => `${n} visit${n === 1 ? '' : 's'}`;
-
-/** Every day of the month as a bar. Touch or point at a day to read it; nothing is hidden behind the pointer alone. */
-function DayChart({ report }: { report: Report }) {
-  const [at, setAt] = useState<string | null>(null);
-  const [y, m] = report.month.split('-').map(Number) as [number, number];
-  const by = new Map(report.byDay.map((d) => [d.day, d.sessions]));
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
-  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
-    const day = `${report.month}-${String(i + 1).padStart(2, '0')}`;
-    return { day, n: by.get(day) ?? 0, ahead: day > today };
+/** The whole month, so quiet days show as gaps. */
+function monthDays(r: Report) {
+  const [y, m] = r.month.split('-').map(Number) as [number, number];
+  const by = new Map(r.byDay.map((d) => [d.day, d.sessions]));
+  const today = dhakaToday();
+  return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+    const day = `${r.month}-${String(i + 1).padStart(2, '0')}`;
+    return { day, sessions: by.get(day) ?? 0, ahead: day > today };
   });
-  const top = Math.max(1, ...days.map((d) => d.n));
-  const busiest = days.reduce((a, b) => (b.n > a.n ? b : a));
-  const shown = days.find((d) => d.day === at) ?? busiest;
-  return (
-    <div>
-      <p className="chart-read" aria-live="polite">
-        <b>{visits(shown.n)}</b> {at ? 'on' : 'on the busiest day,'} {fmtDay(`${shown.day}T12:00:00+06:00`)}
-      </p>
-      <div className="chart-plot" onPointerLeave={() => setAt(null)}>
-        <span className="chart-top">{top}</span>
-        {days.map((d, i) => (
-          <button
-            key={d.day} type="button" disabled={d.ahead} data-on={shown.day === d.day || undefined} aria-label={`${fmtDay(`${d.day}T12:00:00+06:00`)}: ${visits(d.n)}`}
-            onPointerEnter={() => setAt(d.day)} onFocus={() => setAt(d.day)} onClick={() => setAt(d.day)}
-            style={{ '--h': d.n / top, '--i': i } as React.CSSProperties}
-          >
-            <i />
-            {i === 0 || (i + 1) % 5 === 0 ? <small>{i + 1}</small> : null}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
-/** The month at a glance for the centre's owner: usage, what kind of care, and what is owed. */
+/** The month at a glance for the centre's admin: usage, what kind of care, and what is owed. */
 export default function ReportsPage() {
   const me = useMe();
   const noun = me.org.patientNoun || 'Patient';
   const [month, setMonth] = useMonth();
-  const owner = me.user.partnerRole === 'OWNER';
-  const { data: r, pending, error } = useGet<Report>(owner ? `/partner/report?month=${month}` : null, { staleMs: 60_000 });
-  const { data: before } = useGet<Report>(owner ? `/partner/report?month=${shiftMonth(month, -1)}` : null, { staleMs: 300_000 });
-  const { data: rows } = useGet<SessionRow[]>(owner ? `/partner/sessions?scope=month&month=${month}` : null, { staleMs: 60_000 });
+  const admin = me.user.partnerRole === 'OWNER';
+  const { data: r, pending, error } = useGet<Report>(admin ? `/partner/report?month=${month}` : null, { staleMs: 60_000 });
+  const { data: before } = useGet<Report>(admin ? `/partner/report?month=${shiftMonth(month, -1)}` : null, { staleMs: 300_000 });
+  const { data: rows } = useGet<SessionRow[]>(admin ? `/partner/sessions?scope=month&month=${month}` : null, { staleMs: 60_000 });
 
-  if (!owner) return <div className="page stack"><p className="empty-note">Reports are for the centre&rsquo;s owner account.</p><Link href="/desk" className="btn">Back to the desk</Link></div>;
+  if (!admin) return <div className="page stack"><p className="empty-note">Reports are for the centre&rsquo;s admins.</p><Link href="/desk" className="btn">Back to the desk</Link></div>;
 
   function download() {
     if (!rows) return;
@@ -111,7 +85,7 @@ export default function ReportsPage() {
                 <p className="report-big"><b><Count to={t.completed} /></b>
                   <span>{change === null ? (now ? 'so far this month' : `in ${monthName(month).split(' ')[0]}`) : change === 0 ? `The same as ${prev}` : `${Math.abs(change)} ${change > 0 ? 'more' : 'fewer'} than ${prev}`}</span>
                 </p>
-                <DayChart key={r.month} report={r} />
+                <DayChart key={r.month} days={monthDays(r)} />
               </section>
               <dl className="card-soft report-facts">
                 <div className="money"><dt>{now ? 'To pay so far' : 'Billed'}</dt><dd><Count to={t.amountPoisha} format={formatTk} /></dd></div>

@@ -6,7 +6,7 @@ const PORTAL: Record<string, { home: string; paths: string[] }> = {
   ADMIN: { home: '/admin', paths: ['/admin'] },
   DOCTOR: { home: '/doctor', paths: ['/doctor', '/onboarding', '/join'] },
   RIDER: { home: '/delivery', paths: ['/delivery'] },
-  PARTNER: { home: '/partner/desk', paths: ['/partner'] },
+  PARTNER: { home: '/partner', paths: ['/partner'] },
 };
 
 /** Where a signed-in account belongs, or null for customers (the store is theirs). */

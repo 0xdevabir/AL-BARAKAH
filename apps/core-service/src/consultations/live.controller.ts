@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import {
-  kioskAccountSchema, ledgerAdjustSchema, organizationFullSchema, payoutPaySchema, productImageUploadSchema, rxPhotoConfirmSchema, rxPhotoUploadSchema, rxReadSchema,
+  kioskAccountSchema, kioskDeviceSchema, ledgerAdjustSchema, organizationCreateSchema, organizationFullSchema, payoutPaySchema, productImageUploadSchema, rxPhotoConfirmSchema, rxPhotoUploadSchema, rxReadSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
 import { careArea, dhakaMonthKey, dhakaMonthRange, previousMonthKey } from '@albarakah/domain';
 import {
-  type AuthUser, badRequest, conflict, CurrentUser, notFound, PRISMA, REDIS, RequirePermission, SessionService, ZodPipe,
+  type AuthUser, badRequest, conflict, CurrentUser, notFound, PRISMA, REDIS, RequirePermission, ZodPipe,
 } from '@albarakah/nest-common';
 import type { Redis } from 'ioredis';
 import { z } from 'zod';
@@ -14,7 +14,7 @@ import { notify } from '../notifications/notify.js';
 import { StorageService } from '../storage/storage.module.js';
 import { DoctorLedger, DOCTORS_LIVE_CHANNEL, LiveDesk } from './live-desk.module.js';
 import { PartnerBilling } from './partner-billing.js';
-import { addPartnerMember, removePartnerMember } from './partner.controller.js';
+import { PartnerTeam } from './partner-team.js';
 import { RxReader } from './rx-reader.js';
 
 /** A handwritten prescription is usually one or two pages; a few spare for retakes. */
@@ -38,7 +38,7 @@ export class LiveController {
     private readonly desk: LiveDesk,
     private readonly ledger: DoctorLedger,
     private readonly storage: StorageService,
-    private readonly sessions: SessionService,
+    private readonly team: PartnerTeam,
     private readonly partnerBilling: PartnerBilling,
     private readonly reader: RxReader,
   ) {}
@@ -191,20 +191,20 @@ export class LiveController {
   @RequirePermission('staff:manage')
   @Get('admin/organizations/:id')
   async organization(@Param('id') id: string) {
-    const o = await this.prisma.organization.findUnique({
-      where: { id },
-      include: { kiosks: { where: { role: 'PARTNER' }, select: { id: true, name: true, phone: true, isActive: true, createdAt: true, partnerRole: true }, orderBy: { createdAt: 'asc' } } },
-    });
+    const o = await this.prisma.organization.findUnique({ where: { id } });
     if (!o) throw notFound('Organisation not found');
-    return o;
+    return { ...o, kiosks: await this.team.list(id) };
   }
 
   @RequirePermission('staff:manage')
   @Post('admin/organizations')
-  async createOrganization(@CurrentUser() actor: AuthUser, @Body(new ZodPipe(organizationFullSchema)) body: z.output<typeof organizationFullSchema>) {
-    await this.assertUnique(body.code, body.slug);
-    const o = await this.prisma.organization.create({ data: body });
+  async createOrganization(@CurrentUser() actor: AuthUser, @Body(new ZodPipe(organizationCreateSchema)) body: z.output<typeof organizationCreateSchema>) {
+    const { admin, ...org } = body;
+    await this.assertUnique(org.code, org.slug);
+    if (admin) await this.team.assertFree(admin.phone);
+    const o = await this.prisma.organization.create({ data: org });
     await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'organization.create', entity: 'Organization', entityId: o.id } });
+    if (admin) await this.team.add(o.id, { ...admin, partnerRole: 'OWNER' }, actor.id);
     return this.organization(o.id);
   }
 
@@ -231,19 +231,33 @@ export class LiveController {
     return this.storage.productImageUploadUrl(body.contentType, 'partners');
   }
 
-  /** Adds someone to a partner's team (an owner or desk staff), who then signs in at the partner portal. */
+  /** Adds someone to a partner's team (an admin or desk staff), who then signs in at the partner portal. */
   @RequirePermission('staff:manage')
   @Post('admin/organizations/:id/kiosks')
   async addKiosk(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(kioskAccountSchema)) body: z.output<typeof kioskAccountSchema>) {
     if (!(await this.prisma.organization.count({ where: { id } }))) throw notFound('Organisation not found');
-    await addPartnerMember(this.prisma, this.sessions, id, body, actor.id);
+    await this.team.add(id, body, actor.id);
     return this.organization(id);
+  }
+
+  /** A shared device for a partner, with the code that signs it in; the centre's admin can do this too. */
+  @RequirePermission('staff:manage')
+  @Post('admin/organizations/:id/kiosk-devices')
+  async addKioskDevice(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Body(new ZodPipe(kioskDeviceSchema)) body: z.output<typeof kioskDeviceSchema>) {
+    if (!(await this.prisma.organization.count({ where: { id } }))) throw notFound('Organisation not found');
+    return this.team.addKiosk(id, body.name, actor.id);
+  }
+
+  @RequirePermission('staff:manage')
+  @Post('admin/organizations/:id/kiosk-devices/:userId/code')
+  kioskDeviceCode(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Param('userId') userId: string) {
+    return this.team.kioskCode(id, userId, actor.id);
   }
 
   @RequirePermission('staff:manage')
   @Delete('admin/organizations/:id/kiosks/:userId')
   async removeKiosk(@CurrentUser() actor: AuthUser, @Param('id') id: string, @Param('userId') userId: string) {
-    await removePartnerMember(this.prisma, this.sessions, id, userId, actor.id);
+    await this.team.remove(id, userId, actor.id);
     return this.organization(id);
   }
 

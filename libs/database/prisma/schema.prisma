@@ -16,10 +16,12 @@ enum Role {
   PARTNER
 }
 
-/// What a partner's staff member may do: an owner also manages the team and sees the bill.
+/// What a partner account may do. OWNER is the centre's admin: team, kiosks, settings, reports and bills. DESK is a
+/// staff member with their own phone. KIOSK is a shared device: it sends patients and sees only its own visits.
 enum PartnerRole {
   OWNER
   DESK
+  KIOSK
 }
 
 enum OrderStatus {

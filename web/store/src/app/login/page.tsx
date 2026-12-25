@@ -4,6 +4,7 @@ import { ApiError, Segmented } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
+import { KioskPair } from '@/components/KioskPair';
 import { QuickDemo } from '@/components/QuickDemo';
 import { useApi } from '@/lib/api';
 import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
@@ -67,8 +68,18 @@ export default function LoginPage() {
     else router.replace('/');
   }
 
-  // Already signed in: skip the form.
+  // Setting up a shared device: with the code from its QR, or '' to type one.
+  const [kiosk, setKiosk] = useState<string | null>(null);
+
+  // Already signed in: skip the form, unless a kiosk's code was scanned.
   useEffect(() => {
+    const scanned = window.location.hash.match(/^#kiosk=([\w-]+)$/)?.[1];
+    if (scanned) {
+      window.history.replaceState(null, '', window.location.pathname);
+      setKiosk(scanned);
+      leaving.current = true;
+      return;
+    }
     if (sessionReady && user && !leaving.current) goOn(user, '/account');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionReady, user]);
@@ -181,6 +192,16 @@ export default function LoginPage() {
         : mode === 'register'
           ? 'Create account'
           : 'Save new password';
+
+  if (kiosk !== null) {
+    return (
+      <KioskPair
+        scanned={kiosk}
+        onPaired={(u) => { leaving.current = false; goOn(u, '/'); }}
+        onCancel={() => { leaving.current = false; setKiosk(null); if (user) goOn(user, '/account'); }}
+      />
+    );
+  }
 
   if (twoFactor) {
     const { setup } = twoFactor;
@@ -416,6 +437,11 @@ export default function LoginPage() {
       {mode === 'login' && (
         <div className="login-demo">
           <QuickDemo />
+        </div>
+      )}
+      {mode === 'login' && (
+        <div className="login-links">
+          <button type="button" className="link-btn" onClick={() => { leaving.current = true; setKiosk(''); }}>Set up a kiosk for a medical centre</button>
         </div>
       )}
     </div>

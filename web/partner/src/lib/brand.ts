@@ -5,8 +5,14 @@ export interface Brand {
   welcomeText: string; supportPhone: string; patientNoun: string; memberIdLabel: string; memberIdRequired: boolean; careAreas: string[];
 }
 
+/** OWNER runs the centre's portal (shown as "Admin"), DESK sends patients, KIOSK is a shared device patients use themselves. */
+export type PartnerRole = 'OWNER' | 'DESK' | 'KIOSK';
+export const ROLE_LABEL: Record<PartnerRole, string> = { OWNER: 'Admin', DESK: 'Desk staff', KIOSK: 'Kiosk' };
+/** Where each of them starts. */
+export const homeOf = (role: PartnerRole) => (role === 'OWNER' ? '/overview' : '/desk');
+
 export interface Me {
-  user: { id: string; name: string; phone: string; partnerRole: 'OWNER' | 'DESK' };
+  user: { id: string; name: string; phone: string; partnerRole: PartnerRole };
   org: Brand;
   careAreas: string[];
   doctorsOnline: number;

@@ -48,8 +48,8 @@ export class CallsService {
     if (!c?.doctor) throw notFound('Call not found');
     let side: CallSide | null = 'token' in who ? 'patient' : c.doctor.userId === who.userId ? 'doctor' : c.customerId === who.userId ? 'patient' : null;
     if (!side && c.organizationId && 'userId' in who) {
-      const u = await this.prisma.user.findUnique({ where: { id: who.userId }, select: { kioskOrgId: true } });
-      if (u?.kioskOrgId === c.organizationId) side = 'patient';
+      const u = await this.prisma.user.findUnique({ where: { id: who.userId }, select: { kioskOrgId: true, partnerRole: true } });
+      if (u?.kioskOrgId === c.organizationId && u.partnerRole !== 'KIOSK') side = 'patient';
     }
     if (!side) throw notFound('Call not found');
     return { c, side, users: [c.customerId, c.doctor.userId], doctorUserId: c.doctor.userId, doctorName: c.doctor.user.name ?? 'Doctor', patientName: c.patientName || c.customer.name || 'Patient' };

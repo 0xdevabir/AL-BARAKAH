@@ -10,7 +10,7 @@ function storeUrl(path: string) {
 }
 
 /** Leave for the one sign-in page; afterwards come back to `next` (a /partner/... address). */
-export function toSignIn(next = '/partner/desk') {
+export function toSignIn(next = '/partner') {
   window.location.replace(storeUrl(`/login?next=${encodeURIComponent(next)}`));
 }
 

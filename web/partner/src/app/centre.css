@@ -19,7 +19,7 @@
 .month-pick button:not(:disabled):active svg { transform: scale(0.8); }
 
 /* —— people —— */
-.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 2px; margin: 0; padding: 0; overflow: hidden; list-style: none; border-radius: 24px; background: var(--raised); }
+.people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2px; margin: 0; padding: 0; overflow: hidden; list-style: none; border-radius: 24px; background: var(--raised); }
 .people li { position: relative; display: flex; align-items: center; min-width: 0; }
 .people li > a:first-child, .people li > div { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 13px 16px; border-radius: 18px; text-decoration: none; transition: background-color 0.2s; }
 .people li > a:first-child:hover { background: var(--bg); }

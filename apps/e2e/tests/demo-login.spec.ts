@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 const STORE = 'http://localhost:3000';
 const STAFF = 'http://localhost:3001';
+const PARTNER = 'http://localhost:3002';
 
 // One sign-in page for every account; each lands in its own system.
 test('demo customer signs in and stays in the store', async ({ page }) => {
@@ -11,11 +12,11 @@ test('demo customer signs in and stays in the store', async ({ page }) => {
   await expect(page.getByText('+8801700000004')).toBeVisible();
 });
 
-for (const [role, path] of [['Rider', '/delivery'], ['Doctor', '/doctor'], ['Admin', '/admin']]) {
+for (const [role, path] of [['Rider', `${STAFF}/delivery`], ['Doctor', `${STAFF}/doctor`], ['Admin', `${STAFF}/admin`], ['Partner', `${PARTNER}/partner/overview`], ['Kiosk', `${PARTNER}/partner/desk`]]) {
   test(`demo ${role} signs in at /login and lands in that portal`, async ({ page }) => {
     await page.goto(`${STORE}/login`);
     await page.getByRole('button', { name: `Demo ${role}` }).click();
-    await expect(page).toHaveURL(new RegExp(`^${STAFF}${path}(/|$)`));
+    await expect(page).toHaveURL(new RegExp(`^${path}(/|$)`));
   });
 }
 

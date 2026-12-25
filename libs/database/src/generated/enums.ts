@@ -22,7 +22,8 @@ export type Role = (typeof Role)[keyof typeof Role]
 
 export const PartnerRole = {
   OWNER: 'OWNER',
-  DESK: 'DESK'
+  DESK: 'DESK',
+  KIOSK: 'KIOSK'
 } as const
 
 export type PartnerRole = (typeof PartnerRole)[keyof typeof PartnerRole]

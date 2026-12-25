@@ -52,6 +52,7 @@ export default function PartnerEditPage() {
   const [slugTouched, setSlugTouched] = useState(!isNew);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [admin, setAdmin] = useState({ name: '', phone: '' });
 
   useEffect(() => {
     if (org && !loaded) {
@@ -90,10 +91,10 @@ export default function PartnerEditPage() {
     setBusy(true);
     try {
       const { rate: _rate, ...rest } = f;
-      const body = { ...rest, ratePoisha, logoUrl: f.logoUrl.trim() || null };
+      const body = { ...rest, ratePoisha, logoUrl: f.logoUrl.trim() || null, ...(isNew && admin.phone.trim() ? { admin } : {}) };
       const saved = isNew ? await api.post<PartnerOrg>('/admin/organizations', body) : await api.patch<PartnerOrg>(`/admin/organizations/${id}`, body);
       invalidate('/admin/organizations');
-      toast(isNew ? 'Partner created. Now add its team.' : 'Partner saved');
+      toast(isNew ? admin.phone.trim() ? `Partner created. ${admin.name.trim()} is its admin.` : 'Partner created. Now add its admin.' : 'Partner saved');
       router.push(`/admin/partners?open=${saved.id}`);
     } catch (err) {
       toast(message(err), 'bad');
@@ -134,6 +135,17 @@ export default function PartnerEditPage() {
               {portalUrl ? <p className="span muted small pe-url">Their staff sign in at <a href={portalUrl} target="_blank" rel="noreferrer" className="mono">{portalUrl.replace(/^https?:\/\//, '')}</a></p> : null}
             </div>
           </section>
+
+          {isNew ? (
+            <section className="pe-sec">
+              <h3>Their admin</h3>
+              <div className="form-grid two">
+                <label className="field">Name<input className="input" minLength={2} maxLength={80} required={!!admin.phone.trim()} placeholder="Dr. Rahim" value={admin.name} onChange={(e) => setAdmin({ ...admin, name: e.target.value })} /></label>
+                <label className="field">Mobile number<input className="input" inputMode="tel" required={!!admin.name.trim()} placeholder="01XXXXXXXXX" value={admin.phone} onChange={(e) => setAdmin({ ...admin, phone: e.target.value })} /></label>
+                <p className="span muted small" style={{ margin: 0 }}>They run the centre&rsquo;s portal and can add other admins, desk staff and kiosks. They sign in with this number.</p>
+              </div>
+            </section>
+          ) : null}
 
           <section className="pe-sec">
             <h3>Branding</h3>

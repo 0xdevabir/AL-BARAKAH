@@ -62,7 +62,7 @@ export default function DeskPage() {
       <section className="hero rise">
         <span className="hero-glow" aria-hidden="true" />
         <div className="hero-copy">
-          <p className="hero-greet">{greet}, {me.user.name.split(' ')[0] || 'there'}</p>
+          <p className="hero-greet">{me.user.partnerRole === 'KIOSK' ? greet : `${greet}, ${me.user.name.split(' ')[0] || 'there'}`}</p>
           <h1>Not feeling well?</h1>
           <p>Talk to a verified doctor on a call from here, usually within {me.responseMinutes} minutes. Nothing to pay at the desk.</p>
         </div>
@@ -120,9 +120,9 @@ export default function DeskPage() {
         </div>
       ) : null}
 
-      {rows && (lanes.missed.length || lanes.cancelled.length) ? (
+      {rows && me.user.partnerRole !== 'KIOSK' && (lanes.missed.length || lanes.cancelled.length) ? (
         <p className="muted small center">
-          Also today: {lanes.missed.length} missed, {lanes.cancelled.length} cancelled · <Link href="/history">See history</Link>
+          Also today: {lanes.missed.length} missed, {lanes.cancelled.length} cancelled. <Link href="/history">See history</Link>
         </p>
       ) : null}
 

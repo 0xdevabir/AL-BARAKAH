@@ -16,6 +16,9 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [x] Finding a doctor → doctor found → call
 - [x] Prescription, QR hand-over and finish screen
 - [x] Patients, patient record, history, reports, billing, bill, team
+- [x] Admin account for each centre: overview, settings (name, logo, colours, kinds of care, contact), team, other admins
+- [x] Kiosk account for each shared device, signed in with a one-time code or QR from the centre's admin
+- [x] BarakaBari's admin creates a partner together with its admin account
 
 ## 1. Foundation
 - [ ] CI green on `main`

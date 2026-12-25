@@ -73,7 +73,7 @@ test('the centre looks after its patients, history, reports, bills and team', as
 
     await page.goto('http://localhost:3000/login');
     await page.getByRole('button', { name: 'Demo Partner' }).click();
-    await page.waitForURL(/:3002\/partner\/desk/, { timeout: 60_000 });
+    await page.waitForURL(/:3002\/partner\/overview/, { timeout: 60_000 });
 
     await open('/patients');
     await seen('patients', 'Students');
@@ -123,12 +123,12 @@ test('the centre looks after its patients, history, reports, bills and team', as
     await open('/team');
     await seen('team', 'Team');
     await page.getByRole('button', { name: 'Add someone' }).click();
-    await page.getByRole('radio', { name: /^Owner/ }).click();
-    await expect(page.getByRole('radio', { name: /^Owner/ })).toBeChecked();
+    await page.getByRole('radio', { name: /^Admin/ }).click();
+    await expect(page.getByRole('radio', { name: /^Admin/ })).toBeChecked();
     await shot('team-add');
     const member = `Karim ${size}`;
     const theirs = `018${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
-    await page.getByRole('radio', { name: /^Desk/ }).click();
+    await page.getByRole('radio', { name: /^Desk staff/ }).click();
     await page.getByLabel('Full name').fill(member);
     await page.getByLabel('Mobile number').fill(theirs);
     await page.getByRole('button', { name: 'Add to team' }).click();
@@ -136,9 +136,10 @@ test('the centre looks after its patients, history, reports, bills and team', as
     await shot('team-added');
     await page.getByRole('button', { name: 'Done' }).click();
     // Leave the team as it was.
-    await page.getByRole('button', { name: `Remove ${member}` }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /Remove/ }).click();
-    await expect(page.getByRole('button', { name: `Remove ${member}` })).toHaveCount(0);
+    await page.getByRole('button', { name: `Edit ${member}` }).click();
+    await page.getByRole('button', { name: 'Remove Karim' }).click();
+    await page.getByRole('button', { name: 'Remove', exact: true }).last().click();
+    await expect(page.getByRole('button', { name: `Edit ${member}` })).toHaveCount(0);
     expect(problems).toEqual([]);
   }));
 });

@@ -91,7 +91,7 @@ async function main() {
     });
   }
 
-  // The demo partner: a medical centre and its owner, so "Demo Partner" on /login works on a fresh database.
+  // The demo partner: a medical centre and its admin, so "Demo Partner" on /login works on a fresh database.
   const org = await prisma.organization.upsert({
     where: { slug: 'demo' },
     update: {},
@@ -101,6 +101,12 @@ async function main() {
     where: { phone: '+8801700000005' },
     update: {},
     create: { phone: '+8801700000005', name: 'Demo Partner', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'OWNER' },
+  });
+  // Its shared device. A real kiosk is signed in with a code from the centre's admin; this one also has a demo button.
+  await prisma.user.upsert({
+    where: { phone: 'kiosk:demo' },
+    update: {},
+    create: { phone: 'kiosk:demo', name: 'Demo Kiosk', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'KIOSK' },
   });
   console.log('Seed complete');
 }

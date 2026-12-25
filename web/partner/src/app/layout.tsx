@@ -4,6 +4,7 @@ import '@albarakah/ui/styles.css';
 import './partner.css';
 import './kiosk.css';
 import './centre.css';
+import './admin.css';
 
 export const metadata: Metadata = {
   title: 'Doctor desk · BarakaBari partners',

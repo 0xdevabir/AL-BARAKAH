@@ -33,7 +33,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(e.message));
     let arrivals = 0;
-    page.on('request', (r) => { if (r.isNavigationRequest() && r.url().includes('/partner/desk')) arrivals++; });
+    page.on('request', (r) => { if (r.isNavigationRequest() && r.url().includes(':3002/partner')) arrivals++; });
     // On the phone run the picture cannot be uploaded: the patient must still reach a doctor.
     if (size === 'phone') await page.route('**/faces/**', (r) => r.abort());
     let n = 0;
@@ -51,9 +51,9 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     };
 
     await page.goto('http://localhost:3000/login');
-    await page.getByRole('button', { name: 'Demo Partner' }).click();
+    await page.getByRole('button', { name: 'Demo Kiosk' }).click();
     await page.waitForURL(/:3002\/partner\/desk/, { timeout: 60_000 });
-    expect(arrivals, 'signing in opens the desk once').toBe(1);
+    expect(arrivals, 'signing in opens the portal once').toBe(1);
     await shot('desk', 1500);
     await page.locator('.hero-btn').click();
 

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Module, Param, Post, Req, Res } from '@nestjs/common';
 import { RouteConfig } from '@nestjs/platform-fastify';
 import {
-  doctorInviteAcceptSchema, doctorInviteOtpSchema, emailOtpRequestSchema, emailOtpVerifySchema, loginSchema, otpRequestSchema,
+  doctorInviteAcceptSchema, doctorInviteOtpSchema, emailOtpRequestSchema, emailOtpVerifySchema, kioskPairSchema, loginSchema, otpRequestSchema,
   passwordResetSchema, registerSchema, totpCodeSchema,
 } from '@albarakah/contracts';
 import type { PrismaClient } from '@albarakah/database';
@@ -16,7 +16,7 @@ import { SmsAdminController } from '../notifications/sms.controller.js';
 import { SmsService } from '../notifications/sms.service.js';
 import { AuthService, demoRoles, type Session } from './auth.service.js';
 
-const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER']) });
+const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER', 'KIOSK']) });
 
 const COOKIE = 'albarakah_refresh';
 const THIRTY_DAYS = 30 * 24 * 3600;
@@ -159,11 +159,25 @@ export class AuthController {
     return this.respond(req, res, await this.auth.acceptInvite(token, body.phone, body.code, body.password));
   }
 
+  /** A medical centre's shared tablet signs in with a one-time code its admin made, not a phone and password. */
+  @Public()
+  @LoginLimit()
+  @Post('kiosk/pair')
+  @HttpCode(200)
+  async pairKiosk(
+    @Body(new ZodPipe(kioskPairSchema)) body: z.output<typeof kioskPairSchema>,
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) res: FastifyReply,
+  ) {
+    this.assertOrigin(req);
+    return this.respond(req, res, await this.auth.pairKiosk(body.code));
+  }
+
   /** Empty unless DEMO_LOGIN is on, so the sign-in pages know whether to show the demo buttons. */
   @Public()
   @Get('demo-accounts')
-  demoAccounts() {
-    return { roles: this.env.DEMO_LOGIN ? demoRoles(this.env.NODE_ENV === 'production') : [] };
+  async demoAccounts() {
+    return { roles: this.env.DEMO_LOGIN ? await this.auth.demoAccounts() : [] };
   }
 
   @Public()
