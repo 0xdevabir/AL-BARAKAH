@@ -213,7 +213,7 @@ export function DoctorProfileView({ d, heading: H = 'h2', share, children }: { d
           <section className="dp-sec">
             <h3>Ways to talk</h3>
             <ul className="dp-channels">
-              {d.channels.map((c) => (
+              {d.channels.filter((c) => DOCTOR_CHANNEL[c]).map((c) => (
                 <li key={c}><ChannelIcon c={c} size={24} /><span><strong>{DOCTOR_CHANNEL[c].label}</strong><small>{DOCTOR_CHANNEL[c].hint}</small></span></li>
               ))}
             </ul>

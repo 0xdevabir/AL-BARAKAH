@@ -56,12 +56,22 @@ for (const [size, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
   });
 }
 
+test('every doctor on the list has a page that opens', async ({ page }) => {
+  const doctors = (await (await page.request.get(`${API}/doctors`)).json()) as { id: string; name: string }[];
+  expect(doctors.length).toBeGreaterThan(1);
+  for (const d of doctors) {
+    const res = await page.request.get(`${STORE}/doctors/${d.id}`);
+    expect(res.status(), d.name).toBe(200);
+    expect(await res.text(), d.name).toContain('Ways to talk');
+  }
+});
+
 test('old links to a doctor still work, and an unknown doctor gets a useful page', async ({ page }) => {
   const doctor = await demoDoctor(page);
   await page.goto(`${STORE}/doctors?doctor=${doctor.id}`);
   await expect(page).toHaveURL(`${STORE}/doctors/${doctor.id}`);
   await page.goto(`${STORE}/doctors/nobody`);
-  await expect(page.locator('.doctor-gone h1')).toBeVisible();
+  await expect(page.locator('.trouble h1')).toBeVisible();
   // The page has begun to load before the doctor is known to be missing, so this is what tells search engines.
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
@@ -72,4 +82,21 @@ test('search engines and chat apps get a site map and a picture', async ({ reque
   expect(await (await request.get(`${STORE}/robots.txt`)).text()).toContain('Disallow: /account');
   const img = await request.get(`${STORE}/doctors/${doctor.id}/opengraph-image`);
   expect(img.headers()['content-type']).toBe('image/png');
+});
+
+test('a wrong address and a broken page both show a way on', async ({ page }) => {
+  const res = await page.goto(`${STORE}/nothing-here`);
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'We can’t find that page' })).toBeVisible();
+  await page.locator('.trouble').getByRole('link', { name: 'See the doctors' }).click();
+  await expect(page).toHaveURL(`${STORE}/doctors`);
+
+  await page.goto(`${STORE}/login`);
+  await page.getByRole('button', { name: 'Demo Customer' }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  // Bad data on purpose. Once it is good again, "Try again" is enough.
+  await page.route(`${API}/consultations*`, (r) => r.fulfill({ json: [null] }));
+  await page.goto(`${STORE}/doctors/bookings`);
+  await expect(page.getByRole('heading', { name: 'This page stopped working' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });

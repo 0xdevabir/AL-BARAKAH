@@ -3,9 +3,9 @@
 import {
   CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, formatTk, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage,
 } from '@albarakah/domain';
-import { CameraShot, confirmAction, haptic, Icon, invalidate, uploadVisitPhoto, useRouter } from '@albarakah/ui';
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { AREA_HUE, AreaIcon, CameraShot, confirmAction, haptic, Icon, invalidate, move, plural, uploadVisitPhoto, useRouter } from '@albarakah/ui';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
 
 interface Status { available: boolean; doctorsOnDuty: number; matching: number; feePoisha: number; responseMinutes: number }
@@ -19,6 +19,8 @@ const BLANK: Draft = { forWhom: 'SELF', name: '', age: '', sex: null, photo: nul
 const STEPS = ['who', 'photo', 'what', 'since', 'bad', 'pay'] as const;
 const SEVERITY_HINT: Record<Triage['severity'], string> = { MILD: 'I can go about my day', MODERATE: 'It gets in the way', SEVERE: 'It is hard to do anything' };
 const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+/** Draws a change of screen as a slide, see `flow` in store.css. */
+const glideTo = (kind: 'flow-open' | 'flow-close' | 'flow-next' | 'flow-back' | 'flow-pick', update: () => void) => move(kind, () => flushSync(update));
 const yearsSince = (dob: string) => {
   const y = Math.floor((Date.now() - new Date(dob).getTime()) / 31_557_600_000);
   return y >= 0 && y <= 120 ? String(y) : '';
@@ -34,14 +36,16 @@ export function InstantConsult({ autoStart = false, area = null }: { autoStart?:
   const [open, setOpen] = useState(false);
   const { data: s } = useGet<Status>('/consultations/instant/status', { staleMs: 20_000, pollMs: 30_000 });
 
+  const show = useCallback((on: boolean) => glideTo(on ? 'flow-open' : 'flow-close', () => setOpen(on)), []);
+
   // "Talk now" from the home page lands here with ?now=1: open the questions straight away, once.
   const autoDone = useRef(false);
   useEffect(() => {
     if (!autoStart || autoDone.current || !ready || !s?.available) return;
     autoDone.current = true;
-    if (user) setOpen(true);
+    if (user) show(true);
     else router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`);
-  }, [autoStart, ready, s?.available, user, router]);
+  }, [autoStart, ready, s?.available, user, router, show]);
 
   if (!s) return null;
   return (
@@ -49,15 +53,15 @@ export function InstantConsult({ autoStart = false, area = null }: { autoStart?:
       <section className={`instant-card${s.available ? ' on' : ''}`}>
         <span className="instant-glow" aria-hidden="true" />
         <div>
-          {s.available ? <span className="instant-badge"><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</span> : null}
+          {s.available ? <span className="instant-badge"><span className="instant-pulse" aria-hidden="true" /> {plural(s.doctorsOnDuty, 'doctor')} online</span> : null}
           <h2>{s.available ? 'Talk to a doctor now' : 'No doctor is online this minute'}</h2>
           <p>{s.available ? `Answer three quick questions and a doctor calls you here within about ${s.responseMinutes} minutes. Your prescription follows.` : 'Pick a doctor and a time below, and they will call you then.'}</p>
         </div>
-        {s.available ? <button className="btn primary" type="button" onClick={() => (user ? setOpen(true) : router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`))}>
+        {s.available ? <button className="btn primary" type="button" onClick={() => (user ? show(true) : router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`))}>
           Start now <span className="instant-fee">{formatTk(s.feePoisha)}</span>
         </button> : null}
       </section>
-      {open ? createPortal(<Flow presetArea={area} onClose={() => setOpen(false)} />, document.body) : null}
+      {open ? createPortal(<Flow presetArea={area} onClose={() => show(false)} />, document.body) : null}
     </>
   );
 }
@@ -99,20 +103,35 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
     return () => void (document.body.style.overflow = was);
   }, []);
 
+  // A screen reader starts at each new question, and Escape asks to leave.
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => heading.current?.querySelector('h1')?.focus({ preventScroll: true }), [step]);
+  const leave = useRef(stop);
+  leave.current = stop;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) void leave.current(); };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, []);
+
+  // The problem last tapped: its card travels between its place in the list and the top.
+  const [near, setNear] = useState<string>();
+  const go = (n: number) => {
+    const kind = n > step ? 'flow-next' : 'flow-back';
+    glideTo(kind, () => { setTried(false); setError(''); setStep(n); });
+  };
   async function stop() {
+    if (busy) return;
     if (step === 0 || (await confirmAction({ title: 'Stop here?', message: 'Your answers will be cleared.', confirm: 'Stop', destructive: true }))) onClose();
   }
   function next() {
     if (!ok) return setTried(true);
-    setTried(false);
     haptic('light');
-    if (step < STEPS.length - 1) setStep(step + 1);
+    if (step < STEPS.length - 1) go(step + 1);
     else void send();
   }
   function back() {
-    setTried(false);
-    setError('');
-    if (step) setStep(step - 1);
+    if (step) go(step - 1);
     else onClose();
   }
 
@@ -143,6 +162,14 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
   const fee = s ? formatTk(s.feePoisha) : '';
   const area = routed ? careArea(routed) : null;
   const you = self ? 'you' : 'them';
+  const missing = !tried || ok ? '' : [
+    !self && d.name.trim().length < 2 ? 'Write their full name.' : 'Fill in the age and sex, so the doctor can choose safe medicine.',
+    '',
+    d.area ? 'Tap at least one, or write it.' : 'Choose the closest one.',
+    'Choose one.',
+    d.severity ? 'Read the warning, then tick the box.' : 'Choose how bad it is.',
+    '',
+  ][step];
   return (
     <div className="flow" role="dialog" aria-modal="true" aria-label="Talk to a doctor">
       <form className="flow-card" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
@@ -152,10 +179,10 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
           <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}><Icon name="close" size={18} /></button>
         </header>
 
-        <div className="flow-body" key={step}>
+        <div className="flow-body" key={step} ref={heading}>
           {step === 0 ? (
             <>
-              <h1>Who needs the doctor?</h1>
+              <h1 tabIndex={-1}>Who needs the doctor?</h1>
               <div className="flow-row" role="radiogroup" aria-label="Who needs the doctor?">
                 {(['SELF', 'OTHER'] as const).map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={d.forWhom === v} onClick={() => setD((x) => (x.forWhom === v ? x : { ...x, forWhom: v, age: '', sex: null, photo: null }))}>{v === 'SELF' ? 'Me' : 'Someone else'}</button>
@@ -172,14 +199,13 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
                   ))}
                 </div>
               </div>
-              {tried && !ok ? <p className="error" role="alert">{!self && d.name.trim().length < 2 ? 'Write their full name.' : 'Fill in the age and sex, so the doctor can choose safe medicine.'}</p> : null}
             </>
           ) : null}
 
           {step === 1 ? (
             <>
-              <h1>{d.photo ? 'Happy with this picture?' : 'Take a quick picture'}</h1>
-              <p className="muted">{d.photo ? 'Only your doctor sees it.' : `The call is audio, so this helps the doctor see ${you}. Only the doctor gets it.`}</p>
+              <h1 tabIndex={-1}>{d.photo ? 'Happy with this picture?' : 'Take a quick picture'}</h1>
+              <p className="muted">{d.photo ? 'Only your doctor sees it.' : `It helps the doctor know ${you} before the call. Only the doctor gets it.`}</p>
               <CameraShot value={d.photo} onShot={(b) => set('photo', b)} />
             </>
           ) : null}
@@ -187,10 +213,12 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
           {step === 2 ? (
             <>
               <p className="flow-q">Question 1 of 3</p>
-              <h1>What is bothering {you}?</h1>
+              <h1 tabIndex={-1}>What is bothering {you}?</h1>
               <div className="flow-choices" role="radiogroup" aria-label="Main problem">
                 {CARE_AREAS.filter((a) => !d.area || a.key === d.area).map((a) => (
-                  <button key={a.key} type="button" role="radio" aria-checked={d.area === a.key} onClick={() => setD((x) => ({ ...x, area: x.area === a.key ? null : a.key, symptoms: [] }))}>
+                  <button key={a.key} type="button" role="radio" aria-checked={d.area === a.key} className="flow-area" style={{ '--hue': AREA_HUE[a.key], viewTransitionName: near === a.key ? 'area' : undefined } as CSSProperties}
+                    onClick={() => { haptic('light'); flushSync(() => setNear(a.key)); glideTo('flow-pick', () => { setTried(false); setD((x) => ({ ...x, area: x.area === a.key ? null : a.key, symptoms: [] })); }); }}>
+                    <span className="area-glyph"><AreaIcon area={a.key} /></span>
                     <strong>{a.label}</strong><small>{d.area === a.key ? 'Tap to change' : a.hint}</small>
                   </button>
                 ))}
@@ -208,27 +236,25 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
                   </label>
                 </>
               ) : null}
-              {tried && !ok ? <p className="error" role="alert">{d.area ? 'Tap at least one, or write it.' : 'Choose the closest one.'}</p> : null}
             </>
           ) : null}
 
           {step === 3 ? (
             <>
               <p className="flow-q">Question 2 of 3</p>
-              <h1>How long has it been?</h1>
+              <h1 tabIndex={-1}>How long has it been?</h1>
               <div className="flow-choices one" role="radiogroup" aria-label="How long">
                 {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k) => (
-                  <button key={k} type="button" role="radio" aria-checked={d.duration === k} onClick={() => { set('duration', k); haptic('light'); setTried(false); setStep(4); }}><strong>{DURATION_LABEL[k]}</strong></button>
+                  <button key={k} type="button" role="radio" aria-checked={d.duration === k} onClick={() => { set('duration', k); haptic('light'); go(4); }}><strong>{DURATION_LABEL[k]}</strong></button>
                 ))}
               </div>
-              {tried && !ok ? <p className="error" role="alert">Choose one.</p> : null}
             </>
           ) : null}
 
           {step === 4 ? (
             <>
               <p className="flow-q">Question 3 of 3</p>
-              <h1>How bad is it now?</h1>
+              <h1 tabIndex={-1}>How bad is it now?</h1>
               <div className="flow-choices one" role="radiogroup" aria-label="How bad">
                 {(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={d.severity === k} onClick={() => set('severity', k)}><strong>{SEVERITY_LABEL[k]}</strong>{self ? <small>{SEVERITY_HINT[k]}</small> : null}</button>
@@ -240,23 +266,12 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
                   <button key={f} type="button" aria-pressed={d.redFlags.includes(f)} className={d.redFlags.includes(f) ? 'on' : undefined} onClick={() => { set('redFlags', toggle(d.redFlags, f)); setAck(false); }}>{f}</button>
                 ))}
               </div>
-              {d.redFlags.length ? (
-                <div className="triage-alarm" role="alert">
-                  <strong>This may be an emergency.</strong>
-                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An online call cannot examine or treat this.</span>
-                  <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
-                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                    <span className="small">I understand. I still want a doctor’s advice while I arrange help.</span>
-                  </label>
-                </div>
-              ) : null}
-              {tried && !ok ? <p className="error" role="alert">{d.severity ? 'Read the warning, then tick the box.' : 'Choose how bad it is.'}</p> : null}
             </>
           ) : null}
 
           {step === 5 && d.area ? (
             <>
-              <h1>Ready to find your doctor</h1>
+              <h1 tabIndex={-1}>Ready to find your doctor</h1>
               <dl className="flow-sum">
                 <div><dt>Patient</dt><dd>{self ? 'Me' : d.name.trim()}, {age} years, {d.sex?.toLowerCase()}</dd></div>
                 <div><dt>Problem</dt><dd>{[...d.symptoms, d.note.trim()].filter(Boolean).join(', ') || careArea(d.area).label}</dd></div>
@@ -267,16 +282,28 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
               {routed !== d.area ? <p className="muted small">Patients under 13 are sent to a child doctor first.</p> : null}
               <p className="muted">
                 {!s ? '' : !s.available ? 'No doctor is online right now. Please try again soon or book a time.' : s.matching > 0
-                  ? `${s.matching} suitable doctor${s.matching === 1 ? ' is' : 's are'} online and will be alerted.`
-                  : `No ${area?.specialty.toLowerCase()} is online, so ${s.doctorsOnDuty} other doctor${s.doctorsOnDuty === 1 ? '' : 's'} will be alerted.`}
+                  ? `${plural(s.matching, 'suitable doctor')} ${s.matching === 1 ? 'is' : 'are'} online and will be alerted.`
+                  : `No ${area?.specialty.toLowerCase()} is online, so ${plural(s.doctorsOnDuty, 'other doctor')} will be alerted.`}
                 {s?.available ? ' If nobody can take the call, you are refunded automatically.' : ''}
               </p>
             </>
           ) : null}
-          {error ? <p className="notice bad" role="alert">{error}</p> : null}
         </div>
 
         <footer className="flow-foot">
+          {/* Said here and not among the answers, so it is on screen however far the list is scrolled. */}
+          {step === 4 && d.redFlags.length ? (
+            <div className="triage-alarm" role="alert">
+              <strong>This may be an emergency.</strong>
+              <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An online call cannot examine or treat this.</span>
+              <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
+                <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                <span className="small">I understand. I still want a doctor’s advice while I arrange help.</span>
+              </label>
+            </div>
+          ) : null}
+          {error ? <p className="notice bad" role="alert">{error}</p> : null}
+          {missing ? <p className="error" role="alert">{missing}</p> : null}
           <button type="submit" className="btn primary block" disabled={busy || (step === 5 && !ok)}>
             {busy ? 'One moment…' : step === 1 ? (d.photo ? 'Use this picture' : 'Skip the picture') : step === 5 ? `Pay ${fee} with bKash` : 'Next'}
           </button>

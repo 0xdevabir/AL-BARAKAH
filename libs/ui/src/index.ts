@@ -3,6 +3,7 @@ export { fmtDay, fmtRelative, fmtShortDay, fmtTime, fmtWeekday, fmtWhen, fmtWind
 export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';
+export { Crashed, Lost } from './Trouble.js';
 export { clearQueries, invalidate, mutate, type QueryResult, useQuery } from './query.js';
 export { ActionSheetHost, chooseAction, confirmAction, haptic, promptText, toast, Toaster } from './feedback.js';
 export { AreaChart, BarList, EmptyState, LargeTitle, MiniBars, SearchField, Skeleton, SkeletonList, StatTile, Switch } from './controls.js';

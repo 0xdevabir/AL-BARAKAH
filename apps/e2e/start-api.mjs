@@ -38,6 +38,7 @@ const env = {
   S3_IMAGES_PUBLIC_URL: 'http://localhost:59000/albarakah-e2e-images',
   BKASH_MODE: 'fake',
   DEMO_LOGIN: 'true',
+  STORE_URL: 'http://localhost:3000',
   CORS_ORIGINS: 'http://localhost:3000,http://localhost:3001,http://localhost:3002',
   AUTH_SERVICE_URL: 'http://127.0.0.1:4010',
   CORE_SERVICE_URL: 'http://127.0.0.1:4020',

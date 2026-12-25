@@ -24,6 +24,14 @@ export function ogImage({ title, line, note, photo, initials }: { title: string;
   );
 }
 
+/** The app's icon as a picture: phones cut their own corners, so it is drawn to the edge. */
+export function appIcon() {
+  return new ImageResponse(
+    <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1273d6, #084c95)' }}><Cross size={300} color="#fff" /></div>,
+    { width: 512, height: 512 },
+  );
+}
+
 function Cross({ size, color }: { size: number; color: string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24"><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill={color} /></svg>;
 }

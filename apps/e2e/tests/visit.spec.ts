@@ -163,3 +163,56 @@ test('a patient sees the next visit first, and can cancel it in one step', async
   await expect.poll(async () => (await customer('GET', `/consultations/${visit.id}`)).status).toBe('CANCELLED');
   expect(problems).toEqual([]);
 });
+
+test('a patient asks for a doctor now, is warned about an emergency in plain sight, pays and can cancel', async ({ page }) => {
+  test.setTimeout(120_000);
+  const doctor = await apiAs('DOCTOR');
+  await doctor('PUT', '/doctor/duty', { onDuty: true });
+  const problems = watch(page);
+  await page.setViewportSize(PHONE);
+  await signIn(page);
+  await page.goto(`${STORE}/doctors`);
+  await page.getByRole('button', { name: /^Start now/ }).click();
+  const flow = page.getByRole('dialog', { name: 'Talk to a doctor' });
+  const next = flow.getByRole('button', { name: 'Next' });
+
+  await expect(flow.getByRole('heading', { name: 'Who needs the doctor?' })).toBeFocused();
+  await flow.getByLabel('Your age').fill('');
+  await next.click();
+  await expect(flow.getByRole('alert')).toContainText('Fill in the age and sex');
+  await flow.getByLabel('Your age').fill('37');
+  await flow.getByRole('radio', { name: 'Male', exact: true }).click();
+  await next.click();
+  await flow.getByRole('button', { name: 'Skip the picture' }).click();
+  await flow.getByRole('radio', { name: /^Heart/ }).click();
+  await expect(flow.locator('.flow-area')).toHaveCount(1);
+  await flow.locator('.triage-pills button').first().click();
+  await next.click();
+  await flow.getByRole('radio', { name: 'Since today' }).click();
+  await flow.getByRole('radio', { name: /^Moderate/ }).click();
+
+  const flag = flow.getByRole('button', { name: 'Chest pain or pressure' });
+  await flag.click();
+  // Not just on the page: on the screen, without scrolling, and nothing goes on until it is answered.
+  await expect(flow.getByText('This may be an emergency.')).toBeInViewport({ ratio: 1 });
+  await expect(flow.getByRole('link', { name: '999' })).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(flow.getByText('Read the warning, then tick the box.')).toBeInViewport({ ratio: 1 });
+  await shot(page, 'm_alarm');
+  await flag.click();
+  await next.click();
+  await flow.getByRole('button', { name: /^Pay/ }).click();
+  await page.locator('a[href*="status=success"]').click();
+
+  await expect(page.locator('.seeking')).toBeVisible({ timeout: 30_000 });
+  await shot(page, 'm_seeking');
+  await page.getByRole('button', { name: 'Details or cancel' }).click();
+  await expect(page.locator('.seeking')).toHaveCount(0);
+  await shot(page, 'm_details');
+  await page.getByRole('button', { name: /^Cancel/ }).first().click();
+  await page.locator('dialog[open], .action-sheet').getByRole('button', { name: /cancel/i }).first().click();
+  await expect(page.getByText(/cancelled/i).first()).toBeVisible();
+  await shot(page, 'm_cancelled');
+  await doctor('PUT', '/doctor/duty', { onDuty: false });
+  expect(problems).toEqual([]);
+});

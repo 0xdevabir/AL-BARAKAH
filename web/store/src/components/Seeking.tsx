@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { PushAsk } from '@/components/PushAsk';
 
 /** The whole screen while every suitable doctor's device rings. Closing it leaves the request running. */
-export function Seeking({ since, minutes, photoUrl, initial, areaLabel, onHide }: {
-  since: string | null; minutes: number; photoUrl?: string | null; initial: string; areaLabel?: string | null; onHide: () => void;
+export function Seeking({ since, minutes, photoUrl, initial, onHide }: {
+  since: string | null; minutes: number; photoUrl?: string | null; initial: string; onHide: () => void;
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -26,7 +26,7 @@ export function Seeking({ since, minutes, photoUrl, initial, areaLabel, onHide }
       <p>
         {late
           ? 'This is taking longer than usual. We are still ringing doctors, and you are refunded automatically if nobody can take the call.'
-          : `Every ${areaLabel ? `${areaLabel.toLowerCase()} ` : ''}doctor online is being rung now. Someone usually answers within ${minutes} minutes.`}
+          : `Every suitable doctor online is being rung now. Someone usually answers within ${minutes} minutes.`}
       </p>
       <strong className="seeking-time" aria-hidden="true">{String(Math.floor(sec / 60)).padStart(2, '0')}:{String(sec % 60).padStart(2, '0')}</strong>
       <PushAsk className="seeking-push" text="Leaving this screen? Let your phone ring when the doctor calls." />

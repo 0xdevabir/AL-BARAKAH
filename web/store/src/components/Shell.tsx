@@ -1,6 +1,6 @@
 'use client';
 
-import { CallAlerts, haptic, Link, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
+import { CallAlerts, haptic, Link, NavPill, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -137,6 +137,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </Link>
             <div className="topbar-search">{showMedSearch && <SearchBox />}</div>
             <nav className="topbar-nav" aria-label="Main">
+              <NavPill at={pathname} />
               {hotline ? (
                 <a className="topbar-hotline" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
                   <PhoneIcon />

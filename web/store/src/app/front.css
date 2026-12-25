@@ -167,8 +167,6 @@
 .book-bar small { display: block; color: var(--muted); font-size: 0.8rem; }
 .book-bar strong { font-variant-numeric: tabular-nums; }
 .shell:has(.book-bar.on) .fabs { opacity: 0; pointer-events: none; }
-.doctor-gone h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 650; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
-.doctor-gone p { max-width: 56ch; margin: 14px 0 24px; color: var(--muted); line-height: 1.55; }
 
 @media (hover: hover) {
   .fp-docs .dc-card:hover, .doc-list .dc-card:hover { box-shadow: 0 0 0 1px rgb(15 34 54 / 0.06), 0 26px 44px -28px rgb(15 34 54 / 0.55); }

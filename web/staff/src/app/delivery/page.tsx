@@ -530,7 +530,7 @@ function JobDetail({ stop, fix, pickup, now, start, fail, handOver, respond }: {
             <span className="trip-dot store" />
             <span className="grow">
               <strong>Pick up at the pharmacy</strong>
-              <small>{pickup?.address || 'Al-Barakah pharmacy counter'}</small>
+              <small>{pickup?.address || 'BarakaBari pharmacy counter'}</small>
             </span>
           </li>
           <li>

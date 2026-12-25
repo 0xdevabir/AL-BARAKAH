@@ -2,7 +2,8 @@
 
 import { formatTk } from '@albarakah/domain';
 import { ChannelIcon, DoctorPhoto, fmtTime, haptic, Link, Skeleton, useRouter } from '@albarakah/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
 import { byDay, CHANNEL, type Channel, dayName, type Doctor, partsOf, type Slot } from '@/lib/doctors';
 import { keepNote, noteFor } from '@/lib/opened';
@@ -28,7 +29,17 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
   const [slot, setSlot] = useState<Slot | null>(null);
   const [channel, setChannel] = useState<Channel>(doctor.channels.find((c) => c === via) ?? doctor.channels[0] ?? 'GOOGLE_MEET');
   const [reason, setReason] = useState('');
-  const [step, setStep] = useState<'time' | 'review'>('time');
+  const [step, setStepNow] = useState<'time' | 'review'>('time');
+  const [turn, setTurn] = useState<'on' | 'back'>();
+  const box = useRef<HTMLDivElement>(null);
+  const setStep = (to: 'time' | 'review') => {
+    const sheet = box.current?.closest<HTMLElement>('.sheet');
+    const from = sheet?.offsetHeight;
+    flushSync(() => { setTurn(to === 'review' ? 'on' : 'back'); setStepNow(to); });
+    sheet?.querySelector('.sheet-body')?.scrollTo(0, 0);
+    // The two steps differ in length: the sheet grows or shrinks to the next one instead of jumping.
+    if (sheet && from && !matchMedia('(prefers-reduced-motion: reduce)').matches) sheet.animate([{ height: `${from}px` }, { height: `${sheet.offsetHeight}px` }], { duration: 460, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,7 +54,7 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
     setDayKey((wanted && days.find((d) => d.slots.includes(wanted))?.key) ?? days[0].key);
     if (wanted) {
       setSlot(wanted);
-      if (resume) setStep('review');
+      if (resume) setStepNow('review');
     } else if (at) setError('That time has just been taken. Please pick another.');
   }, [days, dayKey, slots, at, resume]);
   const day = days.find((d) => d.key === dayKey) ?? days[0];
@@ -97,14 +108,14 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
 
   const steps = (
     <ol className="book-steps" aria-label="Steps">
-      <li className={step === 'time' ? 'on' : 'done'} onClick={() => setStep('time')}>Time</li>
+      <li className={step === 'time' ? 'on' : 'done'}>{step === 'time' ? 'Time' : <button type="button" onClick={() => setStep('time')}>Time</button>}</li>
       <li className={step === 'review' ? 'on' : undefined}>Review &amp; pay</li>
     </ol>
   );
 
   if (step === 'review' && slot) {
     return (
-      <div className="stack book">
+      <div className="stack book" ref={box} data-turn={turn}>
         {steps}
         {head}
         <div className="book-summary">
@@ -124,16 +135,18 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
           </p>
         ) : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
-        <button className="btn primary block" type="button" disabled={busy} onClick={() => void book()}>
-          {busy ? 'Booking…' : user ? `Pay ${formatTk(fee)} with bKash` : 'Sign in to book this time'}
-        </button>
         <button className="btn ghost block small" type="button" onClick={() => setStep('time')}>Change time</button>
+        <div className="book-go">
+          <button className="btn primary block" type="button" disabled={busy} onClick={() => void book()}>
+            {busy ? 'Booking…' : user ? `Pay ${formatTk(fee)} with bKash` : 'Sign in to book this time'}
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="stack book">
+    <div className="stack book" ref={box} data-turn={turn}>
       {steps}
       {head}
 
@@ -201,9 +214,11 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
       </div>
 
       {error ? <p className="error" role="alert">{error}</p> : null}
-      <button className="btn primary block" type="button" disabled={!slot} onClick={() => setStep('review')}>
-        {slot ? `Continue with ${dayName(slot.start).replace(/^To/, 'to')}, ${fmtTime(slot.start)}` : 'Pick a time to continue'}
-      </button>
+      <div className="book-go">
+        <button className="btn primary block" type="button" disabled={!slot} onClick={() => setStep('review')}>
+          {slot ? `Continue with ${dayName(slot.start).replace(/^To/, 'to')}, ${fmtTime(slot.start)}` : 'Pick a time to continue'}
+        </button>
+      </div>
     </div>
   );
 }

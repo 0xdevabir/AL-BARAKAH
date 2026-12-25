@@ -12,6 +12,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: 'BarakaBari: see a doctor without leaving home', template: '%s | BarakaBari' },
   description: 'Talk to a registered doctor by video, get your prescription, and have the medicines brought to your door in Bangladesh.',
+  icons: { icon: { url: '/icon.svg', type: 'image/svg+xml' }, apple: '/app-icon' },
+  appleWebApp: { capable: true, title: 'BarakaBari', statusBarStyle: 'default' },
   openGraph: { siteName: 'BarakaBari', type: 'website', locale: 'en_BD' },
   twitter: { card: 'summary_large_image' },
 };

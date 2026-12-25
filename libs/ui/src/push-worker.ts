@@ -10,8 +10,8 @@ self.addEventListener('push', (e) => {
   let m = {};
   try { m = e.data.json(); } catch { return; }
   const call = String(m.tag || '').startsWith('call-') || String(m.tag || '').startsWith('request-');
-  e.waitUntil(self.registration.showNotification(m.title || 'Al Barakah', {
-    body: m.body || '', tag: m.tag || undefined, renotify: !!m.tag, requireInteraction: call,
+  e.waitUntil(self.registration.showNotification(m.title || 'BarakaBari', {
+    body: m.body || '', tag: m.tag || undefined, icon: '/app-icon', renotify: !!m.tag, requireInteraction: call,
     vibrate: call ? [400, 200, 400, 200, 400] : [200], data: { link: m.link || '/' },
   }));
 });

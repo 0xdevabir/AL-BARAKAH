@@ -110,7 +110,7 @@ export async function seedDemo(prisma: Prisma) {
       create: {
         userId: user.id, bmdcNo: `DEMO-${String(n).padStart(4, '0')}`, specialty: d.specialty, feePoisha: d.fee, bio: d.bio,
         qualifications: d.degrees, experienceYears: d.years, workplace: 'Demo hospital', languages: ['Bangla', 'English'],
-        onboardedAt: now, channels: ['IN_APP'],
+        onboardedAt: now, channels: n % 3 ? ['GOOGLE_MEET'] : ['GOOGLE_MEET', 'WHATSAPP'], whatsapp: phone(100 + n),
         availability: { create: d.days.map((weekday) => ({ weekday, startMinute: d.from * 60, endMinute: (d.from + d.hours) * 60, slotMinutes: 20 })) },
       },
     });
@@ -130,7 +130,7 @@ export async function seedDemo(prisma: Prisma) {
     const endedAt = new Date(v.startsAt.getTime() + seconds * 1000);
     const c = await prisma.consultation.create({
       data: {
-        code: v.code, doctorId: v.doctorId, customerId: v.customerId, kind: v.kind, channel: 'IN_APP', status, feePoisha: v.fee,
+        code: v.code, doctorId: v.doctorId, customerId: v.customerId, kind: v.kind, channel: v.kind === 'INSTANT' ? 'IN_APP' : 'GOOGLE_MEET', status, feePoisha: v.fee,
         startsAt: v.startsAt, endsAt: new Date(v.startsAt.getTime() + 20 * 60_000), acceptedAt: v.startsAt, createdAt: new Date(v.startsAt.getTime() - between(1, 9) * 60_000),
         reason: symptoms.join(', '), patientPhone: v.patientPhone, specialty: v.area, callSeconds: seconds,
         triage: { forWhom: 'SELF', age: v.age, sex: v.sex, area: v.area, symptoms, duration: pick(['TODAY', 'DAYS', 'WEEK']), severity: pick(['MILD', 'MILD', 'MODERATE']), redFlags: [] },

@@ -1,9 +1,10 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, move, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { calendarLink, CHANNEL, countdown, dayName } from '@/lib/doctors';
@@ -223,7 +224,7 @@ export default function BookingDetailPage() {
           />
         ) : null}
         {seeking && !seekHidden ? (
-          <Seeking since={b.waitingSince ?? null} minutes={b.responseMinutes ?? 10} photoUrl={b.photoUrl} initial={(b.patientName ?? user?.name ?? '?').slice(0, 1).toUpperCase()} areaLabel={b.areaLabel} onHide={() => setSeekHidden(true)} />
+          <Seeking since={b.waitingSince ?? null} minutes={b.responseMinutes ?? 10} photoUrl={b.photoUrl} initial={(b.patientName ?? user?.name ?? '?').slice(0, 1).toUpperCase()} onHide={() => move('seek', () => flushSync(() => setSeekHidden(true)))} />
         ) : null}
 
         {/* While the visit is on, the call panel already covers its own call; list follow-ups or extra calls. */}
