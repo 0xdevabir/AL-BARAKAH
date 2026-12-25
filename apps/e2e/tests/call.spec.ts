@@ -104,6 +104,19 @@ test('a doctor and a medical centre talk on a video call', async ({ browser }) =
   await expect(kiosk.locator('.vcall.quiet')).toBeVisible({ timeout: 10_000 });
   await shot(kiosk, '5-kiosk-quiet');
 
+  // At the kiosk a call can shrink into the page and leaves the chat beside it uncovered.
+  await kiosk.mouse.move(420, 420);
+  await kiosk.getByRole('button', { name: 'Make the call smaller' }).click();
+  await expect(kiosk.locator('.vcall.wide')).toHaveCount(0);
+  await playing(kiosk.locator('.vc-remote'));
+  await kiosk.waitForTimeout(700);
+  await shot(kiosk, '5-kiosk-small');
+  const fit = await kiosk.evaluate(() => {
+    const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    return { call: box('.vcall').height, space: box('.sess-live > :first-child').height };
+  });
+  expect(Math.abs(fit.call - fit.space)).toBeLessThan(2);
+
   await desk.locator('.vcall').hover();
   await desk.locator('.vcall').getByRole('button', { name: 'End' }).click();
   await expect(kiosk.getByText(/Call ended/).first()).toBeVisible();

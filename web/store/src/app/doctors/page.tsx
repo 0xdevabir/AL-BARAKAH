@@ -1,10 +1,9 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, formatTk } from '@albarakah/domain';
-import { DoctorCard, DoctorProfileView, SearchField, Sheet, SkeletonList } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, DoctorCard, DoctorProfileView, SearchField, Sheet, SkeletonList } from '@albarakah/ui';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { AREA_HUE, AreaIcon } from '@/components/AreaIcon';
 import { BookDoctor } from '@/components/BookDoctor';
 import { InstantConsult } from '@/components/InstantConsult';
 import { useApi, useGet } from '@/lib/api';

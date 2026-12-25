@@ -1,10 +1,9 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey } from '@albarakah/domain';
-import { DoctorPhoto } from '@albarakah/ui';
+import { AreaIcon, DoctorPhoto } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AreaIcon } from '@/components/AreaIcon';
 import { type Doctor, doctorHaystack, doctorInArea, nextLine } from '@/lib/doctors';
 
 const HINTS = ['fever', 'skin rash', 'child doctor', 'gastric pain', 'blood pressure', 'anxiety', 'eye problem'];

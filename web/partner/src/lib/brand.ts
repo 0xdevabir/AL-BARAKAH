@@ -43,7 +43,7 @@ export function normalisePhone(raw: string) {
 export interface SessionRow {
   id: string; code: string; status: string; createdAt: string; startsAt: string; endsAt: string; acceptedAt: string | null;
   specialty: string | null; patientName: string | null; memberId: string | null; reason: string | null; feePoisha: number;
-  areaLabel: string; doctor: string | null; doctorSpecialty: string | null; sentBy: string;
+  areaLabel: string; doctor: string | null; doctorSpecialty: string | null; doctorPhoto: string | null; sentBy: string;
 }
 
 export type Stage = 'waiting' | 'live' | 'done' | 'missed' | 'cancelled';

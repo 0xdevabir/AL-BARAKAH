@@ -56,6 +56,8 @@ export default function LoginPage() {
   /** The one sign-in for everyone: customers go back to the store, staff and partners to their own portal. */
   function goOn(u: { role: string; mfa?: boolean; totpEnabled?: boolean }, fallback: string) {
     if (u.role === 'ADMIN' && !u.mfa) return startTwoFactor(u);
+    // Signing in reaches here twice (the form, and the effect below); a second redirect would cancel the first.
+    if (leaving.current) return;
     leaving.current = true;
     const next = nextParam();
     const portal = portalPath(u, next);

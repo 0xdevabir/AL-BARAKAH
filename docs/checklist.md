@@ -11,10 +11,10 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [ ] TURN server on the live site, needed for many calls on mobile data (`TURN_URLS`, `TURN_SECRET`)
 
 ## B. Medical centre kiosk
-- [ ] Desk: today's patients and the start button
-- [ ] New visit: name, photo, area, symptoms, how long, warning signs, with motion in both directions
-- [ ] Finding a doctor → doctor found → call
-- [ ] Prescription, QR hand-over and finish screen
+- [x] Desk: today's patients and the start button
+- [x] New visit: name, photo, area, symptoms, how long, warning signs, with motion in both directions
+- [x] Finding a doctor → doctor found → call
+- [x] Prescription, QR hand-over and finish screen
 - [ ] Patients, patient record, history, reports, billing, bill, team
 
 ## 1. Foundation

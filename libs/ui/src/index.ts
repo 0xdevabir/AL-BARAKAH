@@ -18,3 +18,4 @@ export { type PushState, usePush } from './push.js';
 export { chime, startRing } from './ring.js';
 export { type JpegPage, makePdf, pdfJpegPages } from './pdf.js';
 export { detectPaper, enhance, loadPhoto, type Pt, type Quad, type ScanMode, toJpeg, warp } from './scan.js';
+export { AREA_HUE, AreaIcon } from './AreaIcon.js';

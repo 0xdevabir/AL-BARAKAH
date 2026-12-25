@@ -2,6 +2,7 @@ import { ActionSheetHost, Toaster } from '@albarakah/ui';
 import type { Metadata, Viewport } from 'next';
 import '@albarakah/ui/styles.css';
 import './partner.css';
+import './kiosk.css';
 
 export const metadata: Metadata = {
   title: 'Doctor desk · BarakaBari partners',

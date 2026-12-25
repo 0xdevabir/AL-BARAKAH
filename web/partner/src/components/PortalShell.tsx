@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect } from 'react';
 import { BrandMark } from '@/components/BrandMark';
 import { api, useApi, useGet } from '@/lib/api';
 import { applyBrand, brandName, type Me, rememberSlug } from '@/lib/brand';
+import { pageShown } from '@/lib/motion';
 import { toMainSite, toSignIn } from '@/lib/portal';
 
 const MeContext = createContext<Me | null>(null);
@@ -41,6 +42,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     rememberSlug(me.org.slug);
     document.title = `${brandName(me.org)} · Doctor desk`;
   }, [me]);
+
+  useEffect(pageShown, [pathname]);
 
   async function signOut() {
     if (!(await confirmAction({ title: 'Sign out of the desk?', confirm: 'Sign out' }))) return;

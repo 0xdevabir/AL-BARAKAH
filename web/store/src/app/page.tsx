@@ -1,7 +1,6 @@
 import { CARE_AREAS, formatTk } from '@albarakah/domain';
-import { DoctorPhoto } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, DoctorPhoto } from '@albarakah/ui';
 import Link from 'next/link';
-import { AREA_HUE, AreaIcon } from '@/components/AreaIcon';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { DoctorFinder } from '@/components/DoctorFinder';
 import { type Doctor, doctorInArea, freeToday, nextLine } from '@/lib/doctors';

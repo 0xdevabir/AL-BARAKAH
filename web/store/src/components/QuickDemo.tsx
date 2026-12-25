@@ -1,17 +1,14 @@
 'use client';
 
 import { toast } from '@albarakah/ui';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
-import { portalHref, portalPath } from '@/lib/portal';
 
 const LABEL: Record<string, string> = { CUSTOMER: 'Customer', RIDER: 'Rider', DOCTOR: 'Doctor', PARTNER: 'Partner', ADMIN: 'Admin' };
 
 /** One-tap sign-in to each demo account the server allows; renders nothing when demo sign-in is off. */
 export function QuickDemo() {
   const { api } = useApi();
-  const router = useRouter();
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -27,12 +24,8 @@ export function QuickDemo() {
   async function signIn(role: string) {
     setBusy(role);
     try {
+      // The page around these buttons sends a signed-in person on; a second redirect from here would cancel it.
       await api.demoLogin(role);
-      const portal = portalPath(api.user);
-      if (!portal) return router.refresh();
-      const to = portalHref(portal);
-      if (to.go) window.location.replace(to.href);
-      else router.replace('/');
     } catch (err) {
       toast((err as Error).message || 'Demo sign-in is unavailable', 'bad');
       setBusy(null);

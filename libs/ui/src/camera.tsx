@@ -2,13 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
-import { haptic } from './feedback.js';
+import { haptic, toast } from './feedback.js';
 
-/** Sends the picture taken before a visit to private storage and returns its key for the session. */
-export async function uploadVisitPhoto(api: ApiClient, blob: Blob): Promise<string> {
+/**
+ * Sends the picture taken before a visit to private storage and returns its key for the session. A picture that
+ * will not go through in 20 seconds is left out and the person told: it must never keep someone from a doctor.
+ */
+export async function uploadVisitPhoto(api: ApiClient, blob: Blob): Promise<string | undefined> {
+  try {
+    return await send(api, blob);
+  } catch {
+    toast('The picture could not be sent. The doctor will see you on the call.', 'bad');
+    return undefined;
+  }
+}
+
+async function send(api: ApiClient, blob: Blob): Promise<string> {
   const { key, url } = await api.post<{ key: string; url: string }>('/visit-photos/upload-url', { contentType: 'image/jpeg' });
-  const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blob });
-  if (!put.ok) throw new Error('The photo could not be sent. Please try again.');
+  const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blob, signal: AbortSignal.timeout(20_000) });
+  if (!put.ok) throw new Error(`storage answered ${put.status}`);
   return key;
 }
 

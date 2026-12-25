@@ -4,11 +4,15 @@ import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
 import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDay, fmtTime, haptic, invalidate, QrCard, SkeletonList, toast, useCall } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { BrandMark } from '@/components/BrandMark';
+import { Face, Tick } from '@/components/Face';
 import { useMe } from '@/components/PortalShell';
+import { Seek } from '@/components/Seek';
 import { api, useGet } from '@/lib/api';
-import { brandName, since, STAGE_LABEL, stageOf } from '@/lib/brand';
+import { brandName, since, type Stage, STAGE_LABEL, stageOf } from '@/lib/brand';
+import { goTo, handedOver, move } from '@/lib/motion';
 
 interface RxItem { medicine: string; dose: string; frequency: string; days: number; instructions: string }
 interface Session {
@@ -46,16 +50,31 @@ export default function SessionPage() {
     if (stage) setFinal(!['waiting', 'live'].includes(stage));
   }, [stage]);
 
-  // Tell the desk the moment a doctor picks the patient up.
-  const [seenStage, setSeenStage] = useState<string | null>(null);
+  // Two moments worth showing, only when they happen in front of the patient: the doctor answers, the prescription lands.
+  const [seen, setSeen] = useState<Stage | null>(null);
+  const [meeting, setMeeting] = useState(false);
+  const [justDone, setJustDone] = useState(false);
+  if (stage && stage !== seen) {
+    setSeen(stage);
+    setMeeting(seen === 'waiting' && stage === 'live');
+    if (seen === 'live' && stage === 'done') setJustDone(true);
+  }
+  const join = () => move('join', () => flushSync(() => setMeeting(false)));
   useEffect(() => {
-    if (!stage) return;
-    if (seenStage === 'waiting' && stage === 'live') {
-      haptic('success');
-      toast('A doctor is here. The call starts now.');
-    }
-    setSeenStage(stage);
-  }, [stage, seenStage]);
+    if (!meeting) return;
+    haptic('success');
+    const t = setTimeout(join, 3_000);
+    return () => clearTimeout(t);
+  }, [meeting]);
+  useEffect(() => {
+    if (justDone) haptic('success');
+  }, [justDone]);
+
+  // The signed picture link changes on every refresh; keeping the first one stops it from reloading.
+  const hand = handedOver(id);
+  const kept = useRef<string | null>(null);
+  kept.current ??= hand?.photo ?? s?.photoUrl ?? null;
+  const photo = kept.current;
 
   async function cancel() {
     if (!(await confirmAction({ title: 'Take this patient off the board?', message: 'Doctors will no longer see the request.', confirm: 'Cancel request', destructive: true }))) return;
@@ -64,7 +83,7 @@ export default function SessionPage() {
       await api.post(`/partner/sessions/${id}/cancel`);
       invalidate('/partner/sessions');
       toast('Request cancelled');
-      router.replace('/desk');
+      goTo('close', () => router.replace('/desk'));
     } catch (err) {
       toast((err as Error).message, 'bad');
     } finally {
@@ -72,39 +91,44 @@ export default function SessionPage() {
     }
   }
 
+  const away = () => goTo('away', () => router.push('/desk'));
+
   if (error) return <div className="page"><p className="error">{error.message}</p><Link href="/desk" className="btn">Back to the desk</Link></div>;
-  if (!s || !stage) return <div className="page"><SkeletonList rows={4} /></div>;
+  if (!s || !stage) {
+    if (hand) return <Seek name={hand.name} photo={photo} code={hand.code} online={null} minutes={null} waitedMs={0} danger={false} doctor={null} busy={busy} onAway={away} onCancel={() => void cancel()} onContinue={join} />;
+    return <div className="page"><SkeletonList rows={4} /></div>;
+  }
 
   const step = stage === 'waiting' ? 0 : stage === 'live' ? 1 : stage === 'done' ? 3 : -1;
   const waitedMs = s.waitingSince ? now - new Date(s.waitingSince).getTime() : 0;
-  const mm = Math.floor(waitedMs / 60_000);
-  const ss = Math.floor((waitedMs % 60_000) / 1000);
   const rx = s.prescription;
   const first = s.patientName?.split(/\s+/)[0] ?? 'you';
 
-  if (stage === 'waiting') {
+  if (stage === 'waiting' || meeting) {
     return (
-      <div className="seek" role="status" aria-live="polite">
-        <span className="seek-code mono">{s.code}</span>
-        <div className="seek-radar" aria-hidden="true">
-          <i /><i /><i /><i />
-          <span className="seek-face">{s.photoUrl ? <img src={s.photoUrl} alt="" /> : (s.patientName ?? '?').slice(0, 1).toUpperCase()}</span>
-        </div>
-        <h1>Finding a doctor for {first}</h1>
-        <p>
-          {s.doctorsOnline
-            ? `${s.doctorsOnline} doctor${s.doctorsOnline === 1 ? ' is' : 's are'} online and ringing now. Someone usually answers within ${s.responseMinutes} minutes.`
-            : 'We are alerting our doctors on their phones. The first one free will answer, please stay close.'}
-        </p>
-        <strong className="mono seek-timer">{String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</strong>
-        {s.triage?.redFlags.length ? <p className="seek-alarm">Do not wait here with danger signs. Tell the staff, or call <a href="tel:999">999</a>.</p> : null}
-        <div className="seek-actions">
-          <Link href="/desk">Wait in the background</Link>
-          <button type="button" disabled={busy} onClick={() => void cancel()}>Cancel</button>
-        </div>
-      </div>
+      <Seek
+        name={s.patientName ?? noun} photo={photo} code={s.code} online={s.doctorsOnline} minutes={s.responseMinutes} waitedMs={waitedMs}
+        danger={!!s.triage?.redFlags.length} doctor={meeting ? s.doctor : null} busy={busy} onAway={away} onCancel={() => void cancel()} onContinue={join}
+      />
     );
   }
+
+  const sent = s.triage ? (
+    <section className="card-soft no-print">
+      <h3>Sent to the doctor</h3>
+      <dl className="kv">
+        <dt>Problem</dt><dd>{[...s.triage.symptoms].join(', ') || s.areaLabel}</dd>
+        <dt>Since</dt><dd>{DURATION_LABEL[s.triage.duration]}, {SEVERITY_LABEL[s.triage.severity].toLowerCase()}</dd>
+        {s.triage.redFlags.length ? <><dt>Warning signs</dt><dd className="error">{s.triage.redFlags.join(', ')}</dd></> : null}
+        {s.reason && !(s.triage.symptoms.length && s.reason.endsWith(s.triage.symptoms.join(', '))) ? <><dt>Notes</dt><dd>{s.reason}</dd></> : null}
+        <dt>Sent by</dt><dd>{s.sentBy}, {fmtTime(s.createdAt)} ({since(s.createdAt, now)} ago)</dd>
+      </dl>
+    </section>
+  ) : null;
+  const hasRx = !!rx?.items.length || s.rxPhotos.length > 0;
+  const panel = s.doctor && (stage === 'live' || (stage === 'done' && call.phase !== 'idle')) ? (
+    <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText="The doctor calls you here. You can also call them." />
+  ) : null;
 
   return (
     <div className="page stack">
@@ -113,66 +137,55 @@ export default function SessionPage() {
         <span className="mono muted">{s.code}</span>
       </div>
 
-      <section className={`sess-hero ${stage} no-print rise`}>
-        <div className="sess-who">
-          <span className="ticket-avatar lg">{s.photoUrl ? <img src={s.photoUrl} alt="" /> : (s.patientName ?? '?').slice(0, 1).toUpperCase()}</span>
-          <span className="grow" style={{ minWidth: 0 }}>
-            <strong>{s.patientName ?? noun}</strong>
-            <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(' · ')}</small>
+      {stage === 'done' ? (
+        <section className={`finish no-print${justDone ? ' fresh' : ''}`}>
+          <span className="finish-mark"><Face name={s.patientName} photo={photo} className="sess-me" /><Tick /></span>
+          <span className="grow">
+            <h1>All done, {first}</h1>
+            <p>{hasRx ? 'Take the prescription with you: print it, or scan the code with a phone.' : 'The doctor has finished this visit. No medicine was prescribed.'}</p>
           </span>
-          {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">Profile</Link> : null}
-          <span className={`stage-chip ${stage}`}>{STAGE_LABEL[stage]}</span>
-        </div>
-
-        {step >= 0 ? (
-          <ol className="sess-steps">
-            {STEPS.map((t, i) => <li key={t} className={i < step ? 'done' : i === step ? 'on' : undefined}><i />{t}</li>)}
-          </ol>
-        ) : null}
-
-        {stage === 'live' && s.doctor ? <DoctorLine d={s.doctor} /> : null}
-
-        {stage === 'missed' ? <p className="sess-note">The doctor marked this call as missed. Send the {noun.toLowerCase()} again from the desk if they still need care.</p> : null}
-        {stage === 'cancelled' ? <p className="sess-note">This request was cancelled.</p> : null}
-      </section>
-
-      {s.doctor && (stage === 'live' || (stage === 'done' && call.phase !== 'idle')) ? (
-        <div className="no-print">
-          <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText="The doctor calls you here. You can also call them." />
-        </div>
-      ) : null}
-      {stage === 'live' ? (
-        <section className="sess-chat no-print">
-          <ChatPanel api={api} consultationId={id} phoneCode />
+          <span className="finish-do">
+            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn ghost">Profile</Link> : null}
+            <button type="button" className="btn" onClick={() => window.print()}>Print</button>
+            <button type="button" className="btn primary" onClick={() => goTo('close', () => router.push('/desk'))}>Next {noun.toLowerCase()}</button>
+          </span>
         </section>
-      ) : null}
-      {stage === 'done' ? (
-        <Link href="/desk" className="finish-btn no-print">
-          <span><strong>All done, {first}</strong><small>{rx?.items.length || s.rxPhotos.length ? 'Print the prescription or scan the code below first' : 'The doctor has finished this visit'}</small></span>
-          <b>Next {noun.toLowerCase()}</b>
-        </Link>
+      ) : (
+        <section className={`sess-hero ${stage} no-print`}>
+          <div className="sess-who">
+            <Face name={s.patientName} photo={photo} className="sess-me" />
+            <span className="grow" style={{ minWidth: 0 }}>
+              <strong>{s.patientName ?? noun}</strong>
+              <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(' · ')}</small>
+            </span>
+            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">Profile</Link> : null}
+            <span className={`stage-chip ${stage}`}>{STAGE_LABEL[stage]}</span>
+          </div>
+
+          {step >= 0 ? (
+            <ol className="sess-steps">
+              {STEPS.map((t, i) => <li key={t} className={i < step ? 'done' : i === step ? 'on' : undefined}><i />{t}</li>)}
+            </ol>
+          ) : null}
+
+          {stage === 'live' && s.doctor ? <DoctorLine d={s.doctor} /> : null}
+
+          {stage === 'missed' ? <p className="sess-note">The doctor marked this call as missed. Send the {noun.toLowerCase()} again from the desk if they still need care.</p> : null}
+          {stage === 'cancelled' ? <p className="sess-note">This request was cancelled.</p> : null}
+        </section>
+      )}
+
+      {/* One wrapper for both stages, so a call still running when the visit is closed is not cut. */}
+      {panel || stage === 'live' ? (
+        <div className={`no-print${stage === 'live' ? ' sess-live' : ''}`}>
+          <div>{panel}</div>
+          {stage === 'live' ? <section className="sess-chat"><ChatPanel api={api} consultationId={id} phoneCode /></section> : null}
+        </div>
       ) : null}
 
       {stage === 'done' ? (
-        <>
-          <div className="no-print">
-            <QrCard
-              api={api}
-              path={`/partner/sessions/${id}/share`}
-              title={`Hand the ${noun.toLowerCase()} their prescription`}
-              text={`They scan this with their phone camera to keep the prescription, scanned pages and ${s.nextCall ? 'their follow-up call' : 'any follow-up call'} on their own phone. No app or sign-in needed. It is printed on the slip too.`}
-            />
-          </div>
-          {s.nextCall ? (
-            <p className="notice no-print" style={{ margin: 0 }}>
-              Follow-up call booked for {fmtDay(s.nextCall.startsAt)}, {fmtTime(s.nextCall.startsAt)}. The {noun.toLowerCase()} joins from the QR page{s.patientPhone ? ' and gets an SMS' : ''}.
-            </p>
-          ) : null}
-          <div className="row between no-print">
-            <h2 className="h2">Prescription</h2>
-            <button type="button" className="btn primary small brand-btn" onClick={() => window.print()}>Print</button>
-          </div>
-          <article className="rx-sheet rise">
+        <div className="sess-done">
+          <article className={`rx-sheet${justDone ? ' fresh' : ''}`}>
             <header className="rx-head">
               <BrandMark brand={me.org} size={52} />
               <span className="grow">
@@ -236,21 +249,22 @@ export default function SessionPage() {
               </span>
             </footer>
           </article>
-        </>
-      ) : null}
-
-      {s.triage ? (
-        <section className="card-soft no-print">
-          <h3>Sent to the doctor</h3>
-          <dl className="kv">
-            <dt>Problem</dt><dd>{[...s.triage.symptoms].join(', ') || s.areaLabel}</dd>
-            <dt>Since</dt><dd>{DURATION_LABEL[s.triage.duration]} · {SEVERITY_LABEL[s.triage.severity]}</dd>
-            {s.triage.redFlags.length ? <><dt>Warning signs</dt><dd className="error">{s.triage.redFlags.join(', ')}</dd></> : null}
-            {s.reason && !(s.triage?.symptoms.length && s.reason.endsWith(s.triage.symptoms.join(", "))) ? <><dt>Notes</dt><dd>{s.reason}</dd></> : null}
-            <dt>Sent by</dt><dd>{s.sentBy} · {fmtTime(s.createdAt)} ({since(s.createdAt, now)} ago)</dd>
-          </dl>
-        </section>
-      ) : null}
+          <aside className="stack no-print">
+            <QrCard
+              api={api}
+              path={`/partner/sessions/${id}/share`}
+              title={`Hand the ${noun.toLowerCase()} their prescription`}
+              text={`They scan this with their phone camera to keep the prescription, scanned pages and ${s.nextCall ? 'their follow-up call' : 'any follow-up call'} on their own phone. No app or sign-in needed. It is printed on the slip too.`}
+            />
+            {s.nextCall ? (
+              <p className="notice" style={{ margin: 0 }}>
+                Follow-up call booked for {fmtDay(s.nextCall.startsAt)}, {fmtTime(s.nextCall.startsAt)}. The {noun.toLowerCase()} joins from the QR page{s.patientPhone ? ' and gets an SMS' : ''}.
+              </p>
+            ) : null}
+            {sent}
+          </aside>
+        </div>
+      ) : sent}
     </div>
   );
 }
@@ -258,7 +272,7 @@ export default function SessionPage() {
 function DoctorLine({ d }: { d: NonNullable<Session['doctor']> }) {
   return (
     <div className="doc-line">
-      <span className="doc-photo">{d.photoUrl ? <img src={d.photoUrl} alt="" /> : d.name.replace(/^dr\.?\s*/i, '').slice(0, 1)}</span>
+      <Face name={d.name} photo={d.photoUrl} className="doc-photo" />
       <span className="grow" style={{ minWidth: 0 }}>
         <strong>{d.name}</strong>
         <small>{[d.specialty, d.qualifications].filter(Boolean).join(' · ')}</small>

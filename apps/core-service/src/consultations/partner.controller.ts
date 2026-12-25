@@ -26,7 +26,7 @@ const monthParam = (m?: string) => (m && /^\d{4}-\d{2}$/.test(m) ? m : dhakaMont
 const SESSION_SELECT = {
   id: true, code: true, status: true, createdAt: true, startsAt: true, endsAt: true, acceptedAt: true, specialty: true,
   patientName: true, memberId: true, reason: true, feePoisha: true, customerId: true,
-  doctor: { select: { specialty: true, user: { select: { name: true } } } },
+  doctor: { select: { specialty: true, photoUrl: true, user: { select: { name: true } } } },
   customer: { select: { name: true } },
 } as const;
 
@@ -117,7 +117,7 @@ export class PartnerController {
       select: SESSION_SELECT,
     });
     return rows.map(({ doctor, customer, customerId: _c, ...r }) => ({
-      ...r, areaLabel: careArea(r.specialty).label, doctor: doctor?.user.name ?? null, doctorSpecialty: doctor?.specialty ?? null, sentBy: customer.name,
+      ...r, areaLabel: careArea(r.specialty).label, doctor: doctor?.user.name ?? null, doctorSpecialty: doctor?.specialty ?? null, doctorPhoto: doctor?.photoUrl ?? null, sentBy: customer.name,
     }));
   }
 
