@@ -123,6 +123,11 @@ export type Availability = Prisma.AvailabilityModel
  */
 export type Consultation = Prisma.ConsultationModel
 /**
+ * Model MedicinePlan
+ * How a patient follows one prescription: the times they chose, what they ticked off, and whether to be reminded.
+ */
+export type MedicinePlan = Prisma.MedicinePlanModel
+/**
  * Model DoctorLedgerEntry
  * What the platform owes a doctor: credited per completed session, debited when paid out.
  */

@@ -323,7 +323,7 @@ export class ConsultationsController {
       take: 50,
       select: {
         id: true, code: true, startsAt: true, endsAt: true, status: true, kind: true, acceptedAt: true, channel: true, feePoisha: true,
-        specialty: true, patientName: true, doctor: { select: { specialty: true, user: { select: { name: true } } } },
+        specialty: true, patientName: true, prescribedAt: true, rating: true, doctor: { select: { id: true, specialty: true, photoUrl: true, user: { select: { name: true } } } },
       },
     });
   }
@@ -571,7 +571,10 @@ export class ConsultationsController {
       where: { id, doctorId: d.id, status: 'CONFIRMED', startsAt: { lte: new Date(now.getTime() + 15 * 60_000) } },
       data: {
         status: body.status, notes: body.notes,
-        ...(body.status === 'COMPLETED' && body.prescription ? { prescription: body.prescription, prescribedAt: now } : {}),
+        ...(body.status === 'COMPLETED' && body.prescription ? {
+              prescription: body.prescription, prescribedAt: now,
+              followUpAt: body.prescription.followUpDays ? new Date(now.getTime() + body.prescription.followUpDays * 86_400_000) : null,
+            } : {}),
       },
     });
     if (r.count === 0) throw conflict('NOT_YET', 'This booking cannot be closed yet — it has not started, or it is already closed');

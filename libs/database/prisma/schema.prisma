@@ -602,6 +602,9 @@ model Consultation {
   prescription  Json?
   /// When the prescription was written; it can buy prescription medicines for RX_VALID_DAYS after.
   prescribedAt  DateTime?
+  /// The day the doctor asked to see the patient again, and when we reminded them.
+  followUpAt    DateTime?
+  followUpRemindedAt DateTime?
   /// The doctor's work in progress from the floating note taker: { rx, notes, savedAt }. Never shown to the patient.
   rxDraft       Json?
   /// How many times the patient moved this booking; capped so a slot is not held indefinitely.
@@ -644,7 +647,9 @@ model Consultation {
   files    ConsultationFile[]
   messages ConsultationMessage[]
   meetings Meeting[]
+  medicinePlan MedicinePlan?
 
+  @@index([followUpAt])
   @@index([customerId, startsAt(sort: Desc)])
   @@index([doctorId, startsAt])
   @@index([status, holdExpiresAt])
@@ -653,6 +658,29 @@ model Consultation {
   @@index([organizationId, startsAt])
   @@index([patientId, createdAt(sort: Desc)])
   @@index([partnerInvoiceId])
+}
+
+/// How a patient follows one prescription: the times they chose, what they ticked off, and whether to be reminded.
+model MedicinePlan {
+  consultationId String       @id
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  userId         String
+  remind         Boolean      @default(false)
+  /// Minutes after midnight in Bangladesh.
+  morning        Int          @default(480)
+  noon           Int          @default(840)
+  evening        Int          @default(1080)
+  night          Int          @default(1260)
+  /// Doses marked as taken, such as "2026-12-25.MORNING".
+  taken          String[]     @default([])
+  /// When the last timed medicine finishes; nothing is sent after it.
+  endsAt         DateTime
+  /// The dose time last reminded about, so several workers never send one twice.
+  lastSentAt     DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([remind, endsAt])
 }
 
 /// What the platform owes a doctor: credited per completed session, debited when paid out.

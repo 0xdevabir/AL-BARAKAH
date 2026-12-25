@@ -6,6 +6,7 @@ import { ENV, type Env, PRISMA } from '@albarakah/nest-common';
 import { ConsultationsModule, ConsultationsService } from '../consultations/consultations.module.js';
 import { DoctorLedger, LiveDesk, LiveDeskModule } from '../consultations/live-desk.module.js';
 import { PartnerBilling } from '../consultations/partner-billing.js';
+import { RemindersModule, RemindersService } from '../consultations/reminders.module.js';
 import { MailModule, MailOutbox } from '../mail/mail.module.js';
 import { MeetingsService } from '../meetings/meetings.service.js';
 import { PaymentsModule, PaymentsService } from '../payments/payments.module.js';
@@ -40,6 +41,7 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     private readonly partnerBilling: PartnerBilling,
     private readonly meetings: MeetingsService,
     private readonly outbox: MailOutbox,
+    private readonly reminders: RemindersService,
   ) {}
 
   async onModuleInit() {
@@ -51,10 +53,13 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
     await this.queue.upsertJobScheduler('doctor-payouts', { every: 6 * 3_600_000 }, { name: 'doctor-payouts' });
     // Call reminders (10 minutes before) and "join now" alerts to both the patient and the doctor.
     await this.queue.upsertJobScheduler('meetings', { every: 60_000 }, { name: 'meetings' });
+    // Medicine times patients asked to be reminded of, and follow-ups that are due.
+    await this.queue.upsertJobScheduler('reminders', { every: 60_000 }, { name: 'reminders' });
     // Emails admins wrote in the admin panel, a batch at a time.
     await this.queue.upsertJobScheduler('mail-outbox', { every: 10_000 }, { name: 'mail-outbox' });
     this.workers.push(new Worker(MAINTENANCE, async (job) => {
       if (job.name === 'meetings') await this.meetings.tick();
+      if (job.name === 'reminders') await this.reminders.tick();
       if (job.name === 'reconcile') await this.payments.reconcile();
       if (job.name === 'release-holds') await this.consultations.releaseExpiredHolds();
       if (job.name === 'live-desk') await this.liveDesk();
@@ -94,5 +99,5 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-@Module({ imports: [PaymentsModule, ConsultationsModule, LiveDeskModule, MailModule], providers: [WorkerService] })
+@Module({ imports: [PaymentsModule, ConsultationsModule, LiveDeskModule, MailModule, RemindersModule], providers: [WorkerService] })
 export class WorkerModule {}

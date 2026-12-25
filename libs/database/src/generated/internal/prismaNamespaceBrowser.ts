@@ -72,6 +72,7 @@ export const ModelName = {
   DoctorInvite: 'DoctorInvite',
   Availability: 'Availability',
   Consultation: 'Consultation',
+  MedicinePlan: 'MedicinePlan',
   DoctorLedgerEntry: 'DoctorLedgerEntry',
   DoctorPayout: 'DoctorPayout',
   RiderLedgerEntry: 'RiderLedgerEntry',
@@ -474,6 +475,8 @@ export const ConsultationScalarFieldEnum = {
   notes: 'notes',
   prescription: 'prescription',
   prescribedAt: 'prescribedAt',
+  followUpAt: 'followUpAt',
+  followUpRemindedAt: 'followUpRemindedAt',
   rxDraft: 'rxDraft',
   rescheduledCount: 'rescheduledCount',
   cancelledBy: 'cancelledBy',
@@ -496,6 +499,24 @@ export const ConsultationScalarFieldEnum = {
 } as const
 
 export type ConsultationScalarFieldEnum = (typeof ConsultationScalarFieldEnum)[keyof typeof ConsultationScalarFieldEnum]
+
+
+export const MedicinePlanScalarFieldEnum = {
+  consultationId: 'consultationId',
+  userId: 'userId',
+  remind: 'remind',
+  morning: 'morning',
+  noon: 'noon',
+  evening: 'evening',
+  night: 'night',
+  taken: 'taken',
+  endsAt: 'endsAt',
+  lastSentAt: 'lastSentAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MedicinePlanScalarFieldEnum = (typeof MedicinePlanScalarFieldEnum)[keyof typeof MedicinePlanScalarFieldEnum]
 
 
 export const DoctorLedgerEntryScalarFieldEnum = {

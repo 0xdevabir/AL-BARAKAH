@@ -15,6 +15,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { ConsultationsModule } from './consultations/consultations.module.js';
 import { CareModule } from './consultations/care.controller.js';
+import { RemindersModule } from './consultations/reminders.module.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { PortalModule } from './portal/portal.module.js';
@@ -47,6 +48,7 @@ export class AppModule {
         PaymentsModule,
         ConsultationsModule,
         CareModule,
+        RemindersModule,
         AdminModule,
         MailModule,
         PortalModule,

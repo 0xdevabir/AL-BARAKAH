@@ -418,6 +418,7 @@ export const ModelName = {
   DoctorInvite: 'DoctorInvite',
   Availability: 'Availability',
   Consultation: 'Consultation',
+  MedicinePlan: 'MedicinePlan',
   DoctorLedgerEntry: 'DoctorLedgerEntry',
   DoctorPayout: 'DoctorPayout',
   RiderLedgerEntry: 'RiderLedgerEntry',
@@ -447,7 +448,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "organization" | "centrePatient" | "partnerInvoice" | "pushSubscription" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "doctorLedgerEntry" | "doctorPayout" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile" | "meeting" | "consultationMessage" | "emailMessage" | "emailRecipient"
+    modelProps: "user" | "organization" | "centrePatient" | "partnerInvoice" | "pushSubscription" | "otpCode" | "refreshToken" | "category" | "medicine" | "batch" | "zone" | "address" | "order" | "orderItem" | "orderAllocation" | "orderEvent" | "payment" | "doctor" | "doctorInvite" | "availability" | "consultation" | "medicinePlan" | "doctorLedgerEntry" | "doctorPayout" | "riderLedgerEntry" | "setting" | "auditLog" | "medicineRequest" | "expense" | "notification" | "patientProfile" | "consultationFile" | "meeting" | "consultationMessage" | "emailMessage" | "emailRecipient"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2005,6 +2006,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    MedicinePlan: {
+      payload: Prisma.$MedicinePlanPayload<ExtArgs>
+      fields: Prisma.MedicinePlanFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.MedicinePlanFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.MedicinePlanFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        findFirst: {
+          args: Prisma.MedicinePlanFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.MedicinePlanFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        findMany: {
+          args: Prisma.MedicinePlanFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>[]
+        }
+        create: {
+          args: Prisma.MedicinePlanCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        createMany: {
+          args: Prisma.MedicinePlanCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.MedicinePlanCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>[]
+        }
+        delete: {
+          args: Prisma.MedicinePlanDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        update: {
+          args: Prisma.MedicinePlanUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        deleteMany: {
+          args: Prisma.MedicinePlanDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.MedicinePlanUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.MedicinePlanUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>[]
+        }
+        upsert: {
+          args: Prisma.MedicinePlanUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$MedicinePlanPayload>
+        }
+        aggregate: {
+          args: Prisma.MedicinePlanAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateMedicinePlan>
+        }
+        groupBy: {
+          args: Prisma.MedicinePlanGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MedicinePlanGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.MedicinePlanCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.MedicinePlanCountAggregateOutputType> | number
+        }
+      }
+    }
     DoctorLedgerEntry: {
       payload: Prisma.$DoctorLedgerEntryPayload<ExtArgs>
       fields: Prisma.DoctorLedgerEntryFieldRefs
@@ -3450,6 +3525,8 @@ export const ConsultationScalarFieldEnum = {
   notes: 'notes',
   prescription: 'prescription',
   prescribedAt: 'prescribedAt',
+  followUpAt: 'followUpAt',
+  followUpRemindedAt: 'followUpRemindedAt',
   rxDraft: 'rxDraft',
   rescheduledCount: 'rescheduledCount',
   cancelledBy: 'cancelledBy',
@@ -3472,6 +3549,24 @@ export const ConsultationScalarFieldEnum = {
 } as const
 
 export type ConsultationScalarFieldEnum = (typeof ConsultationScalarFieldEnum)[keyof typeof ConsultationScalarFieldEnum]
+
+
+export const MedicinePlanScalarFieldEnum = {
+  consultationId: 'consultationId',
+  userId: 'userId',
+  remind: 'remind',
+  morning: 'morning',
+  noon: 'noon',
+  evening: 'evening',
+  night: 'night',
+  taken: 'taken',
+  endsAt: 'endsAt',
+  lastSentAt: 'lastSentAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type MedicinePlanScalarFieldEnum = (typeof MedicinePlanScalarFieldEnum)[keyof typeof MedicinePlanScalarFieldEnum]
 
 
 export const DoctorLedgerEntryScalarFieldEnum = {
@@ -4279,6 +4374,7 @@ export type GlobalOmitConfig = {
   doctorInvite?: Prisma.DoctorInviteOmit
   availability?: Prisma.AvailabilityOmit
   consultation?: Prisma.ConsultationOmit
+  medicinePlan?: Prisma.MedicinePlanOmit
   doctorLedgerEntry?: Prisma.DoctorLedgerEntryOmit
   doctorPayout?: Prisma.DoctorPayoutOmit
   riderLedgerEntry?: Prisma.RiderLedgerEntryOmit

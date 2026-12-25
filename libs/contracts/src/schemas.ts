@@ -333,6 +333,17 @@ export const consultationRateSchema = z.object({
   rating: z.number().int().min(1).max(5),
   review: z.string().trim().max(500).optional(),
 });
+const doseMinute = z.number().int().min(0).max(1439);
+/** When this patient takes their medicines, and whether to remind them. */
+export const medicinePlanSchema = z.object({
+  remind: z.boolean(),
+  times: z.object({ MORNING: doseMinute, NOON: doseMinute, EVENING: doseMinute, NIGHT: doseMinute })
+    .refine((t) => t.MORNING < t.NOON && t.NOON < t.EVENING && t.EVENING < t.NIGHT, 'Morning, noon, evening and night must come in that order'),
+});
+export const doseTakenSchema = z.object({
+  key: z.string().regex(/^\d{4}-\d{2}-\d{2}\.(MORNING|NOON|EVENING|NIGHT)$/).refine((k) => !Number.isNaN(Date.parse(k.slice(0, 10))), 'Not a date'),
+  taken: z.boolean(),
+});
 /** A report or photo the patient shares with the doctor. */
 export const consultationFileUploadSchema = z.object({
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
