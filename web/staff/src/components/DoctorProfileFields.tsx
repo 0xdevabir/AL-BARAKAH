@@ -80,8 +80,9 @@ export function PhotoPicker({ id, name, photoUrl, endpoint = '/doctor/photo-uplo
 
   return (
     <div className="ob-photo">
-      <button type="button" className="ob-photo-btn" onClick={() => input.current?.click()} aria-label={photoUrl ? 'Change photo' : 'Add a photo'}>
-        <DoctorPortrait key={photoUrl} d={{ id, name, photoUrl }} eager />
+      <button type="button" className="ob-photo-btn" onClick={() => input.current?.click()}>
+        <span className="sr-only">{photoUrl ? 'Change photo' : 'Add a photo'}</span>
+        <span className="ob-photo-face" aria-hidden="true"><DoctorPortrait key={photoUrl} d={{ id, name, photoUrl }} eager /></span>
         <span className="ob-photo-badge" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.3" r="3.3" /></svg>
         </span>

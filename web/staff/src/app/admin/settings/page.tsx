@@ -156,10 +156,10 @@ export default function SettingsPage() {
 
       <p className="group-label">Pharmacy pickup point</p>
       <div className="group">
-        <button type="button" className="setting-map" onClick={() => setPicking(true)} aria-label="Move the pharmacy pin">
-          <MapView still recenter={false} pins={[{ id: 'store', kind: 'store', point: { lat: cur.pharmacyLat, lng: cur.pharmacyLng } }]} fitKey={`${cur.pharmacyLat},${cur.pharmacyLng}`} style={{ height: 170, borderRadius: 0 }} />
-          <span className="setting-map-cta">Move pin</span>
-        </button>
+        <div className="setting-map" onClick={() => setPicking(true)}>
+          <div inert><MapView still recenter={false} pins={[{ id: 'store', kind: 'store', point: { lat: cur.pharmacyLat, lng: cur.pharmacyLng } }]} fitKey={`${cur.pharmacyLat},${cur.pharmacyLng}`} style={{ height: 170, borderRadius: 0 }} /></div>
+          <button type="button" className="setting-map-cta">Move pin</button>
+        </div>
         <label className="setting-row stacked">
           <span className="cell-main"><strong>Pickup address</strong><span className="cell-sub">Shown to riders with the map</span></span>
           <input className="input" maxLength={200} placeholder="Shop 4, Road 2, Mirpur 10" value={cur.pharmacyAddress} onChange={(e) => setS({ ...cur, pharmacyAddress: e.target.value })} />

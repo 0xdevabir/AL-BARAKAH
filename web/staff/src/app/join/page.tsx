@@ -127,7 +127,7 @@ export default function JoinPage() {
   const daysLeft = invite ? Math.max(0, Math.ceil((new Date(invite.expiresAt).getTime() - Date.now()) / 86_400_000)) : 0;
 
   return (
-    <div className="login">
+    <main className="login">
       <div className="login-card join-card screen" ref={card}>
         <div className="login-mark" aria-hidden="true">+</div>
 
@@ -230,6 +230,6 @@ export default function JoinPage() {
           </form>
         ) : null}
       </div>
-    </div>
+    </main>
   );
 }

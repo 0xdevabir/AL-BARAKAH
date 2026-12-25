@@ -81,11 +81,12 @@ export default function LiveDeliveries() {
             {orders.map((o) => {
               const stale = o.location ? now - new Date(o.location.at).getTime() > STALE_MS : false;
               return (
-                <div key={o.id} data-k={o.id} className={`cell live-row${sel === o.id ? ' on' : ''}`} onClick={() => setSel(sel === o.id ? null : o.id)} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(o.id)}>
+                <div key={o.id} data-k={o.id} className={`cell live-row${sel === o.id ? ' on' : ''}`} onClick={() => setSel(sel === o.id ? null : o.id)}>
                   <span className="cell-main">
-                    <strong>
+                    {/* The whole row answers a click; this button is the same choice for a keyboard or a screen reader. */}
+                    <button type="button" className="live-pick" aria-pressed={sel === o.id}>
                       {o.code} <span className="muted small">{o.area}</span>
-                    </strong>
+                    </button>
                     <span className="cell-sub">
                       {o.rider ? (
                         <>

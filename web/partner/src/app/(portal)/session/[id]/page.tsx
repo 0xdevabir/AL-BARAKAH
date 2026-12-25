@@ -231,8 +231,8 @@ export default function SessionPage() {
             {!rx?.items.length && !s.rxPhotos.length ? <p className="muted">The doctor did not prescribe medicine for this call.</p> : null}
             <footer className="rx-foot">
               {share ? (
-                <span className="rx-qr" aria-label="Scan to keep this prescription">
-                  <span dangerouslySetInnerHTML={{ __html: share.qrSvg }} />
+                <span className="rx-qr">
+                  <span role="img" aria-label="QR code" dangerouslySetInnerHTML={{ __html: share.qrSvg }} />
                   <small>Scan to keep it on your phone</small>
                 </span>
               ) : null}

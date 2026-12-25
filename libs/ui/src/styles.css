@@ -996,7 +996,7 @@ textarea.input { line-height: 1.5; }
 .qr-card { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 18px; border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 .qr-code { width: 148px; height: 148px; padding: 8px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
 .qr-code svg { width: 100%; height: 100%; display: block; }
-.qr-card h3 { margin: 0 0 4px; font-size: 1.1rem; letter-spacing: -0.015em; }
+.qr-card h2 { margin: 0 0 4px; font-size: 1.1rem; letter-spacing: -0.015em; }
 .qr-card p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
 @media (max-width: 480px) { .qr-card { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
 
@@ -1038,7 +1038,7 @@ textarea.input { line-height: 1.5; }
 .stats + .toolbar { margin-top: 14px; }
 .sheet .stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chipbar button:not([aria-selected='true']) .badge:not(.soft) { color: var(--danger); }
-.barlist-label small { margin-left: 8px; color: var(--muted); font-size: 0.82rem; font-weight: 500; }
+.barlist-label small { margin-left: 8px; color: color-mix(in srgb, var(--ink) 82%, transparent); font-size: 0.82rem; font-weight: 500; }
 
 /* —— the code that signs a kiosk in —— */
 .kc { display: grid; gap: 20px; }

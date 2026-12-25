@@ -69,7 +69,7 @@ export default function OverviewPage() {
       {!o && !error ? <SkeletonList rows={4} /> : null}
       {o ? (
         <div className="ov">
-          <Link href="/desk" className="ov-flow" aria-label={flow.map((f) => `${f.label}: ${f.n}`).join(', ')}>
+          <Link href="/desk" className="ov-flow">
             {flow.map((f) => (
               <span key={f.key} className={`ov-step ${f.key}${f.n ? ' on' : ''}`}><b key={f.n}>{f.n}</b><small>{f.label}</small></span>
             ))}

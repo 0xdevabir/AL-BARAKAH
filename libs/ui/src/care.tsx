@@ -619,11 +619,11 @@ export function QrCard({ api, path, title = 'Take your prescription with you', t
   if (error) return null;
   return (
     <section className="qr-card">
-      <div className="qr-code" aria-label="QR code">
+      <div className="qr-code" role="img" aria-label="QR code">
         {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
       </div>
       <div className="stack" style={{ gap: 8 }}>
-        <h3>{title}</h3>
+        <h2>{title}</h2>
         <p>{text ?? 'Scan with your phone camera to open this prescription, the scanned pages and your follow-up call. No app or sign-in needed.'}</p>
         {data ? (
           <div className="row wrap" style={{ gap: 8 }}>

@@ -66,4 +66,4 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 
 ## 9. Finish
 - [ ] Bangla / English, if wanted
-- [ ] Speed, accessibility and security pass; full browser run of every role
+- [x] Speed, accessibility and security pass; full browser run of every role

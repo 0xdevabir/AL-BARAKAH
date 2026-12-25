@@ -150,7 +150,7 @@ export default async function HomePage() {
             <h2 id="fp-pharm">Medicines, brought to you</h2>
             <Link href="/search">Open the pharmacy</Link>
           </div>
-          <nav className="fp-pharm" aria-label="Pharmacy">
+          <nav className="fp-pharm" aria-label="Medicine shortcuts">
             <Link href="/prescription" className="lead">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.300-2h5.400L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500v-9Z" /><circle cx="12" cy="12.800" r="3.300" /></svg>
               <span><strong>Send a photo of your prescription</strong><small>We read it, check it with you and deliver</small></span>

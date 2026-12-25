@@ -112,9 +112,10 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
               <i aria-hidden="true" />
               {me.doctorsOnline ? `${me.doctorsOnline} online` : 'No doctor online'}
             </span>
-            <button type="button" className="bar-user" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`Account of ${me.user.name || ROLE_LABEL[role]}`}>
-              <span className="bar-avatar">{first}</span>
-              <span className="bar-user-text">
+            <button type="button" className="bar-user" onClick={() => setMenu(true)} aria-haspopup="dialog">
+              <span className="sr-only">Account of {me.user.name || ROLE_LABEL[role]}</span>
+              <span className="bar-avatar" aria-hidden="true">{first}</span>
+              <span className="bar-user-text" aria-hidden="true">
                 <strong>{me.user.name || me.user.phone}</strong>
                 <small>{ROLE_LABEL[role]}</small>
               </span>

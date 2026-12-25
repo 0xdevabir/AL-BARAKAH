@@ -17,7 +17,7 @@
     "@nestjs/common": "12.3.2",
     "@nestjs/core": "12.3.2",
     "@nestjs/platform-fastify": "12.3.2",
-    "bullmq": "5.69.2",
+    "bullmq": "5.81.6",
     "fastify": "5.12.7",
     "ioredis": "5.9.3",
     "otplib": "12.0.1",

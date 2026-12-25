@@ -171,15 +171,21 @@ test('a patient asks for a doctor now, is warned about an emergency in plain sig
   const problems = watch(page);
   await page.setViewportSize(PHONE);
   await signIn(page);
+  // The saved health profile comes late, as it does on a weak network.
+  await page.route('**/me/health', async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.continue(); });
   await page.goto(`${STORE}/doctors`);
+  const profile = page.waitForResponse('**/me/health');
   await page.getByRole('button', { name: /^Start now/ }).click();
   const flow = page.getByRole('dialog', { name: 'Talk to a doctor' });
   const next = flow.getByRole('button', { name: 'Next' });
 
   await expect(flow.getByRole('heading', { name: 'Who needs the doctor?' })).toBeFocused();
+  await flow.getByLabel('Your age').fill('40');
   await flow.getByLabel('Your age').fill('');
+  await profile;
   await next.click();
   await expect(flow.getByRole('alert')).toContainText('Fill in the age and sex');
+  await expect(flow.getByLabel('Your age')).toHaveValue('');
   await flow.getByLabel('Your age').fill('37');
   await flow.getByRole('radio', { name: 'Male', exact: true }).click();
   await next.click();

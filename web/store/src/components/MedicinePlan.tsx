@@ -103,9 +103,10 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
           {days.map((d) => {
             const done = d.slots.filter((s) => has(s.key)).length;
             return (
-              <button key={d.key} type="button" role="tab" aria-selected={d.key === day.key} aria-label={`${part(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${done} of ${d.slots.length} taken`} className={d.key === today ? 'today' : undefined} onClick={() => { haptic(); setPicked(d.key); }}>
-                <small>{part(d.date, { weekday: 'short' })}</small>
-                <span className={`plan-ring${done === d.slots.length ? ' full' : ''}`}>
+              <button key={d.key} type="button" role="tab" aria-selected={d.key === day.key} className={d.key === today ? 'today' : undefined} onClick={() => { haptic(); setPicked(d.key); }}>
+                <span className="sr-only">{part(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {done} of {d.slots.length} taken</span>
+                <small aria-hidden="true">{part(d.date, { weekday: 'short' })}</small>
+                <span className={`plan-ring${done === d.slots.length ? ' full' : ''}`} aria-hidden="true">
                   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19.5" /><circle cx="22" cy="22" r="19.5" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - done / d.slots.length} /></svg>
                   <b>{part(d.date, { day: 'numeric' })}</b>
                 </span>

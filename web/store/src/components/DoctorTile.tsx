@@ -24,7 +24,7 @@ export function DoctorTile({ d, fee, now }: { d: Doctor; fee: number; now: numbe
             {d.nextSlot ? <><small>{freeToday(d, now) ? <i aria-hidden="true" /> : null}Next free</small><strong>{nextLine(d.nextSlot, now)}</strong></> : <small>No free times this week</small>}
           </span>
           {d.nextSlot ? (
-            <Link href={`${href}?book=1`} className="btn primary small" onClick={open(`${href}?book=1`)} aria-label={`Book ${d.name}, ${formatTk(fee)}`}>Book {formatTk(fee)}</Link>
+            <Link href={`${href}?book=1`} className="btn primary small" onClick={open(`${href}?book=1`)} aria-label={`Book ${formatTk(fee)}, ${d.name}`}>Book {formatTk(fee)}</Link>
           ) : <strong className="price">{formatTk(fee)}</strong>}
         </>
       )}

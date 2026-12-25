@@ -77,7 +77,7 @@ export default function PatientsPage() {
                 </Link>
                 {me.org.isActive ? (
                   <Link
-                    href="/new" className="person-go" aria-label={`Start a visit for ${p.name}`}
+                    href="/new" className="person-go" aria-label={`See a doctor: ${p.name}`}
                     onClick={glide('open', () => router.push('/new'), (el) => { haptic('light'); openPerson(p, el); startWith(p); })}
                   >See a doctor</Link>
                 ) : null}

@@ -78,11 +78,12 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const self = d.forWhom === 'SELF';
 
-  // Already told us once, in the health profile: don't ask again.
+  // Already told us once, in the health profile: don't ask again. It may arrive late, so an age already typed or cleared stays.
+  const ageTouched = useRef(false);
   const { data: health } = useGet<Health>('/me/health', { staleMs: 300_000 });
   useEffect(() => {
     if (!health || !self) return;
-    setD((x) => ({ ...x, age: x.age || (health.dateOfBirth ? yearsSince(health.dateOfBirth) : ''), sex: x.sex ?? (health.sex || null) }));
+    setD((x) => ({ ...x, age: x.age || (health.dateOfBirth && !ageTouched.current ? yearsSince(health.dateOfBirth) : ''), sex: x.sex ?? (health.sex || null) }));
   }, [health, self]);
 
   const age = Number(d.age);
@@ -185,12 +186,12 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
               <h1 tabIndex={-1}>Who needs the doctor?</h1>
               <div className="flow-row" role="radiogroup" aria-label="Who needs the doctor?">
                 {(['SELF', 'OTHER'] as const).map((v) => (
-                  <button key={v} type="button" role="radio" aria-checked={d.forWhom === v} onClick={() => setD((x) => (x.forWhom === v ? x : { ...x, forWhom: v, age: '', sex: null, photo: null }))}>{v === 'SELF' ? 'Me' : 'Someone else'}</button>
+                  <button key={v} type="button" role="radio" aria-checked={d.forWhom === v} onClick={() => { if (d.forWhom === v) return; ageTouched.current = false; setD((x) => ({ ...x, forWhom: v, age: '', sex: null, photo: null })); }}>{v === 'SELF' ? 'Me' : 'Someone else'}</button>
                 ))}
               </div>
               {self ? null : <label className="field">Their full name<input className="input" value={d.name} maxLength={80} autoComplete="off" onChange={(e) => set('name', e.target.value)} /></label>}
               <label className="field">{self ? 'Your age' : 'Their age'}
-                <input className="input" inputMode="numeric" value={d.age} placeholder="Years" onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 3))} />
+                <input className="input" inputMode="numeric" value={d.age} placeholder="Years" onChange={(e) => { ageTouched.current = true; set('age', e.target.value.replace(/\D/g, '').slice(0, 3)); }} />
               </label>
               <div className="field">Sex
                 <div className="flow-row" role="radiogroup" aria-label="Sex">

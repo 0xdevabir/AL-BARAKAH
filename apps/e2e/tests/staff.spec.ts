@@ -1,9 +1,22 @@
+import { createRequire } from 'node:module';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const STORE = 'http://localhost:3000';
 const STAFF = 'http://localhost:3001';
 const API = 'http://localhost:4000';
 const PHONE = { width: 390, height: 844 };
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+/** What a screen reader, a keyboard or weak eyes would trip over on the page as it stands. */
+async function barriers(page: Page) {
+  await page.addScriptTag({ path: AXE });
+  return page.evaluate(async () => {
+    // Read colours as they settle, not halfway through a fade.
+    await Promise.all(document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().endTime) < 5000).map((a) => a.finished.catch(() => null)));
+    const { violations } = await (window as unknown as { axe: typeof import('axe-core') }).axe.run(document);
+    return violations.flatMap((v) => v.nodes.map((n) => `${v.id} on ${n.target.join(' ')}`));
+  });
+}
 
 type Med = { id: string; inStock: boolean; isRx: boolean };
 
@@ -180,8 +193,8 @@ const PAGES: Record<string, string[]> = {
   Admin: ['', '/orders', '/deliveries', '/medicines', '/customers', '/zones', '/inbox', '/consultations', '/prescriptions', '/partners', '/finance', '/invoices', '/payouts', '/people', '/mail', '/settings', '/audit'].map((p) => `3001/admin${p}`),
 };
 for (const [role, pages] of Object.entries(PAGES)) {
-  test(`${role}: every page fits from 320 to 1280 px and runs without errors`, async ({ browser }) => {
-    test.setTimeout(180_000);
+  test(`${role}: every page fits from 320 to 1280 px and runs without errors, for every reader`, async ({ browser }) => {
+    test.setTimeout(240_000);
     const page = await signedIn(browser, role);
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(`${page.url()}: ${e.message}`));
@@ -198,6 +211,7 @@ for (const [role, pages] of Object.entries(PAGES)) {
         if (over > 0) problems.push(`${path} is ${over}px too wide at ${width}px`);
         const top = width === 390 ? await page.getByRole('heading').first().evaluate((h) => h.getBoundingClientRect().top + scrollY) : notch;
         if (top < notch) problems.push(`${path} has its heading under the phone's clock`);
+        if (width === 390 || width === 1280) problems.push(...(await barriers(page)).map((b) => `${path} at ${width}px: ${b}`));
       }
     }
     expect(problems).toEqual([]);

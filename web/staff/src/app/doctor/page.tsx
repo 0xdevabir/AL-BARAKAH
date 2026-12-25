@@ -73,7 +73,7 @@ export default function DoctorToday() {
     <>
       <LargeTitle
         sub={`${hello}${user ? `, ${user.name.replace(/^Dr\.?\s*/i, 'Dr. ')}` : ''}`}
-        action={<button type="button" className="btn small ghost cmdk-btn" onClick={openCommand} aria-label="Search patients and bookings">Search <kbd>⌘K</kbd></button>}
+        action={<button type="button" className="btn small ghost cmdk-btn" onClick={openCommand}>Search <span className="sr-only">patients and bookings</span><kbd aria-hidden="true">⌘K</kbd></button>}
       >
         Today
       </LargeTitle>

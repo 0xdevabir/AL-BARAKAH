@@ -82,7 +82,7 @@
 .filters { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
 .filters button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--raised); color: var(--muted); font: inherit; font-size: 0.93rem; font-weight: 650; cursor: pointer; transition: background-color 0.25s, color 0.25s, transform 0.3s var(--spring); }
 .filters button:active { transform: scale(0.95); }
-.filters button b { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.75; }
+.filters button b { margin-left: 4px; font-variant-numeric: tabular-nums; }
 .filters [aria-checked='true'] { background: var(--brand); color: #fff; }
 @media (min-width: 860px) { .history-tools { grid-template-columns: minmax(260px, 420px) 1fr; align-items: center; } .filters { justify-content: flex-end; margin: 0; padding: 0; } }
 .visits { margin: 0; padding: 0; overflow: hidden; list-style: none; border-radius: 22px; background: var(--raised); }
@@ -105,14 +105,15 @@
 .report-big > span { color: var(--muted); }
 .chart-read { margin: 0 0 10px; color: var(--muted); font-size: 0.93rem; }
 .chart-read b { color: var(--ink); }
-.chart-plot { position: relative; display: flex; gap: 2px; height: 190px; padding-top: 18px; border-top: 1px dashed var(--line); }
+.chart-plot { position: relative; display: flex; gap: 2px; height: 190px; padding-top: 18px; border-top: 1px dashed var(--line); border-radius: 4px; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .chart-top { position: absolute; top: 2px; right: 0; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.chart-plot button { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 0 0 24px; border: 0; background: none; cursor: pointer; }
-.chart-plot button::after { content: ''; position: absolute; right: -1px; bottom: 23px; left: -1px; height: 1px; background: var(--line); }
-.chart-plot button:disabled { cursor: default; }
+.chart-day { position: relative; flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; padding: 0 0 24px; }
+.chart-day::after { content: ''; position: absolute; right: -1px; bottom: 23px; left: -1px; height: 1px; background: var(--line); }
 .chart-plot i { width: 100%; max-width: 20px; height: calc(var(--h) * 100%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--brand) 46%, #fff); transform-origin: bottom; transition: background-color 0.2s; animation: p-grow 0.6s var(--ease) both; animation-delay: calc(var(--i) * 14ms); }
 .chart-plot [data-on] i { background: var(--brand); }
-.chart-plot small { position: absolute; bottom: 0; color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.chart-plot small { position: absolute; bottom: 0; min-width: 22px; padding: 1px 0; border-radius: 7px; color: var(--muted); font-size: 0.78rem; text-align: center; font-variant-numeric: tabular-nums; transition: background-color 0.2s, color 0.2s; }
+/* The day being read keeps its mark even when nobody came and there is no bar to colour. */
+.chart-plot [data-on] small { background: var(--ink); color: #fff; }
 .report-facts { margin: 0; align-self: start; }
 .report-facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .report-facts dt { color: var(--muted); }
