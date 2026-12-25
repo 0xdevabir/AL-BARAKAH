@@ -57,7 +57,8 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
     <Portal role="DOCTOR" tabs={tabs}>
       {ready ? (
         <VisitDockProvider>
-          {children}
+          {/* The page may still be loading when the portal opens; on its own in a fragment it needs no key. */}
+          <>{children}</>
           <DoctorCommand />
           {isDoctor ? <PatientAlerts /> : null}
         </VisitDockProvider>

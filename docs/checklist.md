@@ -53,7 +53,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 ## 6. Doctor portal
 - [x] `/doctor`, bookings, visit panel, prescription writer, photo reading
 - [x] Patients, availability, earnings, insights, inbox, profile
-- [ ] `/join`, `/onboarding`
+- [x] `/join`, `/onboarding`
 
 ## 7. Rider
 - [x] `/delivery`, history, earnings
