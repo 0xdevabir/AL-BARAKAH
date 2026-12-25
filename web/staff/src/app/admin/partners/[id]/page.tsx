@@ -1,9 +1,8 @@
 'use client';
 
 import { CARE_AREAS } from '@albarakah/domain';
-import { invalidate, LargeTitle, SkeletonList, Switch, toast } from '@albarakah/ui';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { invalidate, LargeTitle, Link, SkeletonList, Switch, toast, useRouter } from '@albarakah/ui';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { message, poishaToTk, tkToPoisha } from '@/lib/app';

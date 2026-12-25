@@ -1,10 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import {
-  confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast,
-} from '@albarakah/ui';
-import Link from 'next/link';
+import { confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, Link, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast } from '@albarakah/ui';
 import { useDeferredValue, useState } from 'react';
 import { PhotoPicker } from '@/components/DoctorProfileFields';
 import { Icon } from '@/components/Icon';

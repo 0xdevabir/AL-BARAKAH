@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** The page behind may scroll again once no sheet is left open. */
 function release() {
@@ -27,6 +27,10 @@ export function Sheet({
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
+  /** What was in the sheet, kept on screen while it slides away. */
+  const kept = useRef<React.ReactNode>(null);
+  if (open) kept.current = children;
+  const [closing, setClosing] = useState(false);
 
   // React hands a nested sheet's events to this one too; only its own may close or drag it.
   const own = (e: React.SyntheticEvent) => (e.target as HTMLElement).closest('dialog') === dialog.current;
@@ -34,15 +38,26 @@ export function Sheet({
   useEffect(() => {
     const el = dialog.current;
     if (!el) return;
-    if (open && !el.open) {
+    if (open) {
+      setClosing(false);
+      if (el.open) return;
       el.style.transform = '';
+      el.style.transition = '';
       el.showModal();
       document.documentElement.classList.add('sheet-open');
+      return;
     }
-    if (!open && el.open) {
+    const shut = () => {
       el.close();
-    }
-    if (!open) release();
+      kept.current = null;
+      setClosing(false);
+      release();
+    };
+    // Already dragged off the screen, or closed by the browser: there is nothing left to slide away.
+    if (!el.open || el.style.transform || matchMedia('(prefers-reduced-motion: reduce)').matches) return shut();
+    setClosing(true);
+    const t = setTimeout(shut, 240);
+    return () => clearTimeout(t);
   }, [open]);
 
   useEffect(() => {
@@ -91,14 +106,16 @@ export function Sheet({
   return (
     <dialog
       ref={dialog}
-      className="sheet"
+      className={`sheet${closing ? ' closing' : ''}`}
       aria-label={title}
       onClose={(e) => {
         // The browser reports a close late; by then the sheet may have been opened again.
         if (e.target === dialog.current && !dialog.current.open) onClose();
       }}
       onCancel={(e) => {
-        if (!dismissible && e.target === dialog.current) e.preventDefault();
+        if (e.target !== dialog.current) return;
+        e.preventDefault();
+        if (dismissible) onClose();
       }}
       onClick={(e) => {
         if (e.target === dialog.current && dismissible) onClose();
@@ -113,11 +130,11 @@ export function Sheet({
           <h2>{title}</h2>
           {dismissible ? (
             <button type="button" className="sheet-x" aria-label="Close" onClick={onClose}>
-              ×
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
             </button>
           ) : null}
         </div>
-        {open ? children : null}
+        {open ? children : kept.current}
       </div>
     </dialog>
   );

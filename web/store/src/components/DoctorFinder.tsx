@@ -1,8 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey } from '@albarakah/domain';
-import { AreaIcon, DoctorPhoto } from '@albarakah/ui';
-import { useRouter } from 'next/navigation';
+import { AreaIcon, DoctorPhoto, useRouter } from '@albarakah/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Doctor, doctorHaystack, doctorInArea, nextLine } from '@/lib/doctors';
 

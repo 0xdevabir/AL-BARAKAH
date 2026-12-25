@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { AreaChart, BarList, EmptyState, fmtRelative, fmtShortDay, LargeTitle, Segmented, SkeletonList, StatTile, statusLabel } from '@albarakah/ui';
-import Link from 'next/link';
+import { AreaChart, BarList, EmptyState, fmtRelative, fmtShortDay, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { pct } from '@/lib/app';

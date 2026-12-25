@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtTime, initials, LargeTitle, SkeletonList, StatTile } from '@albarakah/ui';
-import Link from 'next/link';
+import { EmptyState, fmtTime, initials, LargeTitle, Link, SkeletonList, StatTile } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
 import { openCommand } from '@/components/DoctorCommand';

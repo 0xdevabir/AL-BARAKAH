@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { haptic, Skeleton } from '@albarakah/ui';
-import Link from 'next/link';
+import { haptic, Link, Skeleton } from '@albarakah/ui';
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';

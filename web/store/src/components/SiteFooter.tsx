@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Link } from '@albarakah/ui';
 import { BrandLockup } from '@/components/BrandLockup';
 import { telHref } from '@/lib/tel';
 

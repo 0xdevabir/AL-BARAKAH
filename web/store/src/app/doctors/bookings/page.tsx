@@ -1,7 +1,6 @@
 'use client';
 
-import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
-import Link from 'next/link';
+import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, Link, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Glyph } from '@/components/Glyph';
 import { useGet } from '@/lib/api';

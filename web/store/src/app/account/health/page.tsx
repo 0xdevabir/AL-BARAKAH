@@ -1,7 +1,6 @@
 'use client';
 
-import { invalidate, Skeleton, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { invalidate, Link, Skeleton, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';

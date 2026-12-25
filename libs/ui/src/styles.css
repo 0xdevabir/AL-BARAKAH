@@ -59,7 +59,8 @@ strong.price { font-size: 1.35rem; }
 .group > * + *::before { content: ''; position: absolute; top: 0; left: 18px; right: 0; height: 1px; background: var(--line); }
 .group > button, .group > a { cursor: pointer; transition: background-color 0.15s; }
 .group > button:active, .group > a:active { background: var(--surface); }
-.chev::after { content: '›'; margin-left: auto; font-size: 1.4rem; line-height: 1; color: rgb(16 52 84 / 0.35); }
+.chev::after { content: ''; flex: none; width: 9px; height: 16px; margin-left: auto; background: rgb(16 52 84 / 0.34); -webkit-mask: var(--chevron) center / contain no-repeat; mask: var(--chevron) center / contain no-repeat; }
+:root { --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 6 6.5-6 6.5'/%3E%3C/svg%3E"); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 0; border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); transition: opacity 0.18s var(--ease), background-color 0.18s var(--ease), transform 0.18s var(--ease); touch-action: manipulation; }
 .btn:active { opacity: 0.88; transform: scale(0.985); }
@@ -152,14 +153,9 @@ html.sheet-open body { overflow: hidden; }
 @keyframes vt-out { to { opacity: 0; transform: translateX(-3%); } }
 @keyframes vt-in { from { opacity: 0; transform: translateX(4%); } }
 
-.screen { animation: screen-in 0.38s var(--ease) both; }
+/* Only where the browser cannot draw the move itself (see "Moving between pages" below). */
+@supports not (view-transition-name: none) { .screen { animation: screen-in 0.38s var(--ease) both; } }
 @keyframes screen-in { from { opacity: 0; } to { opacity: 1; } }
-.stagger > * { animation: screen-in 0.42s var(--ease) both; }
-.stagger > *:nth-child(2) { animation-delay: 30ms; }
-.stagger > *:nth-child(3) { animation-delay: 60ms; }
-.stagger > *:nth-child(4) { animation-delay: 90ms; }
-.stagger > *:nth-child(5) { animation-delay: 120ms; }
-.stagger > *:nth-child(n + 6) { animation-delay: 150ms; }
 
 /* Large titles */
 .large-title { display: flex; align-items: flex-end; gap: 12px; margin: 4px 0 18px; }
@@ -1026,3 +1022,93 @@ textarea.input { line-height: 1.5; }
 @keyframes kc-pop { from { opacity: 0; scale: 0.6; } }
 @keyframes kc-draw { from { stroke-dashoffset: 1; } }
 @media (min-width: 560px) { .kc:not(.kc-done) { grid-template-columns: 200px minmax(0, 1fr); align-items: center; } }
+
+/* ── Moving between pages ───────────────────────────────────────────────
+   nav.tsx names each move on <html data-move>: push goes deeper, pop comes back, tab changes section.
+   The page is one picture; the bars around it are pictures of their own, so they hold still. */
+::view-transition { pointer-events: none; }
+html[data-move] .tabbar { view-transition-name: tabbar; }
+html[data-move] .statusbar { view-transition-name: statusbar; }
+html[data-move] .topbar { view-transition-name: topbar; }
+html[data-move] .side { view-transition-name: side; }
+html[data-move] .fabs { view-transition-name: fabs; }
+html[data-move] .cart-dock { view-transition-name: cartdock; }
+::view-transition-group(tabbar), ::view-transition-group(statusbar), ::view-transition-group(topbar), ::view-transition-group(side), ::view-transition-group(fabs), ::view-transition-group(cartdock) { animation: none; z-index: 5; }
+::view-transition-group(tabbar), ::view-transition-group(cartdock) { border-radius: 999px; }
+/* Only the live picture is shown, so the marker behind the current tab is seen sliding. */
+::view-transition-old(tabbar), ::view-transition-old(statusbar), ::view-transition-old(topbar), ::view-transition-old(side), ::view-transition-old(fabs), ::view-transition-old(cartdock) { display: none; }
+::view-transition-new(tabbar), ::view-transition-new(statusbar), ::view-transition-new(topbar), ::view-transition-new(side), ::view-transition-new(fabs), ::view-transition-new(cartdock) { animation: none; }
+::view-transition-old(tabbar):only-child, ::view-transition-old(cartdock):only-child { display: block; animation: mv-sink 0.3s var(--ease) both; }
+::view-transition-new(tabbar):only-child, ::view-transition-new(cartdock):only-child { animation: mv-sink 0.45s var(--ease) reverse both; }
+::view-transition-old(fabs):only-child, ::view-transition-old(topbar):only-child { display: block; animation: mv-gone 0.2s var(--ease) both; }
+
+html:is([data-move='push'], [data-move='pop'])::view-transition-old(root), html:is([data-move='push'], [data-move='pop'])::view-transition-new(root) { mix-blend-mode: normal; animation-duration: 0.46s; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); animation-fill-mode: both; }
+html[data-move='push']::view-transition-old(root) { animation-name: mv-under; }
+html[data-move='push']::view-transition-new(root) { animation-name: mv-over; box-shadow: 0 0 44px rgb(10 40 70 / 0.22); }
+html[data-move='pop']::view-transition-old(root) { z-index: 1; animation-name: mv-over; animation-direction: reverse; animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28); box-shadow: 0 0 44px rgb(10 40 70 / 0.22); }
+html[data-move='pop']::view-transition-new(root) { animation-name: mv-under; animation-direction: reverse; animation-timing-function: cubic-bezier(1, 0, 0.68, 0.28); }
+html[data-move='tab']::view-transition-old(root) { animation: mv-gone 0.12s ease-in both; }
+html[data-move='tab']::view-transition-new(root) { animation: mv-settle 0.34s 0.06s var(--ease) both; }
+@keyframes mv-over { from { transform: translateX(100%); } }
+@keyframes mv-under { to { transform: translateX(-28%); filter: brightness(0.9); } }
+@keyframes mv-gone { to { opacity: 0; } }
+@keyframes mv-settle { from { opacity: 0; transform: scale(0.985); } }
+@keyframes mv-sink { to { opacity: 0; transform: translateY(120%); } }
+
+/* A whole desktop window sliding across is too much; there it is a short step in the same direction. */
+@media (min-width: 900px) {
+  html:is([data-move='push'], [data-move='pop'])::view-transition-old(root) { z-index: 0; box-shadow: none; animation: mv-gone 0.14s ease-in both; }
+  html:is([data-move='push'], [data-move='pop'])::view-transition-new(root) { box-shadow: none; animation: mv-step 0.42s 0.05s var(--ease) both; }
+  html[data-move='push'] { --step: 36px; }
+  html[data-move='pop'] { --step: -36px; }
+  @keyframes mv-step { from { opacity: 0; transform: translateX(var(--step)); } }
+}
+
+/* The browser's own back button and swipe. */
+html[data-enter='back'] .screen { animation: mv-back 0.36s var(--ease) both; }
+html[data-enter='late'] .screen { animation: screen-in 0.3s var(--ease) both; }
+@keyframes mv-back { from { opacity: 0; transform: translateX(-22px); } }
+
+/* A page that is slow to come says so with a thin line under the status bar. */
+html[data-waiting] body::before { content: ''; position: fixed; z-index: 990; top: env(safe-area-inset-top); left: 0; width: 100%; height: 3px; background: var(--accent); transform-origin: 0 50%; animation: mv-wait 8s cubic-bezier(0.1, 0.7, 0.2, 1) both; pointer-events: none; }
+@keyframes mv-wait { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
+
+/* Content that arrives after its placeholder settles in instead of snapping. Never on the first paint, nor during a move. */
+html[data-live]:not([data-move]) .screen :is(.group, .card, .stat, .chart, .panel):not([aria-busy]) {
+  transition: opacity 0.34s var(--ease), translate 0.44s var(--ease), background-color 0.2s var(--ease), box-shadow 0.2s var(--ease), transform 0.5s var(--spring-soft);
+  @starting-style { opacity: 0; translate: 0 8px; }
+}
+/* Rows of a list that has just loaded follow one another in, quickly. Pressing a row must not wait for that. */
+html[data-live]:not([data-move]) .stagger:not([aria-busy]) > * {
+  transition: opacity 0.32s var(--ease) var(--after, 0s), translate 0.42s var(--ease) var(--after, 0s), background-color 0.15s, box-shadow 0.2s var(--ease), transform 0.5s var(--spring-soft);
+  @starting-style { opacity: 0; translate: 0 10px; }
+}
+.stagger > :nth-child(2) { --after: 28ms; }
+.stagger > :nth-child(3) { --after: 56ms; }
+.stagger > :nth-child(4) { --after: 84ms; }
+.stagger > :nth-child(5) { --after: 112ms; }
+.stagger > :nth-child(n + 6) { --after: 140ms; }
+
+/* Sheets, and messages, leave the way they came. */
+.sheet.closing { animation: sheet-sink 0.24s cubic-bezier(0.4, 0, 0.9, 0.5) both; pointer-events: none; }
+.sheet.closing::backdrop { animation: mv-gone 0.24s ease-in both; }
+@keyframes sheet-sink { to { transform: translateY(105%); } }
+@media (min-width: 720px) {
+  .sheet.closing { animation: sheet-shrink 0.2s ease-in both; }
+  @keyframes sheet-shrink { to { opacity: 0; transform: scale(0.96); } }
+}
+.toast.settled { animation: none; }
+.toast.leaving { animation: toast-out 0.24s ease-in both; pointer-events: none; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(-14px) scale(0.97); } }
+.as-root { animation-duration: 0.28s; }
+.as-root.closing .as-panel { transform: translateY(105%); transition: transform 0.2s cubic-bezier(0.4, 0, 0.9, 0.5); }
+
+.sheet-x { position: relative; width: 32px; height: 32px; }
+.sheet-x::after { content: ''; position: absolute; inset: -7px; }
+.sheet-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.sheet-x:active { transform: scale(0.88); }
+
+@media (prefers-reduced-motion: reduce) {
+  html .screen, .toast, .sheet.closing, html[data-waiting] body::before { animation: none !important; }
+  html[data-live] .screen :is(.group, .card, .stat, .chart, .panel, .stagger > *) { transition: none !important; }
+}

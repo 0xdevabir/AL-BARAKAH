@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { DoctorCard, glide } from '@albarakah/ui';
-import Link from 'next/link';
+import { DoctorCard, glide, Link } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { type Doctor, freeToday, nextLine } from '@/lib/doctors';

@@ -1,9 +1,8 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { ChannelIcon, CallCard, CallPanel, ChatPanel, DocPages, DoctorPortrait, haptic, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall } from '@albarakah/ui';
-import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter } from '@albarakah/ui';
+import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';

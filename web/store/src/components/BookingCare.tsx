@@ -1,7 +1,6 @@
 'use client';
 
-import { fmtTime, haptic, invalidate, Sheet, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { fmtTime, haptic, invalidate, Link, Sheet, toast } from '@albarakah/ui';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { byDay, dayName, partsOf, type Slot } from '@/lib/doctors';

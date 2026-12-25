@@ -13,7 +13,7 @@ export function haptic(kind: 'light' | 'success' | 'warning' = 'light') {
 
 // ---------- toasts ----------
 type ToastKind = 'ok' | 'bad' | 'info';
-interface ToastItem { id: number; text: string; kind: ToastKind; action?: { label: string; run: () => void } }
+interface ToastItem { id: number; text: string; kind: ToastKind; action?: { label: string; run: () => void }; leaving?: boolean }
 let toasts: ToastItem[] = [];
 let toastId = 0;
 const toastSubs = new Set<() => void>();
@@ -27,8 +27,13 @@ export function toast(text: string, kind: ToastKind = 'ok', action?: ToastItem['
   setTimeout(() => dismissToast(id), action ? 5000 : 3200);
 }
 function dismissToast(id: number) {
-  toasts = toasts.filter((t) => t.id !== id);
+  if (!toasts.some((t) => t.id === id && !t.leaving)) return;
+  toasts = toasts.map((t) => (t.id === id ? { ...t, leaving: true } : t));
   emitToasts();
+  setTimeout(() => {
+    toasts = toasts.filter((t) => t.id !== id);
+    emitToasts();
+  }, 240);
 }
 
 export function Toaster() {
@@ -41,17 +46,18 @@ export function Toaster() {
     () => toasts,
   );
   const box = useRef<HTMLDivElement>(null);
+  const newest = list.at(-1)?.id;
   // The browser's top layer, lifted again for each message, so a message is never hidden behind an open sheet.
   useEffect(() => {
     const el = box.current;
     if (!el?.showPopover) return;
     if (el.matches(':popover-open')) el.hidePopover();
-    if (list.length) el.showPopover();
-  }, [list]);
+    if (newest) el.showPopover();
+  }, [newest]);
   return (
     <div className="toasts" role="status" aria-live="polite" popover="manual" ref={box}>
       {list.map((t) => (
-        <div key={t.id} className={`toast ${t.kind}`} onClick={() => dismissToast(t.id)}>
+        <div key={t.id} className={`toast ${t.kind}${t.leaving ? ' leaving' : t.id === newest ? '' : ' settled'}`} onClick={() => dismissToast(t.id)}>
           <span className="toast-dot" aria-hidden="true" />
           <span className="grow">{t.text}</span>
           {t.action ? (

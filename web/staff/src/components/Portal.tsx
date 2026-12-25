@@ -1,8 +1,7 @@
 'use client';
 
-import { chooseAction, clearQueries, confirmAction, haptic, initials, useScrollChrome } from '@albarakah/ui';
-import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { chooseAction, clearQueries, confirmAction, haptic, initials, NavPill, Link, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useApi } from '@/lib/api';
 import { homeFor, isStaffRole } from '@/lib/app';
@@ -29,6 +28,7 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
   const pathname = usePathname();
   const allowed = !!user && user.role === role && (role !== 'ADMIN' || !!user.mfa);
   useScrollChrome();
+  usePageMotion();
 
   useEffect(() => {
     document.documentElement.dataset.compact = '0';
@@ -89,6 +89,7 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
           </span>
         </Link>
         <nav>
+          <NavPill at={pathname} />
           {tabs.map((t) => (
             <Link key={t.href} href={t.href} className="side-link" aria-current={isOn(t.href) ? 'page' : undefined}>
               <Icon name={t.icon} size={20} />

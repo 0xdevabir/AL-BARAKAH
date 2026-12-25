@@ -1,7 +1,6 @@
 'use client';
 
-import { EmptyState, fmtRelative, invalidate } from '@albarakah/ui';
-import Link from 'next/link';
+import { EmptyState, fmtRelative, invalidate, Link } from '@albarakah/ui';
 import { useEffect } from 'react';
 import { api, useGet } from '@/lib/api';
 

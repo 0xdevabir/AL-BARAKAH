@@ -1,7 +1,6 @@
 'use client';
 
-import { EmptyState, fmtRelative, fmtTime, LargeTitle, type LatLng, type MapPin, MapView, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
-import Link from 'next/link';
+import { EmptyState, fmtRelative, fmtTime, LargeTitle, type LatLng, Link, type MapPin, MapView, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { telLink } from '@/lib/app';

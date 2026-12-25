@@ -24,11 +24,21 @@ export function move(kind: string, update: () => void | Promise<void>) {
   t.finished.then(done, done);
 }
 
+/** Has the next page fade or slide in by itself, when no move could be drawn. */
+export function entering(how: 'late' | 'back') {
+  const root = document.documentElement;
+  root.dataset.enter = how;
+  setTimeout(() => delete root.dataset.enter, 700);
+}
+
 let arrived: (() => void) | null = null;
 /** The shell calls this once a new page is on screen. */
 export function pageShown() {
   arrived?.();
   arrived = null;
+  const root = document.documentElement;
+  if (root.dataset.waiting) entering('late');
+  delete root.dataset.waiting;
 }
 
 /** Moves to another page. `from` is what was tapped: the new page grows out of it, and closing shrinks back there. */
@@ -40,7 +50,16 @@ export function goTo(kind: string, navigate: () => void, from?: Element | null) 
   }
   move(kind, () => new Promise<void>((done) => {
     arrived = done;
-    setTimeout(done, 1500); // a slow page must not freeze the screen
+    // A slow page must not freeze the screen: give up the move and show that it is on its way.
+    setTimeout(() => {
+      if (arrived !== done) return;
+      arrived = null;
+      const root = document.documentElement;
+      root.dataset.waiting = '1';
+      setTimeout(() => delete root.dataset.waiting, 10_000);
+      latest?.skipTransition();
+      done();
+    }, 900);
     navigate();
   }));
 }

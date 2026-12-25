@@ -1,6 +1,5 @@
 import { CARE_AREAS, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, ChannelIcon } from '@albarakah/ui';
-import Link from 'next/link';
+import { AREA_HUE, AreaIcon, ChannelIcon, Link } from '@albarakah/ui';
 import { BrandLockup } from '@/components/BrandLockup';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { DoctorFinder } from '@/components/DoctorFinder';

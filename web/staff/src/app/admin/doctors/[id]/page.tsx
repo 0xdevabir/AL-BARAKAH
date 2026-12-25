@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtTime, fmtWhen, LargeTitle, Segmented, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
-import Link from 'next/link';
+import { EmptyState, fmtTime, fmtWhen, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { QueueList } from '@/components/DoctorQueue';

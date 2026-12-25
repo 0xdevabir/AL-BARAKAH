@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { DoctorProfileView, fmtTime, glide, haptic, Sheet, Skeleton, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { DoctorProfileView, fmtTime, glide, haptic, Link, Sheet, Skeleton, toast } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookDoctor } from '@/components/BookDoctor';

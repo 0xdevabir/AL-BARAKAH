@@ -1,8 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, SearchField, Skeleton } from '@albarakah/ui';
-import Link from 'next/link';
+import { AREA_HUE, AreaIcon, Link, SearchField, Skeleton } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DoctorTile } from '@/components/DoctorTile';

@@ -1,7 +1,7 @@
 'use client';
 
-import { BarList, EmptyState, fmtDay, fmtRelative, initials, LargeTitle, SearchField, Segmented, SkeletonList, StatTile } from '@albarakah/ui';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { BarList, EmptyState, fmtDay, fmtRelative, initials, LargeTitle, SearchField, Segmented, SkeletonList, StatTile, useRouter } from '@albarakah/ui';
+import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { History } from '@/components/Consult';
 import { Icon } from '@/components/Icon';

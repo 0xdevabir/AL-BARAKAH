@@ -1,7 +1,7 @@
 'use client';
 
-import { fmtDay, fmtTime, initials } from '@albarakah/ui';
-import { usePathname, useRouter } from 'next/navigation';
+import { fmtDay, fmtTime, initials, useRouter } from '@albarakah/ui';
+import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGet } from '@/lib/api';
 import { type Booking, type PatientRow, patientOf } from '@/lib/doctor';

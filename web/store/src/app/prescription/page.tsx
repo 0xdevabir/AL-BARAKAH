@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { fmtTime, fmtWeekday, hasPoint, Segmented, Sheet } from '@albarakah/ui';
-import Link from 'next/link';
+import { fmtTime, fmtWeekday, hasPoint, Link, Segmented, Sheet } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';

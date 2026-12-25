@@ -3,8 +3,7 @@
 import {
   CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, formatTk, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage,
 } from '@albarakah/domain';
-import { CameraShot, confirmAction, haptic, invalidate, uploadVisitPhoto } from '@albarakah/ui';
-import { useRouter } from 'next/navigation';
+import { CameraShot, confirmAction, haptic, invalidate, uploadVisitPhoto, useRouter } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';

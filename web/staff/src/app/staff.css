@@ -567,11 +567,12 @@ body { background: var(--bg); font-size: 15.5px; }
   }
   .side-brand { color: #fff; padding: 0 10px 14px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
   .side-brand small { color: rgb(219 229 238 / 0.6); font-weight: 550; }
-  .side nav { gap: 2px; }
+  .side nav { position: relative; isolation: isolate; gap: 2px; --nav-pill: rgb(255 255 255 / 0.1); }
+  .side .nav-pill { border-radius: 9px; box-shadow: inset 3px 0 0 #4fd1c0; }
   .side-link { min-height: 40px; color: rgb(219 229 238 / 0.82); font-size: 0.94rem; font-weight: 550; border-radius: 9px; }
   .side-link svg { color: rgb(219 229 238 / 0.55); }
   .side-link:hover { background: rgb(255 255 255 / 0.06); color: #fff; }
-  .side-link[aria-current='page'] { background: rgb(255 255 255 / 0.1); color: #fff; box-shadow: inset 3px 0 0 #4fd1c0; }
+  .side-link[aria-current='page'] { background: none; color: #fff; }
   .side-link[aria-current='page'] svg { color: #4fd1c0; }
   .side-link .badge { background: #e5484d; color: #fff; }
   .side-link[aria-current='page'] .badge { background: #e5484d; color: #fff; }

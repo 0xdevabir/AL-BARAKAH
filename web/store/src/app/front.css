@@ -225,7 +225,6 @@
 }
 
 /* Card to profile and back: the portrait itself travels, the rest fades around it. */
-html[data-move^='doctor'] .screen { animation: none; }
 html[data-move^='doctor'] .dc-card.here .dr-portrait, html[data-move^='doctor'] .dp-portrait { view-transition-name: portrait; }
 html[data-move='doctor'] .dp-main { view-transition-name: details; }
 html[data-move^='doctor']::view-transition-old(root) { animation: vt-fade-out 0.3s var(--ease) both; }

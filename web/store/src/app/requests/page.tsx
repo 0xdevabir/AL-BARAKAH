@@ -1,7 +1,6 @@
 'use client';
 
-import { fmtRelative, invalidate, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { fmtRelative, invalidate, Link, toast } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';

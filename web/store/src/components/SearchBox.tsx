@@ -1,8 +1,7 @@
 'use client';
 
+import { Link, useRouter } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Medicine } from '@/lib/cart';

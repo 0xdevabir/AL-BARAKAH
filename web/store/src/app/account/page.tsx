@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { clearQueries, confirmAction, EmptyState, haptic, hasPoint, initials, invalidate, MapView, Sheet, SkeletonList, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { clearQueries, confirmAction, EmptyState, haptic, hasPoint, initials, invalidate, Link, MapView, Sheet, SkeletonList, toast } from '@albarakah/ui';
 import { useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { BrandLockup } from '@/components/BrandLockup';

@@ -21,4 +21,5 @@ export { type JpegPage, makePdf, pdfJpegPages } from './pdf.js';
 export { detectPaper, enhance, loadPhoto, type Pt, type Quad, type ScanMode, toJpeg, warp } from './scan.js';
 export { AREA_HUE, AreaIcon } from './AreaIcon.js';
 export { NavPill } from './NavPill.js';
+export { Link, usePageMotion, useRouter } from './nav.js';
 export { KioskCode, type KioskIssued } from './KioskCode.js';

@@ -1,9 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { ChannelIcon, DoctorPhoto, fmtTime, haptic, Skeleton } from '@albarakah/ui';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { ChannelIcon, DoctorPhoto, fmtTime, haptic, Link, Skeleton, useRouter } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';
 import { byDay, CHANNEL, type Channel, dayName, type Doctor, partsOf, type Slot } from '@/lib/doctors';

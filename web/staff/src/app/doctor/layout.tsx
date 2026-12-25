@@ -1,7 +1,6 @@
 'use client';
 
-import { CallAlerts } from '@albarakah/ui';
-import { useRouter } from 'next/navigation';
+import { CallAlerts, useRouter } from '@albarakah/ui';
 import { useEffect } from 'react';
 import { DoctorCommand } from '@/components/DoctorCommand';
 import { useDutyHeartbeat } from '@/components/DoctorQueue';

@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { BarList, confirmAction, EmptyState, KioskCode, type KioskIssued, fmtDay, fmtTime, invalidate, LargeTitle, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
-import Link from 'next/link';
+import { BarList, confirmAction, EmptyState, fmtDay, fmtTime, invalidate, KioskCode, type KioskIssued, LargeTitle, Link, Segmented, Sheet, SkeletonList, StatTile, statusLabel, statusTone, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, poishaToTk } from '@/lib/app';

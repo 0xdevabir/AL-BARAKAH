@@ -23,12 +23,16 @@
     "leaflet": "1.9.4"
   },
   "peerDependencies": {
+    "next": "15.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/leaflet": "1.9.20",
     "@types/react": "^19.0.0",
+    "next": "15.5.4",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
     "typescript": "5.9.3"
   }
 }

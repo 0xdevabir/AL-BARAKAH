@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtDay, fmtRelative, fmtWhen, initials, LargeTitle, SearchField, Sheet, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
-import Link from 'next/link';
+import { EmptyState, fmtDay, fmtRelative, fmtWhen, initials, LargeTitle, Link, SearchField, Sheet, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useGet } from '@/lib/api';

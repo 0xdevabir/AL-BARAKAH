@@ -1,8 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { haptic } from '@albarakah/ui';
-import Link from 'next/link';
+import { haptic, Link } from '@albarakah/ui';
 import { useState, useSyncExternalStore } from 'react';
 import { cart, type Medicine } from '@/lib/cart';
 import { FormGlyph } from './FormGlyph';

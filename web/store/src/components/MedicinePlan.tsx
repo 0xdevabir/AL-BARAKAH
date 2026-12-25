@@ -1,8 +1,7 @@
 'use client';
 
 import { DOSE_PARTS, type DosePart, dosesByPart, type DoseSlot, dosesOn, type DoseTimes } from '@albarakah/domain';
-import { fmtTime, haptic, Sheet, Switch, toast, usePush } from '@albarakah/ui';
-import Link from 'next/link';
+import { fmtTime, haptic, Link, Sheet, Switch, toast, usePush } from '@albarakah/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';
 import { dhakaDay } from '@/lib/doctors';
