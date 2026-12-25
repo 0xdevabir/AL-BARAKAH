@@ -9,7 +9,7 @@ test('demo customer signs in and stays in the store', async ({ page }) => {
   await page.goto(`${STORE}/login?next=/account`);
   await page.getByRole('button', { name: 'Demo Customer' }).click();
   await expect(page).toHaveURL(`${STORE}/account`);
-  await expect(page.getByText('+8801700000004')).toBeVisible();
+  await expect(page.getByText('+8801700000004').first()).toBeVisible();
 });
 
 for (const [role, path] of [['Rider', `${STAFF}/delivery`], ['Doctor', `${STAFF}/doctor`], ['Admin', `${STAFF}/admin`], ['Partner', `${PARTNER}/partner/overview`], ['Kiosk', `${PARTNER}/partner/desk`]]) {

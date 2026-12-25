@@ -9,7 +9,7 @@ test.use({
   permissions: ['camera', 'microphone'],
 });
 
-async function apiAs(role: 'DOCTOR' | 'PARTNER') {
+async function apiAs(role: 'DOCTOR' | 'KIOSK') {
   const c = await request.newContext({ baseURL: API });
   const { accessToken } = await (await c.post('/auth/demo-login', { data: { role } })).json();
   const headers = { authorization: `Bearer ${accessToken}` };
@@ -19,7 +19,7 @@ async function apiAs(role: 'DOCTOR' | 'PARTNER') {
     return r.json();
   };
 }
-async function signIn(page: Page, role: 'Doctor' | 'Partner') {
+async function signIn(page: Page, role: 'Doctor' | 'Kiosk') {
   await page.goto(`${STORE}/login`);
   await page.getByRole('button', { name: `Demo ${role}` }).click();
   await page.waitForURL(role === 'Doctor' ? /:3001\/doctor/ : /:3002\/partner\/desk/, { timeout: 60_000 });
@@ -38,7 +38,7 @@ const shot = async (page: Page, name: string) => {
 
 test('a doctor and a medical centre talk on a video call', async ({ browser }) => {
   test.setTimeout(180_000);
-  const partner = await apiAs('PARTNER');
+  const partner = await apiAs('KIOSK');
   const doctor = await apiAs('DOCTOR');
   // A doctor sees one patient at a time, so a visit left open by an earlier run would block this one.
   const closeVisits = async () => {
@@ -59,7 +59,7 @@ test('a doctor and a medical centre talk on a video call', async ({ browser }) =
   const desk = await (await browser.newContext({ viewport: { width: 1360, height: 860 } })).newPage();
   const problems: string[] = [];
   for (const p of [kiosk, desk]) p.on('pageerror', (e) => problems.push(e.message));
-  await Promise.all([signIn(kiosk, 'Partner'), signIn(desk, 'Doctor')]);
+  await Promise.all([signIn(kiosk, 'Kiosk'), signIn(desk, 'Doctor')]);
   await kiosk.goto(`http://localhost:3002/partner/session/${visit.id}`);
 
   // Picking the patient up rings the kiosk with the doctor's camera on.

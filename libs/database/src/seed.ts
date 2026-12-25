@@ -1,5 +1,6 @@
 import { DEFAULT_FEES, DEFAULT_SCHEDULE } from '@albarakah/domain';
 import { createPrisma } from './index.js';
+import { DEMO_PASSWORD, seedDemo } from './seed-demo.js';
 
 /**
  * Idempotent demo data for local development. Prices and stock are illustrative, not a real catalog.
@@ -108,7 +109,8 @@ async function main() {
     update: {},
     create: { phone: 'kiosk:demo', name: 'Demo Kiosk', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'KIOSK' },
   });
-  console.log('Seed complete');
+  await seedDemo(prisma);
+  console.log(`Seed complete. The demo partners, doctors, riders and customers sign in with the password ${DEMO_PASSWORD}; numbers are in docs/demo-data.md`);
 }
 
 main().finally(() => prisma.$disconnect());

@@ -108,7 +108,8 @@ test('the centre looks after its patients, history, reports, bills and team', as
     await expect(page.getByText(name)).toBeVisible();
     await open('/reports');
     await seen('reports', 'Reports');
-    await page.getByRole('button', { name: 'Previous month' }).click();
+    // The demo centre has 80 days of visits, so an empty month is four back.
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Previous month' }).click();
     await expect(page.getByText(/^No visits in/)).toBeVisible();
     await shot('reports-empty');
     await open('/billing');
