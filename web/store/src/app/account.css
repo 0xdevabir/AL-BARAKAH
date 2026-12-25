@@ -1,10 +1,6 @@
 /* Account, health profile, notifications, requests, search help and sign-in. */
 
 /* A coloured tile that says what a row is about before it is read. */
-.row-ic { display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: var(--hue); background: color-mix(in srgb, var(--hue) 13%, #fff); --hue: var(--accent); }
-.row-ic[data-hue='green'] { --hue: #0b8457; }
-.row-ic[data-hue='red'] { --hue: #cf3a4a; }
-.row-ic[data-hue='amber'] { --hue: #b26a00; }
 .group > .chev > .grow { display: flex; flex-direction: column; min-width: 0; }
 .group > .chev > .grow > small { color: var(--muted); font-size: 0.88rem; }
 .group > .chev > .grow > strong { font-weight: 600; }
@@ -75,16 +71,6 @@
 .tap-set.four button { min-height: 50px; padding: 0; border-radius: 16px; font-size: 1.08rem; }
 .health-page:has(.dock) { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
 
-/* —— notifications —— */
-.notes { margin: 10px 0 0; padding: 0; list-style: none; }
-.notes > li { padding: 0; }
-.notes > li > * { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 14px 16px; color: inherit; }
-.notes > li + li::before { left: 68px; }
-.notes .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 1px; }
-.notes strong { font-weight: 600; line-height: 1.35; }
-.notes .note-body { color: var(--muted); font-size: 0.94rem; line-height: 1.42; }
-.note-when { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 8px; padding-top: 3px; color: var(--muted); font-size: 0.84rem; font-variant-numeric: tabular-nums; }
-.note-when i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: count-pop 0.5s 0.25s var(--spring) both; }
 
 /* —— requests —— */
 .asked { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -130,14 +116,6 @@
 .login-panel .field-hint { display: flex; align-items: center; gap: 5px; }
 /* From the top, so the picture stays put while the steps under it change height. */
 @media (max-width: 899px) { .login-screen.two { justify-content: flex-start; } }
-.code-boxes { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.code-boxes input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; color: transparent; caret-color: transparent; font-size: 16px; opacity: 0.01; outline: none; }
-.code-boxes i { display: grid; place-items: center; height: 58px; border-radius: 15px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); font-style: normal; font-size: 1.6rem; font-variant-numeric: tabular-nums; transition: box-shadow 0.2s var(--ease); }
-.code-boxes b { font-weight: 650; animation: count-pop 0.35s var(--spring) both; }
-.code-boxes input:focus ~ i.next { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
-.code-boxes.bad i { box-shadow: inset 0 0 0 1.5px var(--danger); }
-.code-boxes.bad { animation: code-no 0.4s; }
-@keyframes code-no { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 @media (min-width: 900px) {
   .login-screen.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: stretch; align-content: center; gap: 56px; max-width: 1060px; }
   .login-side { justify-content: center; align-items: flex-start; gap: 18px; padding: 44px; border-radius: 36px; text-align: left; }
@@ -145,5 +123,5 @@
   .login-side .way { width: 100%; margin: 8px 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hcard-drop b, .hcard dl > div, .note-when i, .pgrid.turn > *, .login-step, .login-head, .code-boxes, .code-boxes b { animation: none !important; }
+  .hcard-drop b, .hcard dl > div, .pgrid.turn > *, .login-step, .login-head { animation: none !important; }
 }

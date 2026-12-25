@@ -1,10 +1,9 @@
 'use client';
 
-import { ApiError, Segmented, Icon } from '@albarakah/ui';
+import { ApiError, CodeBoxes, Segmented, Icon } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
-import { CodeBoxes } from '@/components/CodeBoxes';
 import { KioskPair } from '@/components/KioskPair';
 import { OrderRoad } from '@/components/OrderRoad';
 import { QuickDemo } from '@/components/QuickDemo';

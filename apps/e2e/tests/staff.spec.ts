@@ -1,0 +1,147 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const STORE = 'http://localhost:3000';
+const STAFF = 'http://localhost:3001';
+const API = 'http://localhost:4000';
+const PHONE = { width: 390, height: 844 };
+
+type Med = { id: string; inStock: boolean; isRx: boolean };
+
+/** Calls the API as one of the demo accounts. */
+async function as(page: Page, role: string) {
+  const { accessToken, user } = await (await page.request.post(`${API}/auth/demo-login`, { data: { role } })).json();
+  const headers = { authorization: `Bearer ${accessToken}` };
+  return {
+    id: user.id as string,
+    call: async (method: string, path: string, data?: object) => {
+      const r = await page.request.fetch(`${API}${path}`, { method, headers, data });
+      expect(r.ok(), `${path}: ${await r.text()}`).toBe(true);
+      return r.json();
+    },
+  };
+}
+
+/** A browser of its own, signed in through the demo buttons. */
+async function signedIn(browser: Browser, role: string, viewport = PHONE) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  await page.goto(`${STORE}/login`);
+  await page.getByRole('button', { name: `Demo ${role}`, exact: true }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  return page;
+}
+
+test('an order is run from the screens: packed, given to a rider, delivered, cash handed in', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const customer = await as(page, 'CUSTOMER');
+  const [address] = await customer.call('GET', '/addresses');
+  const list = (await (await page.request.get(`${API}/medicines?pageSize=60`)).json()) as Med[] | { items: Med[] };
+  const med = (Array.isArray(list) ? list : list.items).find((m) => m.inStock && !m.isRx)!;
+  const slot = new Date(Date.now() + 26 * 3_600_000);
+  slot.setUTCHours(6, 0, 0, 0); // Midday in Dhaka.
+  const { id } = await customer.call('POST', '/orders', {
+    idempotencyKey: `staff-${Date.now()}`, addressId: address.id, type: 'NORMAL', slotStart: slot.toISOString(), paymentMethod: 'COD',
+    items: [{ medicineId: med.id, qty: 1, unit: 'PACK' }],
+  });
+  const { code } = await customer.call('GET', `/orders/${id}`);
+
+  // The office.
+  const office = await signedIn(browser, 'Admin', { width: 1280, height: 900 });
+  await office.goto(`${STAFF}/admin/orders?open=${id}`);
+  const order = office.getByRole('dialog', { name: 'Order' });
+  await expect(order).toContainText(code);
+  await order.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await order.getByRole('button', { name: 'Mark packed', exact: true }).click();
+  await order.getByRole('button', { name: 'Assign rider', exact: true }).click();
+  await office.getByRole('button', { name: /^Demo Rider/ }).click();
+  await expect(order.getByRole('button', { name: 'Reassign rider' })).toBeVisible();
+
+  // The rider.
+  const rider = await signedIn(browser, 'Rider');
+  const errors: string[] = [];
+  rider.on('pageerror', (e) => errors.push(e.message));
+  await rider.goto(`${STAFF}/delivery`);
+  const job = rider.locator('.job', { hasText: code });
+  await job.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(job.locator('[aria-current=step]')).toHaveText('Pharmacy');
+  await job.getByRole('button', { name: 'I have picked it up' }).click();
+  await rider.getByRole('button', { name: 'Start delivery' }).click();
+  await expect(job.locator('[aria-current=step]')).toHaveText('Customer');
+  await job.getByRole('button', { name: 'Hand over' }).click();
+
+  const { handoverCode } = await customer.call('GET', `/orders/${id}`);
+  const sheet = rider.getByRole('dialog', { name: /^Hand over to/ });
+  const box = sheet.getByLabel('Handover code');
+  await box.fill(handoverCode === '1234' ? '4321' : '1234');
+  await sheet.getByRole('button', { name: 'Confirm delivery' }).click();
+  await expect(box).toHaveValue('');
+  await box.fill(handoverCode);
+  await sheet.getByRole('button', { name: 'Confirm delivery' }).click();
+  await expect(sheet).toContainText('Delivered');
+  await expect(sheet).toContainText('You earned');
+  await sheet.getByRole('button', { name: /^(Next|Done)/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(job).toHaveCount(0);
+  expect(errors).toEqual([]);
+
+  // The cash comes back to the office.
+  const admin = await as(page, 'ADMIN');
+  const { id: riderId } = await as(page, 'RIDER');
+  const held = async () => (await admin.call('GET', `/admin/riders/${riderId}/ledger`)).cashHeldPoisha as number;
+  const before = await held();
+  expect(before).toBeGreaterThan(0);
+  await office.goto(`${STAFF}/admin/people`);
+  await office.locator('main').getByText(/^Riders/).first().click();
+  await office.getByRole('button', { name: /Demo Rider/ }).first().click();
+  await office.getByRole('button', { name: 'Settle cash' }).click();
+  await office.getByPlaceholder('Amount in Tk').fill('10');
+  await office.getByRole('button', { name: 'Next', exact: true }).click();
+  await office.getByRole('dialog', { name: 'Note (optional)' }).getByRole('button', { name: /^Settle/ }).click();
+  await expect.poll(held).toBe(before - 1000);
+});
+
+test('each role stays in its own part', async ({ browser }) => {
+  const rider = await signedIn(browser, 'Rider');
+  await rider.goto(`${STAFF}/admin/orders`);
+  await expect(rider).not.toHaveURL(/\/admin/);
+  const customer = await signedIn(browser, 'Customer');
+  await customer.goto(`${STAFF}/delivery`);
+  await expect(customer).not.toHaveURL(/\/delivery/);
+});
+
+test('the phone menu opens every admin screen that has no tab', async ({ browser }) => {
+  const page = await signedIn(browser, 'Admin');
+  await page.goto(`${STAFF}/admin`);
+  await page.getByRole('button', { name: 'More' }).click();
+  const menu = page.getByRole('navigation', { name: 'More screens' });
+  await expect(menu.getByRole('link')).toHaveCount(13);
+  await menu.getByRole('link', { name: 'Doctor payouts' }).click();
+  await expect(page).toHaveURL(/\/admin\/payouts/);
+  await expect(menu).toBeHidden();
+});
+
+const PAGES: Record<string, string[]> = {
+  Customer: ['3000/', '3000/search', '3000/doctors', '3000/doctors/bookings', '3000/cart', '3000/orders', '3000/prescription', '3000/requests', '3000/notifications', '3000/account', '3000/account/health'],
+  Rider: ['3001/delivery', '3001/delivery/history', '3001/delivery/earnings'],
+  Doctor: ['', '/bookings', '/patients', '/availability', '/earnings', '/insights', '/inbox', '/profile'].map((p) => `3001/doctor${p}`),
+  Partner: ['desk', 'new', 'patients', 'history', 'billing', 'overview', 'reports', 'settings', 'team'].map((p) => `3002/partner/${p}`),
+  Admin: ['', '/orders', '/deliveries', '/medicines', '/customers', '/zones', '/inbox', '/consultations', '/prescriptions', '/partners', '/finance', '/invoices', '/payouts', '/people', '/mail', '/settings', '/audit'].map((p) => `3001/admin${p}`),
+};
+for (const [role, pages] of Object.entries(PAGES)) {
+  test(`${role}: every page fits from 320 to 1280 px and runs without errors`, async ({ browser }) => {
+    test.setTimeout(180_000);
+    const page = await signedIn(browser, role);
+    const problems: string[] = [];
+    page.on('pageerror', (e) => problems.push(`${page.url()}: ${e.message}`));
+    for (const path of pages) {
+      await page.goto(`http://localhost:${path}`);
+      await expect(page.getByRole('heading').first(), path).toBeVisible();
+      for (const width of [320, 390, 768, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        if (over > 0) problems.push(`${path} is ${over}px too wide at ${width}px`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+}

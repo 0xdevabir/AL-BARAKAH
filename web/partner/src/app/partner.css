@@ -118,7 +118,7 @@ a { color: inherit; }
   .hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 36px 36px 30px; border-radius: 32px; }
 }
 
-.lanes { display: grid; gap: 14px; }
+.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 @media (min-width: 900px) { .lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
 .lane { padding: 14px; border-radius: 24px; background: var(--raised); box-shadow: var(--shadow); }
 .lanes.enter .lane { animation: p-rise 0.6s var(--spring-soft) both; }

@@ -66,7 +66,7 @@ html.sheet-open .tabbar { opacity: 0; transform: translateY(20px) scale(0.96); p
 .tab[aria-current='page'] { color: var(--accent-ink); }
 .tab-label { max-height: 1.2em; overflow: hidden; white-space: nowrap; transition: opacity 0.2s var(--ease), max-height 0.35s var(--spring-soft); }
 .tab-icon { position: relative; }
-.tab-icon .badge { position: absolute; top: -4px; right: -10px; }
+.tab-icon .badge { position: absolute; top: -7px; left: 14px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 0.68rem; box-shadow: 0 0 0 2px var(--raised); }
 .badge.dot { min-width: 9px; width: 9px; height: 9px; padding: 0; }
 
 @media (min-width: 900px) {
@@ -117,7 +117,7 @@ html.sheet-open .tabbar { opacity: 0; transform: translateY(20px) scale(0.96); p
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
 .toolbar .searchfield { flex: 1 1 200px; }
 @media (max-width: 559px) { .toolbar > .seg, .toolbar > select { flex: 1 1 100%; } }
-.cols { display: grid; gap: 16px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 900px) {
   .cols.two { grid-template-columns: 1fr 1fr; }
   .cols.main-side { grid-template-columns: 1.6fr 1fr; align-items: start; }
@@ -469,14 +469,6 @@ button.job-addr:active { background: color-mix(in srgb, var(--surface) 80%, var(
 .rx-sheet { padding: 12px 14px; border-radius: var(--r); background: var(--surface); }
 .rx-sheet ol { margin: 0 0 10px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 
-.note-list { margin: 0; padding: 0; list-style: none; }
-.note-list > li + li { border-top: 1px solid var(--line); }
-.note-list > li > a, .note-list > li > div { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 18px; color: inherit; }
-.note-list .grow { display: flex; flex-direction: column; gap: 2px; }
-.note-body { white-space: pre-line; }
-.note-list > li > * { position: relative; }
-.note-dot { position: absolute; top: 22px; left: 5px; width: 8px; height: 8px; border-radius: 50%; background: transparent; }
-.note-dot.on { background: var(--accent); }
 
 /* Handwritten prescription photos */
 .rx-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
@@ -750,3 +742,58 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border-radius: 
 img.pt-avatar { object-fit: cover; }
 .visit-face { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; }
 .push-ask { gap: 10px; margin-top: 10px; }
+
+/* —— the menu: groups on the side, tiles behind "More" on phones —— */
+.side-group { margin: 14px 10px 4px; color: rgb(219 229 238 / 0.5); font-size: 0.8rem; font-weight: 600; }
+.more { display: grid; gap: 20px; }
+.more h3 { margin: 0 2px 8px; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.more-grid a { position: relative; display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 88px; padding: 12px 6px; border-radius: 18px; background: var(--surface); color: var(--ink); font-size: 0.88rem; font-weight: 600; line-height: 1.2; text-align: center; transition: transform 0.4s var(--spring), background-color 0.2s; }
+.more-grid a svg { color: var(--accent); }
+.more-grid a:active { transform: scale(0.94); transition-duration: 0.1s; }
+.more-grid a[aria-current='page'] { background: var(--accent); color: var(--on-accent); }
+.more-grid a[aria-current='page'] svg { color: inherit; }
+.more-grid .badge { position: absolute; top: 8px; right: 8px; }
+
+/* —— rider: one job, one clear next step —— */
+.job-top { display: flex; align-items: center; gap: 12px; }
+.job-top .grow { min-width: 0; }
+.job-top strong { display: block; font-size: 1.14rem; letter-spacing: -0.02em; line-height: 1.25; }
+.job-top small { color: var(--muted); font-size: 0.9rem; }
+.job-top .stop-n { width: 36px; height: 36px; font-size: 1.02rem; }
+.job-road { position: relative; margin: 6px 17px 2px; padding-bottom: 26px; }
+.job-road::before, .job-road > i { content: ''; position: absolute; top: 15px; left: 0; width: 100%; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.job-road > i { background: var(--care); transform-origin: left; transform: scaleX(var(--at)); transition: transform 0.9s var(--ease); }
+.job-road > b { position: absolute; z-index: 1; top: 0; left: calc(var(--at) * 100%); display: grid; place-items: center; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; background: var(--care); color: #fff; box-shadow: 0 0 0 4px var(--raised), 0 6px 14px rgb(12 90 80 / 0.28); transition: left 0.9s var(--ease); }
+.job-road.moving > b svg { animation: ride 0.7s ease-in-out infinite alternate; }
+@keyframes ride { from { transform: translateY(0.8px) rotate(-2deg); } to { transform: translateY(-1.2px) rotate(2deg); } }
+.job-road ol { position: relative; display: flex; justify-content: space-between; height: 34px; margin: 0; padding: 0; list-style: none; }
+.job-road li { position: relative; width: 0; }
+.job-road li::before { content: ''; position: absolute; top: 12px; left: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); box-shadow: 0 0 0 3px var(--raised); transition: background-color 0.3s 0.5s; }
+.job-road li.done::before { background: var(--care); }
+.job-road li span { position: absolute; top: 40px; left: 0; transform: translateX(-50%); color: var(--muted); font-size: 0.82rem; white-space: nowrap; }
+.job-road li:first-child span { left: -17px; transform: none; }
+.job-road li:last-child span { left: auto; right: -17px; transform: none; }
+.job-road li.now span { color: var(--ink); font-weight: 650; }
+.job-do { display: grid; gap: 8px; }
+.job-do .primary { min-height: 54px; font-size: 1.06rem; }
+.job-do .quiet { min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.job-do .quiet:active { color: var(--danger); }
+html[data-move='job']:not(.sheet-open) .job { view-transition-name: var(--job); }
+html[data-move='job'] :is(.tabbar, .side, .statusbar) { view-transition-name: none; }
+html[data-move='job']::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--ease); }
+
+.handed { display: grid; justify-items: center; gap: 6px; padding: 6px 0 2px; text-align: center; }
+.handed > svg { width: 92px; height: 92px; margin-bottom: 8px; overflow: visible; }
+.handed circle { fill: var(--care); transform-origin: center; animation: count-pop 0.6s var(--spring) both; }
+.handed path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; animation: tick 0.45s 0.28s var(--ease) both; }
+@keyframes tick { from { stroke-dashoffset: 60; } }
+.handed strong { font-size: 1.5rem; letter-spacing: -0.025em; }
+.handed p { margin: 0; color: var(--muted); text-wrap: balance; }
+.handed .btn { width: 100%; margin-top: 16px; min-height: 54px; }
+@media (prefers-reduced-motion: reduce) { .job-road.moving > b svg, .handed circle, .handed path { animation: none; } .job-road > i, .job-road > b { transition: none; } }
+@media (min-width: 1000px) and (max-height: 980px) {
+  .side nav { gap: 0; }
+  .side-link { min-height: 35px; }
+  .side-group { margin: 9px 10px 2px; }
+}

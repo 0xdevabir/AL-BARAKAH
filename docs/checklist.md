@@ -22,7 +22,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 
 ## 1. Foundation
 - [ ] CI green on `main`
-- [ ] Rewrite `apps/e2e/tests/flows.spec.ts` for the current screens, area by area (orders, admin, rider, doctor, 320–1280 px)
+- [x] Browser tests for the current screens: `staff.spec.ts` runs an order through office and rider, and checks every page of every role at 320–1280 px
 - [x] Shared tokens and motion; buttons, lists, sheets, tab bars, skeletons, toasts
 - [x] Loading, error and not-found screens in all three apps
 
@@ -56,7 +56,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [ ] `/join`, `/onboarding`
 
 ## 7. Rider
-- [ ] `/delivery`, history, earnings
+- [x] `/delivery`, history, earnings
 
 ## 8. Admin
 - [ ] Dashboard, orders, deliveries, medicines, zones, customers, prescriptions

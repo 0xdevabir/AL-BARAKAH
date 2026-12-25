@@ -1,8 +1,8 @@
 'use client';
 
-import { chooseAction, clearQueries, confirmAction, haptic, initials, NavPill, Link, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
+import { clearQueries, confirmAction, haptic, initials, NavPill, Link, Sheet, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
 import { homeFor, isStaffRole } from '@/lib/app';
 import { toOwnSite, toSignIn } from '@/lib/portal';
@@ -13,6 +13,8 @@ export interface Tab {
   label: string;
   icon: IconName;
   badge?: number;
+  /** Heading this one sits under when there are many. */
+  group?: string;
 }
 
 const ROLE_NAME = { ADMIN: 'Admin', RIDER: 'Rider', DOCTOR: 'Doctor' } as const;
@@ -26,6 +28,7 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
   const { api, user, ready } = useApi();
   const router = useRouter();
   const pathname = usePathname();
+  const [more, setMore] = useState(false);
   const allowed = !!user && user.role === role && (role !== 'ADMIN' || !!user.mfa);
   useScrollChrome();
   usePageMotion();
@@ -69,14 +72,8 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
     toSignIn();
   }
 
-  async function more() {
-    const href = await chooseAction('More', [
-      ...overflow.map((t) => ({ label: t.badge ? `${t.label} (${t.badge})` : t.label, value: t.href })),
-      { label: 'Sign out', value: '__out', destructive: true },
-    ]);
-    if (href === '__out') void signOut();
-    else if (href) router.push(href);
-  }
+  const groups = [...new Set(overflow.map((t) => t.group ?? ''))];
+  const count = (n?: number) => (n ? <span className="badge">{n > 99 ? '99+' : n}</span> : null);
 
   return (
     <div className="portal">
@@ -90,12 +87,15 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
         </Link>
         <nav>
           <NavPill at={pathname} />
-          {tabs.map((t) => (
-            <Link key={t.href} href={t.href} className="side-link" aria-current={isOn(t.href) ? 'page' : undefined}>
-              <Icon name={t.icon} size={20} />
-              <span className="grow">{t.label}</span>
-              {t.badge ? <span className="badge">{t.badge > 99 ? '99+' : t.badge}</span> : null}
-            </Link>
+          {tabs.map((t, i) => (
+            <Fragment key={t.href}>
+              {t.group && t.group !== tabs[i - 1]?.group ? <p className="side-group">{t.group}</p> : null}
+              <Link href={t.href} className="side-link" aria-current={isOn(t.href) ? 'page' : undefined}>
+                <Icon name={t.icon} size={20} />
+                <span className="grow">{t.label}</span>
+                {count(t.badge)}
+              </Link>
+            </Fragment>
           ))}
         </nav>
         <button type="button" className="side-user" onClick={() => void signOut()}>
@@ -125,13 +125,13 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
           <Link key={t.href} href={t.href} className="tab" aria-current={isOn(t.href) ? 'page' : undefined} onClick={() => haptic('light')}>
             <span className="tab-icon">
               <Icon name={t.icon} />
-              {t.badge ? <span className="badge">{t.badge > 99 ? '99+' : t.badge}</span> : null}
+              {count(t.badge)}
             </span>
             <span className="tab-label">{t.label}</span>
           </Link>
         ))}
         {overflow.length ? (
-          <button type="button" className="tab" aria-current={overflowOn ? 'page' : undefined} onClick={() => void more()}>
+          <button type="button" className="tab" aria-current={overflowOn ? 'page' : undefined} aria-haspopup="dialog" onClick={() => { haptic('light'); setMore(true); }}>
             <span className="tab-icon">
               <Icon name="list" />
               {overflow.some((t) => t.badge) ? <span className="badge dot" /> : null}
@@ -140,6 +140,26 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
           </button>
         ) : null}
       </nav>
+
+      <Sheet open={more} onClose={() => setMore(false)} title="More">
+        <nav className="more" aria-label="More screens">
+          {groups.map((g) => (
+            <section key={g}>
+              {g ? <h3>{g}</h3> : null}
+              <div className="more-grid">
+                {overflow.filter((t) => (t.group ?? '') === g).map((t) => (
+                  <Link key={t.href} href={t.href} aria-current={isOn(t.href) ? 'page' : undefined} onClick={() => { haptic('light'); setMore(false); }}>
+                    <Icon name={t.icon} size={24} />
+                    <span>{t.label}</span>
+                    {count(t.badge)}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          ))}
+          <button type="button" className="btn block danger" onClick={() => { setMore(false); void signOut(); }}><Icon name="logout" size={18} /> Sign out</button>
+        </nav>
+      </Sheet>
     </div>
   );
 }

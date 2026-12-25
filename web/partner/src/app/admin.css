@@ -136,3 +136,4 @@
 @media (min-width: 900px) { .set-save { bottom: 24px; } .set:has(.set-save[data-on]) { padding-bottom: 110px; } }
 /* Colours glide when an admin tries another pair. */
 .bar-avatar, .brand-mark, .btn.primary, .person-face, .running, .hero { transition: background-color 0.45s, transform 0.3s var(--spring), scale 0.3s var(--spring); }
+@media (max-width: 400px) { .bar-live i { flex: none; } .bar-live { min-width: 102px; max-width: 118px; white-space: normal; padding: 5px 12px 5px 10px; font-size: 0.76rem; line-height: 1.15; } }

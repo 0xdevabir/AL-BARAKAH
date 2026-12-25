@@ -179,7 +179,6 @@
   box-shadow: 0 0 0 2px var(--raised);
   animation: count-pop 0.5s var(--spring) both;
 }
-@keyframes count-pop { from { transform: scale(0.4); } }
 .cart-dock-go {
   display: inline-flex;
   align-items: center;
