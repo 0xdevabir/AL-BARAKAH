@@ -1,17 +1,17 @@
 {
-  "nodeCount": 6255,
-  "edgeCount": 9794,
+  "nodeCount": 6600,
+  "edgeCount": 10512,
   "languages": [
     "java",
     "javascript",
     "tsx",
     "typescript"
   ],
-  "totalCount": 6255,
+  "totalCount": 6600,
   "readyCount": 0,
   "staleCount": 0,
   "dirty": false,
   "syncing": false,
-  "syncedAt": "2026-12-25T07:53:52.432Z",
-  "lastFile": "schema.py"
+  "syncedAt": "2026-12-25T11:59:41.344Z",
+  "lastFile": "DoctorProfileFields.tsx"
 }
