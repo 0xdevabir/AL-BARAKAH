@@ -83,7 +83,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
             <ul className="care-files">
               {files.map((f) => (
                 <li key={f.id}>
-                  <a href={f.url} target="_blank" rel="noreferrer">{f.contentType === 'application/pdf' ? '📄' : '🖼️'} {f.name}</a>
+                  <a href={f.url} target="_blank" rel="noreferrer">{f.name}</a>
                 </li>
               ))}
             </ul>
@@ -125,7 +125,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
       {status === 'COMPLETED' ? <Rate id={id} canRate={!!opts?.canRate} rating={rating} review={review} onDone={refresh} /> : null}
 
       {['COMPLETED', 'NO_SHOW', 'CANCELLED', 'REFUNDED'].includes(status) && kind !== 'INSTANT' && doctorId ? (
-        <Link className="btn block" href={`/doctors?doctor=${doctorId}`}>Book this doctor again</Link>
+        <Link className="btn block" href={`/doctors/${doctorId}`}>Book this doctor again</Link>
       ) : null}
 
       {moving && doctorId ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
@@ -219,7 +219,7 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
         ) : null}
         {day ? partsOf(day.slots).map((p) => (
           <div key={p.name} className="time-part">
-            <span className="muted small">{p.icon} {p.name}</span>
+            <span className="muted small">{p.name}</span>
             <div className="time-grid" role="radiogroup" aria-label={p.name}>
               {p.slots.map((s) => (
                 <button key={s.start} type="button" role="radio" aria-checked={slot?.start === s.start} className={`time-chip${slot?.start === s.start ? ' on' : ''}`} onClick={() => setSlot(s)}>

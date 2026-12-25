@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { CallCard, CallPanel, ChatPanel, DocPages, haptic, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall } from '@albarakah/ui';
+import { ChannelIcon, CallCard, CallPanel, ChatPanel, DocPages, haptic, fmtDay, fmtTime, invalidate, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -247,7 +247,7 @@ export default function BookingDetailPage() {
       ) : null}
 
       <div className="group">
-        <div className="row between"><span className="muted">Call</span><span>{CHANNEL[b.channel].icon} {CHANNEL[b.channel].label}</span></div>
+        <div className="row between"><span className="muted">Call</span><span><ChannelIcon c={b.channel} size={16} /> {CHANNEL[b.channel].label}</span></div>
         <div className="row between"><span className="muted">Fee</span><span className="price">{formatTk(b.feePoisha)}</span></div>
         <div className="row between"><span className="muted">Booking</span><span className="mono">{b.code}</span></div>
         {b.reason ? <div className="row between" style={{ gap: 16 }}><span className="muted">About</span><span style={{ textAlign: 'right' }}>{b.reason}</span></div> : null}

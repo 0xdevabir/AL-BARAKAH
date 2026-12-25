@@ -7,6 +7,7 @@ import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { MeetingsService } from '../src/meetings/meetings.service.js';
+import { OrdersController } from '../src/orders/orders.module.js';
 
 /** Scheduled video calls, chat, the note taker's draft and the QR share link. */
 let app: NestFastifyApplication;
@@ -201,5 +202,42 @@ describe('floating note taker and QR share', () => {
     expect(JSON.stringify(open.json)).not.toContain('+8801711111111');
     expect((await call('GET', `/share/consultations/${c.id}?t=${'x'.repeat(32)}`)).status).toBe(404);
     expect((await call('GET', `/share/consultations/${c.id}`)).status).toBe(404);
+  });
+});
+
+describe('a doctor\'s public page', () => {
+  it('shows a listed doctor and how many of each star, and nothing a patient wrote', async () => {
+    const { d, c } = await visit();
+    const empty = await call('GET', `/doctors/${d.id}`);
+    expect(empty.status).toBe(200);
+    expect(empty.json.stars).toEqual([0, 0, 0, 0, 0]);
+    await prisma.consultation.update({ where: { id: c.id }, data: { status: 'COMPLETED', rating: 4, ratedAt: new Date(), review: 'my private words' } });
+    const rated = await call('GET', `/doctors/${d.id}`);
+    expect(rated.json.stars).toEqual([0, 0, 0, 1, 0]);
+    expect(rated.json.id).toBe(d.id);
+    expect(JSON.stringify(rated.json)).not.toContain('my private words');
+    expect(JSON.stringify(rated.json)).not.toContain('+8801711111111');
+  });
+
+  it('says not found for an unknown doctor and one who is not listed', async () => {
+    const { d } = await visit();
+    expect((await call('GET', '/doctors/nobody')).status).toBe(404);
+    await prisma.doctor.update({ where: { id: d.id }, data: { onboardedAt: null } });
+    expect((await call('GET', `/doctors/${d.id}`)).status).toBe(404);
+  });
+});
+
+describe('live updates', () => {
+  it('survives someone leaving before the connection is ready', async () => {
+    const { patient } = await visit();
+    const { ticket } = (await call('POST', '/me/events/ticket', patient)).json;
+    const failures: unknown[] = [];
+    const note = (e: unknown) => failures.push(e);
+    process.on('unhandledRejection', note);
+    const stream = await app.get(OrdersController, { strict: false }).stream(ticket);
+    stream.subscribe().unsubscribe();
+    await new Promise((r) => setTimeout(r, 200));
+    process.off('unhandledRejection', note);
+    expect(failures).toEqual([]);
   });
 });

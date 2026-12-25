@@ -869,7 +869,6 @@ html[data-scrolled='1'] .search-head {
    Doctors — list, booking sheet, consultations
    ====================================================================== */
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-avatar { flex: none; display: inline-grid; place-items: center; border-radius: 50%; font-weight: 700; letter-spacing: 0.02em; }
 .how-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .how-strip li { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 14px; background: var(--sage-soft); font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
 .how-strip b, .book-next b { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; }
@@ -881,18 +880,6 @@ html[data-scrolled='1'] .search-head {
 .chips button.btn.small { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 0.95rem; box-shadow: inset 0 0 0 0.5px var(--glass-line); }
 .chips button.btn.small:not(.primary) { background: var(--raised); }
 .chips button.btn.small.primary { background: var(--ink); color: var(--bg); box-shadow: none; }
-.doc-list { display: grid; gap: 12px; }
-@media (min-width: 900px) { .doc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.doc-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--r-lg); background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); transition: transform 0.5s var(--spring-soft); }
-.doc-card:has(.doc-card-main:active) { transform: scale(0.98); transition-duration: 0.12s; }
-.doc-card-main { display: flex; gap: 14px; align-items: flex-start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.doc-name { display: block; font-size: 1.08rem; }
-.doc-spec { display: block; color: var(--accent-ink); font-weight: 600; font-size: 0.92rem; }
-.doc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; color: var(--muted); font-size: 0.8rem; }
-.doc-bio { margin: 0; color: var(--muted); font-size: 0.9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.doc-foot { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.doc-next { display: block; color: var(--muted); font-size: 0.78rem; font-weight: 600; }
-.doc-next.on { color: var(--accent-ink); }
 
 .book-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .book-steps li { padding-bottom: 8px; border-bottom: 3px solid var(--line); color: var(--muted); font-size: 0.9rem; font-weight: 600; }
@@ -1199,12 +1186,13 @@ html[data-scrolled='1'] .search-head {
   box-shadow: 0 16px 36px -18px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 .instant-card:not(.on) { background: var(--surface); color: var(--ink); box-shadow: none; }
-.instant-card h2 { font-size: 1.35rem; letter-spacing: -0.02em; }
-.instant-card p { max-width: 40ch; opacity: 0.9; }
+.instant-card h2 { margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.025em; }
+.instant-card.on h2 { margin-top: 10px; }
+.instant-card:not(.on) { padding: 16px 20px; }
+.instant-card:not(.on) h2 { font-size: 1.05rem; }
+.instant-card p { max-width: 58ch; margin: 5px 0 0; line-height: 1.5; opacity: 0.92; }
 .instant-card .btn.primary { background: #fff; color: var(--accent-ink); }
-.instant-card:not(.on) .btn.primary { background: var(--raised); color: var(--muted); }
 .instant-badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: rgb(255 255 255 / 0.2); font-size: 0.82rem; font-weight: 650; }
-.instant-card:not(.on) .instant-badge { background: var(--raised); color: var(--muted); }
 .instant-pulse { width: 8px; height: 8px; border-radius: 50%; background: #9fdcff; animation: pulse 1.6s ease-in-out infinite; }
 .instant-wait { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 12px; margin: 12px 0; border-radius: var(--r); background: var(--sage-soft); text-align: center; }
 .instant-wait .instant-pulse { width: 14px; height: 14px; background: var(--accent); }
@@ -1258,54 +1246,8 @@ html[data-scrolled='1'] .search-head {
 /* ======================================================================
    Doctor-first home (.dh-*), doctor finder, care areas, doctors page
    ====================================================================== */
-.dh { display: flex; flex-direction: column; min-height: 100dvh; }
 
 /* Hero: a clinical photo banner, the copy on a deep-blue scrim, live glass cards over the doctor. */
-.dh-hero {
-  position: relative; z-index: 3; isolation: isolate;
-  display: grid; gap: 22px;
-  margin: calc(10px + env(safe-area-inset-top)) 10px 0;
-  padding: 250px 18px 18px;
-  border-radius: 30px;
-  color: #fff;
-  background: linear-gradient(180deg, #0b3a5c 0%, #08304d 100%);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.1) inset, 0 30px 60px -30px rgb(8 50 90 / 0.65);
-  animation: dh-in 0.7s var(--spring-soft) both;
-}
-.dh-photo { position: absolute; inset: 0 0 auto; z-index: -3; height: 360px; overflow: hidden; border-radius: 30px 30px 0 0; }
-.dh-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 52% 22%; transform-origin: 60% 30%; animation: dh-zoom 18s ease-out both; }
-.dh-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(15 34 54 / 0) 0%, rgb(15 34 54 / 0.3) 42%, #0f2236 97%), linear-gradient(90deg, rgb(11 99 193 / 0.2), transparent 60%); }
-.dh-scrim { display: none; }
-.dh-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
-.dh-orb { position: absolute; border-radius: 50%; filter: blur(40px); opacity: 0.4; mix-blend-mode: screen; pointer-events: none; }
-.dh-orb-a { width: 260px; height: 260px; top: 220px; right: -90px; background: #5cc0ff; animation: dh-drift 14s ease-in-out infinite alternate; }
-.dh-orb-b { width: 220px; height: 220px; bottom: -90px; left: -40px; background: #2a8fd6; animation: dh-drift 18s ease-in-out infinite alternate-reverse; }
-.dh-hero { overflow: visible; }
-.dh-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; background: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.08) 1px, transparent 0) 0 0 / 22px 22px; mask-image: linear-gradient(180deg, #000, transparent 70%); pointer-events: none; }
-
-.dh-copy { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.dh-copy > * { animation: dh-up 0.7s var(--spring-soft) both; }
-.dh-copy > *:nth-child(2) { animation-delay: 60ms; }
-.dh-copy > *:nth-child(3) { animation-delay: 110ms; }
-.dh-copy > *:nth-child(4) { animation-delay: 160ms; }
-.dh-copy > *:nth-child(5) { animation-delay: 210ms; }
-.dh-copy > *:nth-child(6) { animation-delay: 260ms; }
-
-.dh-live {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 12px 6px 10px; border-radius: 999px;
-  background: rgb(255 255 255 / 0.12); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-  font-size: 0.85rem; font-weight: 650;
-}
-.dh-live-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #9fdcff; }
-.dh-live.on .dh-live-dot { background: #5ef0a6; }
-.dh-live.on .dh-live-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid #5ef0a6; animation: dh-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
-
-.dh-copy h1 { margin: 14px 0 0; font-size: clamp(2.1rem, 8.4vw, 3.6rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 750; text-wrap: balance; }
-.dh-h1-accent { display: inline; background: linear-gradient(90deg, #9fdcff, #e7f6ff 50%, #9fdcff); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: dh-sheen 6s linear infinite; }
-.dh-bn { margin-top: 8px; color: rgb(255 255 255 / 0.75); font-size: 1.05rem; font-weight: 500; }
-.dh-lede { margin-top: 10px; max-width: 44ch; color: rgb(255 255 255 / 0.85); font-size: 1rem; line-height: 1.5; }
 
 /* Finder: the search a patient starts from. */
 .finder { position: relative; z-index: 5; width: 100%; max-width: 560px; margin-top: 20px; }
@@ -1355,203 +1297,30 @@ html[data-scrolled='1'] .search-head {
 .finder-none { padding: 12px 14px; color: var(--muted); font-size: 0.92rem; }
 
 /* Talk now / browse */
-.dh-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; width: 100%; max-width: 560px; }
-.dh-now {
-  position: relative; display: flex; align-items: center; gap: 12px; flex: 1 1 260px;
-  padding: 10px 18px 10px 10px; border-radius: 18px; overflow: hidden;
-  background: linear-gradient(135deg, #24c27a, #14a866); color: #fff;
-  box-shadow: 0 12px 28px -12px rgb(20 168 102 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.25);
-  transition: transform 0.4s var(--spring-soft), box-shadow 0.3s var(--ease);
-}
-.dh-now::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%); transform: translateX(-100%); animation: dh-shine 3.6s ease-in-out 1.2s infinite; pointer-events: none; }
-.dh-now:hover { transform: translateY(-2px); box-shadow: 0 16px 34px -12px rgb(20 168 102 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.25); }
-.dh-now:active { transform: scale(0.97); }
-.dh-now.off { background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
-.dh-now.off::after { display: none; }
-.dh-now strong { display: block; font-size: 1.02rem; letter-spacing: -0.01em; }
-.dh-now small { display: block; opacity: 0.88; font-size: 0.82rem; }
-.dh-now-bolt { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: rgb(255 255 255 / 0.22); }
-.dh-now-bolt svg { width: 22px; height: 22px; fill: #fff; }
-.dh-now:not(.off) .dh-now-bolt svg { animation: dh-zap 2.4s ease-in-out infinite; }
-.dh-browse { display: inline-flex; align-items: center; min-height: 52px; padding: 0 18px; border-radius: 16px; color: #fff; font-weight: 650; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); transition: background-color 0.2s var(--ease), transform 0.3s var(--spring-soft); }
-.dh-browse:hover { background: rgb(255 255 255 / 0.1); }
-.dh-browse:active { transform: scale(0.97); }
 
 /* Art: the doctors, orbiting gently, with little "it worked" moments floating by. */
-.dh-art { display: none; }
-.dh-trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; animation: dh-up 0.7s var(--spring-soft) 0.32s both; }
-.dh-trust li { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; min-width: 0; padding: 10px 12px; border-radius: 18px; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
-.dh-trust-ico { grid-row: span 2; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(150deg, rgb(159 220 255 / 0.35), rgb(255 255 255 / 0.08)); }
-.dh-trust-ico svg { width: 19px; height: 19px; fill: none; stroke: #e7f6ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.dh-trust b { font-size: 1.05rem; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dh-trust span { color: rgb(255 255 255 / 0.7); font-size: 0.72rem; line-height: 1.25; }
 
 /* Body */
-.dh-body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 34px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 28px 16px calc(var(--chrome-h) + 40px + env(safe-area-inset-bottom)); }
-.dh-sec { min-width: 0; animation: dh-up 0.7s var(--spring-soft) both; }
-.dh-sec:nth-child(2) { animation-delay: 80ms; }
-.dh-sec:nth-child(3) { animation-delay: 140ms; }
-.dh-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.dh-sec-head h2 { font-size: 1.35rem; letter-spacing: -0.03em; }
-.dh-sec-head a { color: var(--accent-ink); font-size: 0.95rem; font-weight: 650; }
 
 /* Care areas */
-.area-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.area-tile {
-  --tint: hsl(var(--h) 70% 94%); --ink-h: hsl(var(--h) 55% 32%);
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
-  padding: 14px 12px 12px; border-radius: 22px; background: var(--raised);
-  box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow);
-  animation: dh-up 0.6s var(--spring-soft) both; animation-delay: calc(var(--i) * 30ms);
-  transition: transform 0.45s var(--spring-soft), box-shadow 0.25s var(--ease);
-}
-.area-tile:active { transform: scale(0.96); transition-duration: 0.12s; }
-.area-glyph { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 15px; background: var(--tint); color: var(--ink-h); transition: transform 0.5s var(--spring); }
 .area-icon { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.area-tile strong { font-size: 0.9rem; line-height: 1.2; letter-spacing: -0.01em; }
-.area-tile small { color: var(--muted); font-size: 0.76rem; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-@media (hover: hover) {
-  .area-tile:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 18px 34px -16px rgb(14 50 82 / 0.28); }
-  .area-tile:hover .area-glyph { transform: scale(1.1) rotate(-6deg); }
-}
 
 /* Doctors rail */
-.doc-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 200px; gap: 12px; margin: 0 -16px; padding: 4px 16px 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
-.doc-rail::-webkit-scrollbar { display: none; }
-.doc-mini {
-  scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; min-width: 0;
-  padding: 14px; border-radius: 24px; background: var(--raised);
-  box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow);
-  animation: dh-up 0.6s var(--spring-soft) both; animation-delay: calc(var(--i) * 45ms);
-  transition: transform 0.45s var(--spring-soft), box-shadow 0.25s var(--ease);
-}
-.doc-mini:active { transform: scale(0.97); transition-duration: 0.12s; }
-@media (hover: hover) { .doc-mini:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 20px 36px -18px rgb(14 50 82 / 0.32); } }
-.doc-mini-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
-.doc-mini-top .dc-photo { box-shadow: 0 0 0 3px var(--raised), 0 0 0 5px var(--sage-soft); }
-.doc-mini-today { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; background: #dcf7e9; color: #0f7a48; font-size: 0.72rem; font-weight: 700; }
-.doc-mini-today::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.6s ease-in-out infinite; }
-.doc-mini-name { font-size: 1rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-mini-spec { color: var(--accent-ink); font-size: 0.84rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-mini-meta { display: flex; gap: 8px; min-height: 1.2em; color: var(--muted); font-size: 0.78rem; font-weight: 600; }
-.doc-mini-meta span:first-child:not(:only-child)::after { content: ''; }
-.doc-mini-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.doc-mini-when { min-width: 0; color: var(--muted); font-size: 0.78rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc-mini-when.on { color: var(--accent-ink); }
-.doc-mini .price { font-size: 0.98rem; }
 
 /* How it works */
-.dh-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.dh-steps li { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 2px; align-items: start; padding: 16px; border-radius: 22px; background: var(--raised); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); animation: dh-up 0.6s var(--spring-soft) both; animation-delay: calc(var(--i) * 70ms); }
-.dh-steps li > strong { align-self: end; font-size: 1rem; letter-spacing: -0.01em; }
-.dh-steps li > span:last-child { grid-column: 2; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
-.dh-step-ico { position: relative; grid-row: span 2; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(150deg, #3aa6ea, var(--accent)); color: #fff; box-shadow: 0 10px 20px -10px rgb(11 122 196 / 0.8); }
-.dh-step-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.dh-step-ico b { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--forest); color: #fff; font-size: 0.7rem; box-shadow: 0 0 0 2px var(--bg); }
 
 /* Pharmacy, now a supporting act */
-.dh-pharm-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.dh-pharm-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 12px; border-radius: 20px; background: var(--raised); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); transition: transform 0.45s var(--spring-soft); }
-.dh-pharm-tile:active { transform: scale(0.97); transition-duration: 0.12s; }
-.dh-pharm-tile strong { font-size: 0.92rem; line-height: 1.2; }
-.dh-pharm-tile > span:last-child { color: var(--muted); font-size: 0.78rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; }
-@media (hover: hover) { .dh-pharm-tile:hover { transform: translateY(-2px); } }
-.dh-pharmacy .cat-rail { grid-template-rows: auto; }
-.dh-team { display: inline-flex; align-items: center; gap: 12px; margin-top: 18px; padding: 6px 14px 6px 6px; border-radius: 999px; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background-color 0.2s var(--ease); }
-.dh-team:hover { background: rgb(255 255 255 / 0.14); }
-.dh-team strong { display: block; font-size: 0.9rem; }
-.dh-team small { display: block; color: rgb(255 255 255 / 0.72); font-size: 0.76rem; }
-.dh-stack { display: flex; }
-.dh-stack .dc-photo { box-shadow: 0 0 0 2.5px #0f2236; }
-.dh-stack .dc-photo + .dc-photo { margin-left: -10px; }
-
-.dh-care { display: grid; gap: 22px; }
-.dh-care-photo { position: relative; margin: 0; aspect-ratio: 16 / 10; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px -30px rgb(8 50 90 / 0.55); }
-.dh-care-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }
-.dh-care-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(200deg, transparent 40%, rgb(11 58 92 / 0.45)); }
-@media (hover: hover) { .dh-care:hover .dh-care-photo img { transform: scale(1.04); } }
-.dh-care-badge { position: absolute; z-index: 1; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px; background: rgb(255 255 255 / 0.86); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); color: var(--ink); box-shadow: 0 16px 36px -16px rgb(4 30 54 / 0.6); font-size: 0.85rem; }
-.dh-care-badge strong { display: block; font-size: 0.88rem; }
-.dh-care-badge small { display: block; color: var(--muted); font-size: 0.76rem; }
-.dh-care-badge .dh-float-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #dcf7e9; color: #0f7a48; font-weight: 800; }
-.dh-kicker { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-ink); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; }
-.dh-kicker::before { content: ''; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
-.dh-care-copy h2 { margin: 10px 0 0; font-size: clamp(1.6rem, 4.6vw, 2.35rem); line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
-.dh-care-copy > p { margin-top: 12px; max-width: 52ch; color: var(--muted); line-height: 1.55; }
-.dh-checks { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; }
-.dh-checks li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.95rem; line-height: 1.4; }
-.dh-checks li > span { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: linear-gradient(150deg, #3aa6ea, var(--accent)); box-shadow: 0 6px 14px -6px rgb(11 122 196 / 0.8); }
-.dh-checks svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.dh-care-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-.dh-care-ctas .btn.ghost { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong, var(--line)); }
-
-.dh-emergency { padding: 14px 16px; border-radius: 18px; background: var(--bad-soft); color: #6d2620; font-size: 0.88rem; line-height: 1.45; }
-.dh-emergency a { color: var(--danger); font-weight: 800; }
 
 @media (max-width: 520px) {
-  .area-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .area-tile { padding: 12px 10px 10px; border-radius: 18px; }
-  .area-tile small { display: none; }
-  .area-glyph { width: 40px; height: 40px; border-radius: 13px; }
-  .dh-pharm-tiles { grid-template-columns: 1fr; }
-  .dh-pharm-tile { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
-  .dh-pharm-tile .quick-glyph { grid-row: span 2; margin: 0; }
   .finder-go span { display: none; }
   .finder-go { padding: 0 14px; }
   .finder-ph { right: 64px; }
-}
-
-@media (min-width: 720px) {
-  .area-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .dh-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .dh-steps li { grid-template-columns: 1fr; row-gap: 6px; padding: 20px; }
-  .dh-step-ico { grid-row: auto; margin-bottom: 6px; }
-  .dh-steps li > span:last-child { grid-column: auto; }
-}
-
-@media (min-width: 900px) {
-  .dh-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: 32px 40px; max-width: 1240px; width: calc(100% - 48px); min-height: 620px; margin: 20px auto 0; padding: 56px 56px 28px; border-radius: 36px; background: #0b3a5c; }
-  .dh-photo { inset: 0; height: auto; border-radius: inherit; }
-  .dh-orb-a { display: none; }
-  .dh-photo img { object-position: 78% 30%; }
-  .dh-photo::after { background: linear-gradient(0deg, rgb(15 34 54 / 0.88) 0%, transparent 34%), linear-gradient(90deg, rgb(11 99 193 / 0.16), transparent 70%); }
-  .dh-scrim { display: block; position: absolute; inset: 0; z-index: -2; border-radius: inherit; background: linear-gradient(90deg, #0f2236 0%, rgb(15 34 54 / 0.95) 30%, rgb(15 34 54 / 0.66) 50%, rgb(15 34 54 / 0.08) 68%, transparent 80%); }
-  .dh-trust { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .dh-trust { grid-column: 1 / -1; gap: 12px; }
-  .dh-trust li { padding: 12px 14px; }
-  .dh-trust b { font-size: 1.35rem; }
-  .dh-trust span { font-size: 0.82rem; }
-  .dh-body { padding: 40px 24px 64px; gap: 44px; }
-  .area-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
-  .doc-rail { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); grid-auto-columns: unset; margin: 0; padding: 4px 0 0; overflow: visible; }
-  .doc-rail > :nth-child(n + 11) { display: none; }
-
-  .dh-art { position: relative; display: block; height: 440px; }
-  .dh-float {
-    position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 18px;
-    background: rgb(255 255 255 / 0.94); color: var(--ink); box-shadow: 0 18px 40px -16px rgb(4 30 54 / 0.65);
-    font-size: 0.85rem; white-space: nowrap;
-  }
-  .dh-float strong { display: block; font-size: 0.88rem; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-  .dh-float small { display: block; color: var(--muted); font-size: 0.76rem; }
-  .dh-float-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--sage-soft); color: var(--accent-ink); font-weight: 800; }
-  .dh-float-ico.ok { background: #dcf7e9; color: #0f7a48; }
-  .dh-float-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
-  .dh-float { background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(16px) saturate(1.6); backdrop-filter: blur(16px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 18px 40px -16px rgb(4 30 54 / 0.65); }
-  .dh-float-ico.shield { background: #e3effc; color: var(--accent); }
-  .dh-float-a { right: -14px; bottom: 40px; animation: dh-float-in 0.8s var(--spring-soft) 0.6s both, dh-bob 7s ease-in-out 1.4s infinite; }
-  .dh-float-b { left: auto; right: 70px; top: 150px; animation: dh-float-in 0.8s var(--spring-soft) 0.9s both, dh-bob 8s ease-in-out 1.7s infinite reverse; }
-  .dh-float-c { right: 4px; top: 0; animation: dh-float-in 0.8s var(--spring-soft) 1.1s both, dh-bob 9s ease-in-out 2s infinite; }
-  .dh-care { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; }
-  .dh-care-photo { aspect-ratio: 5 / 4; }
 }
 
 /* —— Doctors page —— */
 .shell .page.doctors-page { max-width: 1040px; }
 .doc-head .title { margin: 6px 0 6px; font-size: clamp(2rem, 6vw, 2.6rem); }
 .doc-head p { max-width: 56ch; }
-.doc-eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border-radius: 999px; background: var(--sage-soft); color: var(--accent-ink); font-size: 0.8rem; font-weight: 700; }
-.doc-eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 
 .doc-filters {
   position: sticky; z-index: 12; top: calc(env(safe-area-inset-top) + 6px);
@@ -1593,22 +1362,6 @@ html[data-scrolled='1'] .doc-filters { background: var(--glass-strong); -webkit-
 .doc-sort button[aria-checked='true'] { color: var(--ink); }
 .doc-sort-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 999px; background: var(--raised); box-shadow: 0 1px 3px rgb(14 50 82 / 0.14); transform: translateX(calc(var(--i) * 100%)); transition: transform 0.45s var(--spring-soft); }
 
-.doc-list { display: grid; gap: 12px; }
-.doc-anim { animation: dh-up 0.55s var(--spring-soft) both; }
-.doc-list > :nth-child(2) { animation-delay: 40ms; }
-.doc-list > :nth-child(3) { animation-delay: 80ms; }
-.doc-list > :nth-child(4) { animation-delay: 120ms; }
-.doc-list > :nth-child(5) { animation-delay: 160ms; }
-.doc-list > :nth-child(6) { animation-delay: 200ms; }
-.doc-list > :nth-child(n + 7) { animation-delay: 240ms; }
-.doc-list .dc-card { transition: transform 0.45s var(--spring-soft), box-shadow 0.3s var(--ease); }
-@media (hover: hover) { .doc-list .dc-card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 22px 40px -20px rgb(14 50 82 / 0.32); } }
-.doc-list .dc-card.is-today .dc-photo { box-shadow: 0 0 0 3px var(--raised), 0 0 0 5px #5ee0a0; }
-.doc-next.on::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
-.doc-next.today { color: #0f7a48; }
-.doc-next.today::before { animation: pulse 1.6s ease-in-out infinite; }
-.doc-book { min-width: 84px; transition: transform 0.35s var(--spring-soft), background-color 0.2s; }
-.doc-book:not(:disabled):hover { transform: translateY(-1px); }
 
 .doc-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 22px; border-radius: 26px; background: var(--raised); box-shadow: inset 0 0 0 0.5px var(--glass-line), var(--shadow); text-align: center; animation: dh-up 0.5s var(--spring-soft) both; }
 .doc-empty-ico { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 6px; border-radius: 20px; background: var(--sage-soft); color: var(--accent-ink); animation: dh-bob 4s ease-in-out infinite; }
@@ -1649,8 +1402,6 @@ html[data-scrolled='1'] .doc-filters { background: var(--glass-strong); -webkit-
 /* Sheet steps glide between screens */
 .triage > .stack, .book > .field, .book-summary, .book-next { animation: dh-side 0.4s var(--spring-soft) both; }
 .time-chip.on, .day-pill.on { animation: dh-pick 0.4s var(--spring) both; }
-
-@keyframes dh-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
 @keyframes dh-up { from { opacity: 0; transform: translateY(14px); } }
 @keyframes dh-side { from { opacity: 0; transform: translateX(14px); } }
 @keyframes dh-pop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
@@ -1658,26 +1409,15 @@ html[data-scrolled='1'] .doc-filters { background: var(--glass-strong); -webkit-
 @keyframes dh-ping { 0% { transform: scale(0.8); opacity: 0.9; } 80%, 100% { transform: scale(2); opacity: 0; } }
 @keyframes dh-drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30px, 24px) scale(1.15); } }
 @keyframes dh-bob { 50% { transform: translateY(-8px); } }
-@keyframes dh-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@keyframes dh-sheen { to { background-position: -200% 0; } }
-@keyframes dh-shine { 0% { transform: translateX(-100%); } 40%, 100% { transform: translateX(100%); } }
-@keyframes dh-zap { 0%, 80%, 100% { transform: none; } 85% { transform: scale(1.2) rotate(-8deg); } 90% { transform: scale(0.95); } }
 @keyframes dh-word { 0% { opacity: 0; transform: translateY(8px); } 15%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes dh-zoom { from { transform: scale(1.08); } }
-@keyframes dh-float-in { from { opacity: 0; transform: translateY(16px) scale(0.92); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .dh-hero, .dh-copy > *, .dh-sec, .area-tile, .doc-mini, .dh-steps li, .doc-anim, .dh-orb, .dh-photo img, .dh-float, .dh-h1-accent, .dh-now::after, .finder-ph-word { animation: none !important; }
-  .dh-care-photo img { transition: none; }
+  .finder-ph-word { animation: none !important; }
 }
 
 /* Polish: a solid suggestion panel above the buttons, chips clear of the faces, full-width actions on phones. */
 .finder { z-index: 8; }
 .finder-list { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 0.5px var(--glass-line), 0 24px 48px -16px rgb(4 30 54 / 0.55); }
-@media (max-width: 599px) { .dh-browse { flex: 1 1 100%; justify-content: center; } }
-@media (min-width: 900px) {
-  .doc-rail { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
-}
 
 /* ======================================================================
    Clinical calm (v2) for patients: deeper blues, a care teal for health, and the prescription pad.
@@ -1690,15 +1430,6 @@ body { background: var(--bg); }
     linear-gradient(155deg, #0f2236 0%, #0b4f9c 55%, #0b63c1 100%);
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.08) inset, 0 24px 50px -24px rgb(15 34 54 / 0.7);
 }
-.dh-hero {
-  background:
-    radial-gradient(70% 50% at 0% 100%, rgb(11 99 193 / 0.45), transparent 60%),
-    linear-gradient(180deg, #0f2236 0%, #0f2236 45%, #0c3a72 100%);
-}
-@media (min-width: 900px) { .dh-hero { background: #0f2236; } }
-.dh-orb-a { background: #4fd1c0; }
-.dh-orb-b { background: #2b7fd6; }
-.dh-step-ico { background: linear-gradient(150deg, #2b7fd6, var(--care)); border-radius: 13px; }
 .instant-card { background: linear-gradient(150deg, #0b4f9c 0%, #0b63c1 60%, #0f8a7e 130%); }
 .instant-card.on { background: linear-gradient(140deg, #0f2236 0%, #0b4f9c 60%, #0f8a7e 120%); }
 .consult-hero { border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 0 0 1px var(--line), var(--shadow); }

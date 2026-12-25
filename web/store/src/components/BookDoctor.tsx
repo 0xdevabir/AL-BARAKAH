@@ -1,12 +1,13 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { DoctorPhoto, fmtTime, haptic, Skeleton } from '@albarakah/ui';
+import { ChannelIcon, DoctorPhoto, fmtTime, haptic, Skeleton } from '@albarakah/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { api, useGet } from '@/lib/api';
+import { api, useApi, useGet } from '@/lib/api';
 import { byDay, CHANNEL, type Channel, dayName, type Doctor, partsOf, type Slot } from '@/lib/doctors';
+import { keepNote, noteFor } from '@/lib/opened';
 
 const REASONS = ['Fever', 'Cold & cough', 'Stomach', 'Skin', 'Child health', 'Follow-up', 'Report review'];
 
@@ -16,24 +17,37 @@ export function DoctorAvatar({ d, size = 52 }: { d: Pick<Doctor, 'id' | 'name' |
 
 /**
  * Booking in two calm steps: pick a time (day strip, then grouped times) and how to talk,
- * then review everything with the price before paying.
+ * then review everything with the price before paying. `at` is a start time already tapped; `resume` comes back from
+ * signing in, so it goes straight to the review.
  */
-export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: number; onDone?: () => void }) {
+export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; fee: number; at?: string; via?: string; resume?: boolean }) {
   const router = useRouter();
+  const { user } = useApi();
   const { data: slots, pending, error: slotErr } = useGet<Slot[]>(`/doctors/${doctor.id}/slots`, { staleMs: 30_000 });
-  const { data: health } = useGet<{ updatedAt: string | null; allergies: string }>(api.user ? '/me/health' : null, { staleMs: 300_000 });
+  const { data: health } = useGet<{ updatedAt: string | null; allergies: string }>(user ? '/me/health' : null, { staleMs: 300_000 });
   const days = useMemo(() => byDay(slots ?? []), [slots]);
   const [dayKey, setDayKey] = useState('');
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [channel, setChannel] = useState<Channel>(doctor.channels[0] ?? 'GOOGLE_MEET');
+  const [channel, setChannel] = useState<Channel>(doctor.channels.find((c) => c === via) ?? doctor.channels[0] ?? 'GOOGLE_MEET');
   const [reason, setReason] = useState('');
   const [step, setStep] = useState<'time' | 'review'>('time');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!dayKey && days[0]) setDayKey(days[0].key);
-  }, [days, dayKey]);
+    if (resume) setReason(noteFor(doctor.id));
+  }, [resume, doctor.id]);
+
+  // Opens on the day of the time that was tapped, or the first free day.
+  useEffect(() => {
+    if (dayKey || !days[0]) return;
+    const wanted = at ? slots?.find((s) => s.start === at) : undefined;
+    setDayKey((wanted && days.find((d) => d.slots.includes(wanted))?.key) ?? days[0].key);
+    if (wanted) {
+      setSlot(wanted);
+      if (resume) setStep('review');
+    } else if (at) setError('That time has just been taken. Please pick another.');
+  }, [days, dayKey, slots, at, resume]);
   const day = days.find((d) => d.key === dayKey) ?? days[0];
 
   function pick(s: Slot) {
@@ -45,7 +59,9 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
     if (!slot) return;
     if (!api.ready) await api.restore();
     if (!api.user) {
-      router.push('/login?next=/doctors');
+      keepNote(doctor.id, reason);
+      const back = `/doctors/${doctor.id}?${new URLSearchParams({ book: '1', at: slot.start, via: channel })}`;
+      router.push(`/login?next=${encodeURIComponent(back)}`);
       return;
     }
     setBusy(true);
@@ -59,7 +75,6 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
       });
       haptic('success');
       const { redirectUrl } = await api.post<{ redirectUrl: string }>('/payments/start', { purpose: 'CONSULTATION', refId: c.id });
-      onDone?.();
       location.href = redirectUrl;
     } catch (err) {
       setError((err as Error).message);
@@ -76,7 +91,7 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
       <DoctorAvatar d={doctor} size={46} />
       <span className="grow" style={{ minWidth: 0 }}>
         <strong className="ellipsis" style={{ display: 'block' }}>{doctor.name}</strong>
-        <span className="muted small">{doctor.specialty} · BMDC {doctor.bmdcNo}</span>
+        <span className="muted small">{doctor.specialty}</span>
       </span>
       <span className="price">{formatTk(fee)}</span>
     </div>
@@ -96,13 +111,13 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
         {head}
         <div className="book-summary">
           <div><span className="muted small">When</span><strong>{dayName(slot.start)}, {fmtTime(slot.start)} – {fmtTime(slot.end)}</strong></div>
-          <div><span className="muted small">How</span><strong>{CHANNEL[channel].icon} {CHANNEL[channel].label}</strong></div>
+          <div><span className="muted small">How</span><strong><ChannelIcon c={channel} size={18} /> {CHANNEL[channel].label}</strong></div>
           {reason.trim() ? <div><span className="muted small">About</span><strong>{reason.trim()}</strong></div> : null}
           <div className="book-total"><span>Consultation fee</span><strong className="price">{formatTk(fee)}</strong></div>
         </div>
         <ol className="book-next">
           <li><b>1</b><span>Pay with bKash to confirm. The slot is held for you meanwhile.</span></li>
-          <li><b>2</b><span>{channel === 'GOOGLE_MEET' ? 'A Join button appears 10 minutes before the call.' : `The doctor calls ${api.user?.phone ?? 'your number'} on WhatsApp at the time.`}</span></li>
+          <li><b>2</b><span>{channel === 'GOOGLE_MEET' ? 'A Join button appears 10 minutes before the call.' : `The doctor calls ${user?.phone ?? 'your number'} on WhatsApp at the time.`}</span></li>
           <li><b>3</b><span>Your prescription arrives in the app right after, and you can order the medicines in one tap.</span></li>
         </ol>
         {health && !health.updatedAt ? (
@@ -112,7 +127,7 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
         ) : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
         <button className="btn primary block" type="button" disabled={busy} onClick={() => void book()}>
-          {busy ? 'Booking…' : `Pay ${formatTk(fee)} with bKash`}
+          {busy ? 'Booking…' : user ? `Pay ${formatTk(fee)} with bKash` : 'Sign in to book this time'}
         </button>
         <button className="btn ghost block small" type="button" onClick={() => setStep('time')}>Change time</button>
       </div>
@@ -151,7 +166,7 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
           <span>Choose a time</span>
           {partsOf(day.slots).map((p) => (
             <div key={p.name} className="time-part">
-              <span className="muted small">{p.icon} {p.name}</span>
+              <span className="muted small">{p.name}</span>
               <div className="time-grid" role="radiogroup" aria-label={p.name}>
                 {p.slots.map((s) => (
                   <button key={s.start} type="button" role="radio" aria-checked={slot?.start === s.start} className={`time-chip${slot?.start === s.start ? ' on' : ''}`} onClick={() => pick(s)}>
@@ -169,7 +184,7 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
         <div className="channel-grid" role="radiogroup" aria-label="Call type">
           {doctor.channels.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={channel === c} className={`channel-card${channel === c ? ' on' : ''}`} onClick={() => setChannel(c)}>
-              <span className="channel-icon" aria-hidden="true">{CHANNEL[c].icon}</span>
+              <span className="channel-icon" aria-hidden="true"><ChannelIcon c={c} size={24} /></span>
               <strong>{CHANNEL[c].label}</strong>
               <span className="muted small">{CHANNEL[c].hint}</span>
             </button>
@@ -189,7 +204,7 @@ export function BookDoctor({ doctor, fee, onDone }: { doctor: Doctor; fee: numbe
 
       {error ? <p className="error" role="alert">{error}</p> : null}
       <button className="btn primary block" type="button" disabled={!slot} onClick={() => setStep('review')}>
-        {slot ? `Continue · ${dayName(slot.start)}, ${fmtTime(slot.start)}` : 'Pick a time to continue'}
+        {slot ? `Continue with ${dayName(slot.start).replace(/^To/, 'to')}, ${fmtTime(slot.start)}` : 'Pick a time to continue'}
       </button>
     </div>
   );

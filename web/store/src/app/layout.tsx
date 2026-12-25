@@ -3,11 +3,16 @@ import type { Metadata, Viewport } from 'next';
 import 'leaflet/dist/leaflet.css';
 import '@albarakah/ui/styles.css';
 import './store.css';
+import './front.css';
 import { Shell } from '@/components/Shell';
+import { SITE } from '@/lib/server';
 
 export const metadata: Metadata = {
-  title: 'BarakaBari',
-  description: 'Medicine delivery and doctor consultations for Bangladesh.',
+  metadataBase: new URL(SITE),
+  title: { default: 'BarakaBari: see a doctor without leaving home', template: '%s | BarakaBari' },
+  description: 'Talk to a registered doctor by video, get your prescription, and have the medicines brought to your door in Bangladesh.',
+  openGraph: { siteName: 'BarakaBari', type: 'website', locale: 'en_BD' },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

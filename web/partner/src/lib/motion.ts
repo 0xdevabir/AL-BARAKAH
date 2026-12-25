@@ -1,54 +1,12 @@
-/** Screen changes drawn by the browser's own View Transitions. Without them, or with reduced motion, the change is instant. */
+import * as motion from '@albarakah/ui';
+
+/** The portal's own kinds of move; `kiosk.css` decides how each one looks. */
 export type Move = 'next' | 'back' | 'keep' | 'open' | 'close' | 'away' | 'join' | 'lanes' | 'person';
 
-let latest: ViewTransition | null = null;
-
-/** Runs `update` between two pictures of the screen; `kiosk.css` decides how each kind of move looks. */
-export function move(kind: Move, update: () => void | Promise<void>) {
-  if (!('startViewTransition' in document) || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    void Promise.resolve().then(update);
-    return;
-  }
-  const root = document.documentElement;
-  root.dataset.move = kind;
-  const t = document.startViewTransition(update);
-  latest = t;
-  // A newer move simply replaces one still running.
-  t.ready.catch(() => undefined);
-  const done = () => {
-    if (latest === t) delete root.dataset.move;
-  };
-  t.finished.then(done, done);
-}
-
-let arrived: (() => void) | null = null;
-/** The shell calls this once a new page is on screen. */
-export function pageShown() {
-  arrived?.();
-  arrived = null;
-}
-
-/** Moves to another page. `from` is what was tapped: the new page grows out of it, and closing shrinks back there. */
-export function goTo(kind: Move, navigate: () => void, from?: Element | null) {
-  if (from) {
-    const r = from.getBoundingClientRect();
-    document.documentElement.style.setProperty('--from-x', `${r.x + r.width / 2}px`);
-    document.documentElement.style.setProperty('--from-y', `${r.y + r.height / 2}px`);
-  }
-  move(kind, () => new Promise<void>((done) => {
-    arrived = done;
-    setTimeout(done, 1500); // a slow page must not freeze the screen
-    navigate();
-  }));
-}
-
-/** For links: moves with motion, but still opens a new tab when that is what was asked for. */
-export const glide = (kind: Move, navigate: () => void, before?: (el: HTMLElement) => void) => (e: React.MouseEvent<HTMLElement>) => {
-  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault();
-  before?.(e.currentTarget);
-  goTo(kind, navigate, e.currentTarget);
-};
+export const move: (kind: Move, update: () => void | Promise<void>) => void = motion.move;
+export const goTo: (kind: Move, navigate: () => void, from?: Element | null) => void = motion.goTo;
+export const glide: (kind: Move, ...rest: Parameters<typeof motion.glide> extends [string, ...infer R] ? R : never) => ReturnType<typeof motion.glide> = motion.glide;
+export { pageShown } from '@albarakah/ui';
 
 /** The person last opened from a list, so their record can draw at once and their face can fly back to the same row. */
 interface Known { id: string; name: string; photoUrl: string | null }

@@ -55,7 +55,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
           sub: n ? `${n} ${a.specialty} doctor${n === 1 ? '' : 's'}` : `${a.specialty} · a doctor can see you now`,
         };
       }),
-      ...docs.map((d): Hit => ({ kind: 'doctor', d, href: `/doctors?doctor=${d.id}` })),
+      ...docs.map((d): Hit => ({ kind: 'doctor', d, href: `/doctors/${d.id}` })),
     ];
   }, [term, doctors]);
 

@@ -49,14 +49,14 @@ export function InstantConsult({ autoStart = false, area = null }: { autoStart?:
     <>
       <section className={`instant-card${s.available ? ' on' : ''}`}>
         <span className="instant-glow" aria-hidden="true" />
-        <span className="instant-badge">
-          {s.available ? <><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</> : 'Offline'}
-        </span>
-        <h2>Talk to a doctor now</h2>
-        <p>Answer three quick questions and a doctor calls you in the app within about {s.responseMinutes} minutes. Your prescription follows.</p>
-        <button className="btn primary" type="button" disabled={!s.available} onClick={() => (user ? setOpen(true) : router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`))}>
-          {s.available ? <>Start now <span className="instant-fee">{formatTk(s.feePoisha)}</span></> : 'No doctor online right now'}
-        </button>
+        <div>
+          {s.available ? <span className="instant-badge"><span className="instant-pulse" aria-hidden="true" /> {s.doctorsOnDuty} doctor{s.doctorsOnDuty === 1 ? '' : 's'} online</span> : null}
+          <h2>{s.available ? 'Talk to a doctor now' : 'No doctor is online this minute'}</h2>
+          <p>{s.available ? `Answer three quick questions and a doctor calls you here within about ${s.responseMinutes} minutes. Your prescription follows.` : 'Pick a doctor and a time below, and they will call you then.'}</p>
+        </div>
+        {s.available ? <button className="btn primary" type="button" onClick={() => (user ? setOpen(true) : router.push(`/login?next=${encodeURIComponent('/doctors?now=1')}`))}>
+          Start now <span className="instant-fee">{formatTk(s.feePoisha)}</span>
+        </button> : null}
       </section>
       {open ? createPortal(<Flow presetArea={area} onClose={() => setOpen(false)} />, document.body) : null}
     </>

@@ -16,10 +16,10 @@ export interface Doctor extends DoctorPublic {
   consultations?: number;
 }
 
-export const CHANNEL: Record<Channel, { label: string; hint: string; icon: string }> = {
-  GOOGLE_MEET: { label: 'Video call', hint: 'See and talk to the doctor here, no other app needed', icon: '🎥' },
-  WHATSAPP: { label: 'WhatsApp call', hint: 'The doctor calls your number', icon: '💬' },
-  IN_APP: { label: 'Instant call', hint: 'The first free doctor rings you here', icon: '⚡' },
+export const CHANNEL: Record<Channel, { label: string; hint: string }> = {
+  GOOGLE_MEET: { label: 'Video call', hint: 'See and talk to the doctor here, no other app needed' },
+  WHATSAPP: { label: 'WhatsApp call', hint: 'The doctor calls your number' },
+  IN_APP: { label: 'Instant call', hint: 'The first free doctor rings you here' },
 };
 
 /** Calendar day in Bangladesh, e.g. "2026-11-04", whatever the device timezone. */
@@ -50,9 +50,9 @@ export function byDay(slots: Slot[]): Day[] {
 }
 
 export const PARTS = [
-  { name: 'Morning', icon: '🌅', test: (h: number) => h < 12 },
-  { name: 'Afternoon', icon: '☀️', test: (h: number) => h >= 12 && h < 17 },
-  { name: 'Evening', icon: '🌙', test: (h: number) => h >= 17 },
+  { name: 'Morning', test: (h: number) => h < 12 },
+  { name: 'Afternoon', test: (h: number) => h >= 12 && h < 17 },
+  { name: 'Evening', test: (h: number) => h >= 17 },
 ] as const;
 export const partsOf = (slots: Slot[]) =>
   PARTS.map((p) => ({ ...p, slots: slots.filter((s) => p.test(dhakaHour(s.start))) })).filter((p) => p.slots.length);

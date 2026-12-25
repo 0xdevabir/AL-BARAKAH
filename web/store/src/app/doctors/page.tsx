@@ -1,13 +1,15 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, DoctorCard, DoctorProfileView, SearchField, Sheet, SkeletonList } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, SearchField, Skeleton } from '@albarakah/ui';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { BookDoctor } from '@/components/BookDoctor';
+import { DoctorTile } from '@/components/DoctorTile';
 import { InstantConsult } from '@/components/InstantConsult';
+import { SiteFooter } from '@/components/SiteFooter';
 import { useApi, useGet } from '@/lib/api';
-import { countdown, type Doctor, doctorHaystack, doctorInArea, freeToday, nextLine } from '@/lib/doctors';
+import { countdown, type Doctor, doctorHaystack, doctorInArea, freeToday } from '@/lib/doctors';
 
 type Sort = 'soonest' | 'rating' | 'fee';
 const SORTS: { key: Sort; label: string }[] = [
@@ -17,8 +19,8 @@ const SORTS: { key: Sort; label: string }[] = [
 ];
 
 /**
- * The page state lives in the query string (?q=, ?area=, ?doctor=, ?now=1) so links from the home page and
- * shared profiles land in the right place. A query string rather than a route keeps the static mobile export working.
+ * The search lives in the query string (?q=, ?area=, ?now=1), so links from the home page land in the right place.
+ * A doctor's own page is /doctors/<id>.
  */
 function setParams(next: Record<string, string | null>) {
   const url = new URL(window.location.href);
@@ -34,17 +36,16 @@ const isArea = (v: string | null): v is CareAreaKey => !!v && CARE_AREAS.some((a
 interface Mine { id: string; startsAt: string; endsAt: string; status: string; doctor: { user: { name: string } } | null }
 
 export default function DoctorsPage() {
+  const router = useRouter();
   const { user } = useApi();
   const { data: doctors, pending, error } = useGet<Doctor[]>('/doctors', { staleMs: 60_000 });
-  const { data: settings } = useGet<{ doctorBookingFeePoisha?: number }>('/settings/public', { staleMs: 600_000 });
+  const { data: settings } = useGet<{ doctorBookingFeePoisha?: number; hotlines?: string[] }>('/settings/public', { staleMs: 600_000 });
   const { data: mine } = useGet<Mine[]>(user ? '/consultations' : null, { staleMs: 60_000 });
   const [q, setQ] = useState('');
   const [area, setAreaRaw] = useState<CareAreaKey | null>(null);
   const [today, setToday] = useState(false);
   const [sort, setSort] = useState<Sort>('soonest');
   const [talkNow, setTalkNow] = useState(false);
-  const [selected, setSelectedRaw] = useState<Doctor | null>(null);
-  const [mode, setMode] = useState<'profile' | 'book'>('profile');
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -55,32 +56,19 @@ export default function DoctorsPage() {
   // Arrive with the search the patient started elsewhere.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    // Links shared before doctors had their own page.
+    const old = p.get('doctor');
+    if (old) return router.replace(`/doctors/${encodeURIComponent(old)}`);
     const a = p.get('area');
     if (isArea(a)) setAreaRaw(a);
     if (p.get('q')) setQ(p.get('q')!);
     if (p.get('now') === '1') setTalkNow(true);
-  }, []);
+  }, [router]);
 
-  const open = (d: Doctor | null, m: 'profile' | 'book' = 'profile') => {
-    setSelectedRaw(d);
-    setMode(m);
-    setParams({ doctor: d?.id ?? null });
-  };
   const setArea = (a: CareAreaKey | null) => {
     setAreaRaw(a);
     setParams({ area: a });
   };
-  // Deep link: open the shared doctor once the list has loaded.
-  useEffect(() => {
-    if (!doctors) return;
-    const id = new URLSearchParams(window.location.search).get('doctor');
-    const d = id ? doctors.find((x) => x.id === id) : undefined;
-    if (d) {
-      setSelectedRaw(d);
-      setMode('profile');
-    }
-  }, [doctors]);
-
   const feeOf = (d: Doctor) => d.feePoisha ?? settings?.doctorBookingFeePoisha ?? 0;
 
   // Only the care areas someone on the panel actually covers become filter chips.
@@ -120,13 +108,11 @@ export default function DoctorsPage() {
   const listKey = `${q.trim()}|${area}|${today}|${sort}`;
 
   return (
-    <div className="page stack screen doctors-page">
+    <>
+    <div className="page stack doctors-page">
       <header className="doc-head">
-        <span className="doc-eyebrow">
-          <span className="dot" aria-hidden="true" /> BMDC-verified doctors
-        </span>
-        <h1 className="title">Find your doctor</h1>
-        <p className="muted">Talk to a doctor right now, or book a specialist at a time that suits you. Your prescription comes straight to the app.</p>
+        <h1>Find your doctor</h1>
+        <p>Book a video call at a time that suits you, or talk to whoever is free right now. Every doctor is checked against the BMDC register.</p>
       </header>
 
       {upcoming ? (
@@ -167,7 +153,7 @@ export default function DoctorsPage() {
         ) : null}
       </div>
 
-      <div className="doc-toolbar">
+      <div className="doc-toolbar" hidden={(doctors?.length ?? 0) < 2}>
         <span className="doc-count" aria-live="polite">
           {doctors ? <><b>{list.length}</b> doctor{list.length === 1 ? '' : 's'}{areaInfo ? ` for ${areaInfo.label.toLowerCase()}` : ''}</> : ' '}
         </span>
@@ -183,7 +169,7 @@ export default function DoctorsPage() {
       </div>
 
       {error ? <p className="error">{error.message}</p> : null}
-      {pending && !doctors ? <SkeletonList rows={3} /> : null}
+      {pending && !doctors ? <div className="doc-list" aria-busy="true">{[0, 1, 2].map((i) => <Skeleton key={i} h={220} r={24} />)}</div> : null}
 
       {doctors && !list.length ? (
         <div className="doc-empty">
@@ -204,33 +190,7 @@ export default function DoctorsPage() {
       ) : null}
 
       <div className="doc-list" key={listKey}>
-        {list.map((d) => {
-          const isToday = freeToday(d, now);
-          return (
-            <DoctorCard
-              key={d.id}
-              d={d}
-              className={`doc-anim${isToday ? ' is-today' : ''}`}
-              onOpen={() => open(d)}
-              footer={(
-                <>
-                  <span className="grow" style={{ minWidth: 0 }}>
-                    {d.nextSlot ? (
-                      <>
-                        <span className={`doc-next on${isToday ? ' today' : ''}`}>{isToday ? 'Available today' : 'Next free'}</span>
-                        <strong className="ellipsis" style={{ display: 'block' }}>{nextLine(d.nextSlot, now)}</strong>
-                      </>
-                    ) : (
-                      <span className="doc-next">No free times this week</span>
-                    )}
-                  </span>
-                  <span className="price">{formatTk(feeOf(d))}</span>
-                  <button type="button" className="btn primary small doc-book" disabled={!d.nextSlot} onClick={() => open(d, 'book')}>Book</button>
-                </>
-              )}
-            />
-          );
-        })}
+        {list.map((d) => <DoctorTile key={d.id} d={d} fee={feeOf(d)} now={now} />)}
       </div>
 
       <Link className="doc-mine" href="/doctors/bookings">
@@ -244,28 +204,8 @@ export default function DoctorsPage() {
         <span aria-hidden="true" className="doc-mine-arrow">›</span>
       </Link>
 
-      <Sheet open={!!selected} onClose={() => open(null)} title={mode === 'book' ? 'Book a consultation' : 'Doctor profile'}>
-        {selected && mode === 'profile' ? (
-          <DoctorProfileView
-            d={selected}
-            action={(
-              <div className="stack" style={{ gap: 10 }}>
-                <div className="row between">
-                  <span className="grow" style={{ minWidth: 0 }}>
-                    <span className="doc-next on">{selected.nextSlot ? 'Next free' : 'Consultation fee'}</span>
-                    <strong className="ellipsis" style={{ display: 'block' }}>{selected.nextSlot ? nextLine(selected.nextSlot, now) : 'No free times this week'}</strong>
-                  </span>
-                  <span className="price">{formatTk(feeOf(selected))}</span>
-                </div>
-                <button type="button" className="btn primary block" disabled={!selected.nextSlot} onClick={() => setMode('book')}>
-                  {selected.nextSlot ? 'Choose a time' : 'Fully booked this week'}
-                </button>
-              </div>
-            )}
-          />
-        ) : null}
-        {selected && mode === 'book' ? <BookDoctor key={selected.id} doctor={selected} fee={feeOf(selected)} /> : null}
-      </Sheet>
     </div>
+    <SiteFooter hotline={settings?.hotlines?.[0]} />
+    </>
   );
 }

@@ -225,9 +225,25 @@ export class ConsultationsController {
 
   @Public()
   @Get('doctors')
-  async doctors() {
+  doctors() {
+    return this.listed();
+  }
+
+  /** One doctor's public page. The star counts are public; what patients wrote is not. */
+  @Public()
+  @Get('doctors/:id')
+  async doctor(@Param('id') id: string) {
+    const [d] = await this.listed(id);
+    if (!d) throw notFound('Doctor not found');
+    const by = await this.prisma.consultation.groupBy({ by: ['rating'], where: { doctorId: d.id, ratedAt: { not: null } }, _count: { _all: true } });
+    const count = new Map(by.map((r) => [r.rating, r._count._all]));
+    return { ...d, stars: [1, 2, 3, 4, 5].map((n) => count.get(n) ?? 0) };
+  }
+
+  /** Doctors patients can see: finished onboarding, and neither the doctor nor their account is switched off. */
+  private async listed(id?: string) {
     const rows = await this.prisma.doctor.findMany({
-      where: { isActive: true, tier: 'SPECIALIST', onboardedAt: { not: null }, user: { isActive: true } },
+      where: { id, isActive: true, tier: 'SPECIALIST', onboardedAt: { not: null }, user: { isActive: true } },
       select: {
         id: true, specialty: true, bio: true, bmdcNo: true, feePoisha: true, channels: true,
         photoUrl: true, qualifications: true, experienceYears: true, workplace: true, languages: true, onboardedAt: true,

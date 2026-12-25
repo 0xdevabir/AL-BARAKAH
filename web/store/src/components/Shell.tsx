@@ -1,6 +1,6 @@
 'use client';
 
-import { CallAlerts, haptic, useScrollChrome } from '@albarakah/ui';
+import { CallAlerts, haptic, pageShown, useScrollChrome } from '@albarakah/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -116,6 +116,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const activeIndex = tabFor(pathname);
   // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
   const showMedSearch = pathname !== '/' && !pathname.startsWith('/doctors') && !pathname.startsWith('/search');
+
+  // Lets a move between pages (a doctor's portrait growing into their profile) take its second picture.
+  useEffect(pageShown, [pathname]);
 
   // Every new screen starts with the full tab bar showing.
   useEffect(() => {

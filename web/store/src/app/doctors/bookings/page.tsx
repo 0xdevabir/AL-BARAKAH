@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, fmtTime, Segmented, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { ChannelIcon, EmptyState, fmtTime, Segmented, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useGet } from '@/lib/api';
@@ -79,7 +79,7 @@ export default function BookingsPage() {
               </span>
               <span className="grow" style={{ minWidth: 0 }}>
                 <strong className="ellipsis" style={{ display: 'block' }}>{r.doctor?.user.name ?? (r.status === 'CONFIRMED' ? 'Finding a doctor…' : 'Doctor on call')}{r.patientName ? ` · ${r.patientName}` : ''}</strong>
-                <span className="muted small" style={{ display: 'block' }}>{r.doctor?.specialty ?? 'Instant consultation'} · {CHANNEL[r.channel].icon} {CHANNEL[r.channel].label}</span>
+                <span className="muted small" style={{ display: 'block' }}>{r.doctor?.specialty ?? 'Instant consultation'} <ChannelIcon c={r.channel} size={16} /> {CHANNEL[r.channel].label}</span>
                 <span className="small" style={{ display: 'block', marginTop: 2 }}>
                   {dayName(r.startsAt, now)}, {fmtTime(r.startsAt)}
                   {tab === 'upcoming' && r.status === 'CONFIRMED' ? <b className="bk-in"> · {ms <= 0 ? 'happening now' : `in ${countdown(ms)}`}</b> : null}

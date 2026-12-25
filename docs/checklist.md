@@ -24,11 +24,12 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [ ] Loading, error and not-found screens in all three apps
 
 ## 2. Front page and doctors
-- [ ] `/` hero with doctor portraits, online-now strip, specialties, how it works, reviews, pharmacy, FAQ, footer
-- [ ] `/doctors` portrait cards, search, filters, sorting, instant consult
-- [ ] `/doctors/[id]` shareable profile with next free times and a sticky Book button
+- [x] `/` call panel that rings and ends in a prescription, online-now button, doctor portraits, help areas, how it works, pharmacy, FAQ, footer
+- [ ] Written reviews on the site (needs patients to agree first; star counts are shown until then)
+- [x] `/doctors` portrait cards, search, filters, sorting, instant consult
+- [x] `/doctors/[id]` shareable profile with next free times and a sticky Book button
 - [ ] Doctor photo tool: crop, resize, admin upload
-- [ ] Page titles, share previews, sitemap
+- [x] Page titles, share previews, sitemap
 
 ## 3. Consultation
 - [ ] Booking: slot picker, hold timer, health check, bKash; instant triage and waiting

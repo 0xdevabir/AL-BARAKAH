@@ -1,27 +1,18 @@
 import { CARE_AREAS, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, DoctorPhoto } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, ChannelIcon } from '@albarakah/ui';
 import Link from 'next/link';
+import { BrandLockup } from '@/components/BrandLockup';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { DoctorFinder } from '@/components/DoctorFinder';
-import { type Doctor, doctorInArea, freeToday, nextLine } from '@/lib/doctors';
-import { telHref } from '@/lib/tel';
+import { DoctorTile } from '@/components/DoctorTile';
+import { SiteFooter } from '@/components/SiteFooter';
+import { type Doctor, doctorInArea } from '@/lib/doctors';
+import { getJson, type Settings } from '@/lib/server';
 
 export const dynamic = 'force-dynamic';
 
-const API = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-
 type Category = { id: string; name: string; slug: string; count?: number };
-type Settings = { hotlines?: string[]; instantResponseMinutes?: number; doctorBookingFeePoisha?: number };
 type Instant = { available: boolean; doctorsOnDuty: number; feePoisha: number; responseMinutes: number };
-
-async function getJson<T>(path: string, fallback: T): Promise<T> {
-  try {
-    const res = await fetch(`${API}${path}`, { next: { revalidate: 30 } });
-    return res.ok ? ((await res.json()) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 async function loadHome() {
   const [categories, doctors, settings, instant] = await Promise.all([
@@ -40,271 +31,139 @@ async function loadHome() {
   };
 }
 
-const STEPS = [
-  { t: 'Tell us what’s wrong', b: 'Pick a symptom or a doctor. Takes under a minute.', icon: <path d="M4 6h16M4 12h10M4 18h7" /> },
-  { t: 'Talk on a call', b: 'A BMDC-registered doctor rings you in the app, with a chat for photos.', icon: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /> },
-  { t: 'Get your prescription', b: 'It lands in the app. Order the medicines in one tap, delivered home.', icon: <><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 13l2 2 4-4" /></> },
-];
-
-const CARE_POINTS = [
-  'BMDC-registered doctors only, checked by our team',
-  'A private video or audio call, with chat for photos and reports',
-  'Digital prescription you can show at any pharmacy',
-  'Follow-up calls booked by your doctor',
-];
+/** The picture beside the headline, dressed as the call a patient gets: it rings, connects, and the prescription arrives. */
+function CallScene() {
+  return (
+    <div className="fp-call" role="img" aria-label="A doctor on a BarakaBari video call. When the call ends, the prescription appears.">
+      <img src="/home/hero-doctor-1800.jpg" srcSet="/home/hero-doctor-900.jpg 900w, /home/hero-doctor-1800.jpg 1800w" sizes="(min-width: 900px) 900px, 660px" alt="" width={1800} height={1200} fetchPriority="high" />
+      <div className="fp-call-name" aria-hidden="true">
+        <strong>Your doctor</strong>
+        <span className="fp-say"><i>Calling you…</i><i>On the call</i></span>
+      </div>
+      <div className="fp-rx" aria-hidden="true">
+        <span className="fp-rx-mark">℞</span>
+        <span className="fp-rx-title"><strong>Your prescription is ready</strong><small>Order the medicines in one tap</small></span>
+        <span className="fp-rx-tick"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg></span>
+      </div>
+      <div className="fp-keys" aria-hidden="true">
+        <span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></svg></span>
+        <span><ChannelIcon c="GOOGLE_MEET" size={24} /></span>
+        <span className="end"><svg viewBox="0 0 24 24"><path d="M3.500 14.500c-.9-1-.9-2.600.1-3.500a12.500 12.500 0 0 1 16.800 0c1 .9 1 2.500.1 3.500l-1 1c-.5.5-1.300.6-1.900.2l-2.200-1.300a1.300 1.300 0 0 1-.6-1.400l.2-1.400a10 10 0 0 0-6 0l.2 1.400c.1.500-.1 1.100-.6 1.400l-2.200 1.300c-.6.4-1.400.3-1.900-.2l-1-1Z" /></svg></span>
+      </div>
+    </div>
+  );
+}
 
 export default async function HomePage() {
   const data = await loadHome();
   const now = Date.now();
-  const { doctors, instant } = data;
+  const { doctors, instant, responseMinutes } = data;
   const online = instant?.available ? instant.doctorsOnDuty : 0;
-  const feeOf = (d: Doctor) => d.feePoisha ?? data.bookingFee;
   const soonest = [...doctors]
     .sort((a, b) => (a.nextSlot ? Date.parse(a.nextSlot.start) : Infinity) - (b.nextSlot ? Date.parse(b.nextSlot.start) : Infinity))
-    .slice(0, 10);
-  const faces = soonest.slice(0, 5);
-  const todayCount = doctors.filter((d) => freeToday(d, now)).length;
-  const specialties = new Set(doctors.map((d) => d.specialty)).size;
+    .slice(0, 5);
   const categories = data.categories.filter((c) => c.count === undefined || c.count > 0).slice(0, 12);
 
+  const steps = [
+    { t: 'Say what is wrong', b: 'Choose a doctor and a time, or answer a few questions and the first free doctor takes you.' },
+    { t: 'Talk on a video call', b: 'The doctor rings you here in BarakaBari. You can send photos and reports in the chat while you talk.' },
+    { t: 'Get your prescription', b: 'It appears in the app when the call ends. Show it at any pharmacy, or have the medicines brought to your door.' },
+  ];
+  const faq = [
+    { q: 'Are the doctors registered?', a: 'Yes. We check every doctor’s number with the Bangladesh Medical & Dental Council before they can see patients, and it is shown on their page.' },
+    { q: 'How do I pay?', a: `With bKash, before the call.${instant ? ` Talking to a doctor now costs ${formatTk(instant.feePoisha)}.` : ''} For a booked call you see the doctor’s fee before you pay, and your time is held for 10 minutes while you do.` },
+    { q: 'Do I need Zoom or Google Meet?', a: 'No. The call opens in your browser, inside BarakaBari. If you book a call, a Join button appears 10 minutes before it starts. Some doctors can also call you on WhatsApp.' },
+    { q: 'Can I cancel or move a call?', a: 'If you asked to talk now, you can cancel until a doctor picks up. A booked call can be moved or cancelled from “My consultations” until shortly before it starts, and our team sends back what you paid.' },
+    { q: 'Can I use the prescription at another pharmacy?', a: 'Yes. You can show or print it anywhere. You can also order from us with it for 30 days.' },
+    { q: 'What if it is an emergency?', a: 'Don’t wait for a call. Go to the nearest hospital or ring 999.' },
+  ];
+
   return (
-    <div className="dh">
-      <section className="dh-hero" aria-label="See a doctor">
-        <div className="dh-photo">
-          <img
-            src="/home/hero-doctor-1800.jpg"
-            srcSet="/home/hero-doctor-900.jpg 900w, /home/hero-doctor-1800.jpg 1800w"
-            sizes="(min-width: 900px) 1240px, 100vw"
-            alt="A doctor in a white coat with a stethoscope"
-            width={1800}
-            height={1200}
-            fetchPriority="high"
-            decoding="async"
-          />
-        </div>
-        <div className="dh-scrim" aria-hidden="true" />
-        <div className="dh-bg" aria-hidden="true">
-          <div className="dh-orb dh-orb-a" />
-          <div className="dh-orb dh-orb-b" />
-        </div>
-
-        <div className="dh-copy">
-          <span className={`dh-live${online ? ' on' : ''}`}>
-            <span className="dh-live-dot" aria-hidden="true" />
-            {online ? `${online} doctor${online === 1 ? '' : 's'} online now` : todayCount ? `${todayCount} doctor${todayCount === 1 ? '' : 's'} free today` : 'Book a doctor online'}
-          </span>
-          <h1>
-            See a doctor
-            <span className="dh-h1-accent"> in minutes.</span>
-          </h1>
-          <p className="dh-bn" lang="bn">ঘরে বসেই ডাক্তার দেখান</p>
-          <p className="dh-lede">
-            Verified doctors on call, from home. Your prescription arrives in the app and medicines come to your door.
-          </p>
-
-          <DoctorFinder doctors={doctors} />
-
-          <div className="dh-ctas">
-            <Link href="/doctors?now=1" className={`dh-now${online ? '' : ' off'}`}>
-              <span className="dh-now-bolt" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" /></svg>
-              </span>
-              <span className="grow">
-                <strong>{online ? 'Talk to a doctor now' : 'Instant consult'}</strong>
-                <small>{online ? `Joins in ~${data.responseMinutes} min${instant ? ` · ${formatTk(instant.feePoisha)}` : ''}` : 'Opens when a doctor is online'}</small>
-              </span>
-            </Link>
-            <Link href="/doctors" className="dh-browse">Browse all doctors</Link>
-          </div>
-
-          {faces.length ? (
-            <Link href="/doctors" className="dh-team">
-              <span className="dh-stack" aria-hidden="true">
-                {faces.map((d) => <DoctorPhoto key={d.id} d={d} size={34} />)}
-              </span>
-              <span>
-                <strong>{doctors.length} verified doctor{doctors.length === 1 ? '' : 's'}</strong>
-                <small>{specialties} specialt{specialties === 1 ? 'y' : 'ies'} · BMDC registered</small>
-              </span>
-            </Link>
-          ) : null}
-        </div>
-
-        <div className="dh-art" aria-hidden="true">
-          <div className="dh-float dh-float-c">
-            <span className="dh-float-ico shield">
-              <svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>
-            </span>
-            <span><strong>BMDC verified</strong><small>Every doctor checked</small></span>
-          </div>
-          <div className="dh-float dh-float-a">
-            <span className="dh-float-ico ok">✓</span>
-            <span><strong>Prescription ready</strong><small>Order medicines in one tap</small></span>
-          </div>
-          <div className="dh-float dh-float-b">
-            <span className="dh-float-ico">
-              <svg viewBox="0 0 24 24"><path d="M15 10l5-3v10l-5-3M3 7h12v10H3z" /></svg>
-            </span>
-            <span><strong>{faces[0] ? faces[0].name : 'Your doctor'}</strong><small>joined the call</small></span>
-          </div>
-        </div>
-
-        <ul className="dh-trust">
-          <li>
-            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg></span>
-            <b>{doctors.length || '—'}</b><span>verified doctors</span>
-          </li>
-          <li>
-            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-5 4 10 2-5h4" /></svg></span>
-            <b>{specialties || '—'}</b><span>specialties</span>
-          </li>
-          <li>
-            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg></span>
-            <b>~{data.responseMinutes} min</b><span>to a doctor</span>
-          </li>
-          <li>
-            <span className="dh-trust-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg></span>
-            <b>BMDC</b><span>registered only</span>
-          </li>
-        </ul>
-      </section>
-
-      <div className="dh-body">
-        <section className="dh-sec" aria-labelledby="dh-areas">
-          <div className="dh-sec-head">
-            <h2 id="dh-areas">What’s bothering you?</h2>
-            <Link href="/doctors">All specialties</Link>
-          </div>
-          <nav className="area-grid">
-            {CARE_AREAS.map((a, i) => {
-              const n = doctors.filter((d) => doctorInArea(d, a.key)).length;
-              return (
-                <Link
-                  key={a.key}
-                  href={`/doctors?area=${a.key}`}
-                  className="area-tile"
-                  style={{ '--h': AREA_HUE[a.key], '--i': i } as React.CSSProperties}
-                >
-                  <span className="area-glyph"><AreaIcon area={a.key} /></span>
-                  <strong>{a.label}</strong>
-                  <small>{n ? `${n} doctor${n === 1 ? '' : 's'}` : a.hint}</small>
+    <>
+      <div className="fp">
+        <div className="fp-brand"><BrandLockup size={30} /></div>
+        <section className="fp-hero" aria-labelledby="fp-title">
+          <div className="fp-copy">
+            <h1 id="fp-title">See a doctor without leaving home</h1>
+            <p>A registered doctor calls you by video, writes your prescription, and we bring the medicines to your door.</p>
+            <DoctorFinder doctors={doctors} />
+            <div className="fp-ctas">
+              {online ? (
+                <Link href="/doctors?now=1" className="fp-now">
+                  <span className="fp-now-ico"><ChannelIcon c="GOOGLE_MEET" size={24} /></span>
+                  <span><strong>Talk to a doctor now</strong><small>{online} online, usually within {responseMinutes} minutes</small></span>
+                  <b>{formatTk(instant?.feePoisha ?? 0)}</b>
                 </Link>
-              );
-            })}
-          </nav>
+              ) : (
+                <Link href="/doctors" className="fp-now">
+                  <span className="fp-now-ico"><ChannelIcon c="GOOGLE_MEET" size={24} /></span>
+                  <span><strong>Book a doctor</strong><small>Choose a time that suits you</small></span>
+                </Link>
+              )}
+            </div>
+          </div>
+          <CallScene />
         </section>
 
         {soonest.length ? (
-          <section className="dh-sec" aria-labelledby="dh-docs">
-            <div className="dh-sec-head">
-              <h2 id="dh-docs">Doctors available soon</h2>
-              <Link href="/doctors">See all {doctors.length}</Link>
+          <section className="fp-sec" aria-labelledby="fp-docs">
+            <div className="fp-head">
+              <h2 id="fp-docs">Meet your doctors</h2>
+              <Link href="/doctors">See all doctors</Link>
             </div>
-            <div className="doc-rail">
-              {soonest.map((d, i) => (
-                <Link key={d.id} href={`/doctors?doctor=${d.id}`} className="doc-mini" style={{ '--i': i } as React.CSSProperties}>
-                  <span className="doc-mini-top">
-                    <DoctorPhoto d={d} size={58} />
-                    {freeToday(d, now) ? <span className="doc-mini-today">Today</span> : null}
-                  </span>
-                  <strong className="doc-mini-name">{d.name}</strong>
-                  <span className="doc-mini-spec">{d.specialty}</span>
-                  <span className="doc-mini-meta">
-                    {d.rating && d.ratings ? <span>★ {d.rating.toFixed(1)}</span> : null}
-                    {d.experienceYears ? <span>{d.experienceYears} yrs</span> : null}
-                  </span>
-                  <span className="doc-mini-foot">
-                    <span className={`doc-mini-when${d.nextSlot ? ' on' : ''}`}>{d.nextSlot ? nextLine(d.nextSlot, now) : 'Fully booked'}</span>
-                    <span className="price">{formatTk(feeOf(d))}</span>
-                  </span>
-                </Link>
-              ))}
+            <div className="fp-docs" data-n={Math.min(soonest.length, 3)}>
+              {soonest.map((d) => <DoctorTile key={d.id} d={d} fee={d.feePoisha ?? data.bookingFee} now={now} />)}
+              <Link href={online ? '/doctors?now=1' : '/doctors'} className="fp-any">
+                <span className={`fp-any-ring${online ? ' on' : ''}`} aria-hidden="true"><ChannelIcon c="GOOGLE_MEET" size={34} /></span>
+                <strong>Not sure who to see?</strong>
+                <span>{online ? 'Tell us what is wrong and the first free doctor will call you.' : 'No doctor is online this minute. Pick a time and we will remind you before the call.'}</span>
+                <span className="btn primary">{online ? 'Talk to a doctor now' : 'See free times'}</span>
+              </Link>
             </div>
           </section>
         ) : null}
 
-        <section className="dh-sec" aria-labelledby="dh-how">
-          <div className="dh-sec-head">
-            <h2 id="dh-how">How it works</h2>
-          </div>
-          <ol className="dh-steps">
-            {STEPS.map((s, i) => (
-              <li key={s.t} style={{ '--i': i } as React.CSSProperties}>
-                <span className="dh-step-ico">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">{s.icon}</svg>
-                  <b>{i + 1}</b>
-                </span>
-                <strong>{s.t}</strong>
-                <span>{s.b}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="dh-sec dh-care" aria-labelledby="dh-care">
-          <figure className="dh-care-photo">
-            <img src="/home/telecare-1200.jpg" alt="A doctor writing notes on a laptop, a stethoscope beside it" width={1200} height={800} loading="lazy" decoding="async" />
-            <figcaption className="dh-care-badge">
-              <span className="dh-float-ico ok">✓</span>
-              <span><strong>Prescription in the app</strong><small>Medicines delivered home</small></span>
-            </figcaption>
-          </figure>
-          <div className="dh-care-copy">
-            <span className="dh-kicker">Care from home</span>
-            <h2 id="dh-care">A real clinic visit, without the waiting room.</h2>
-            <p>Your doctor talks to you, writes the prescription in the app and keeps your history in one place, so a follow-up takes one tap.</p>
-            <ul className="dh-checks">
-              {CARE_POINTS.map((t) => (
-                <li key={t}>
-                  <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
-                  {t}
-                </li>
-              ))}
-            </ul>
-            <div className="dh-care-ctas">
-              <Link href="/doctors" className="btn primary">Find your doctor</Link>
-              <Link href="/prescription" className="btn ghost">Upload a prescription</Link>
-            </div>
+        <section className="fp-sec" aria-labelledby="fp-areas">
+          <div className="fp-head"><h2 id="fp-areas">What do you need help with?</h2></div>
+          <div className="fp-areas">
+            {CARE_AREAS.map((a) => {
+              const n = doctors.filter((d) => doctorInArea(d, a.key)).length;
+              return (
+                <Link key={a.key} href={`/doctors?area=${a.key}`} style={{ '--h': AREA_HUE[a.key] } as React.CSSProperties}>
+                  <span className="fp-area-ico"><AreaIcon area={a.key} /></span>
+                  <span><strong>{a.label}</strong><small>{n ? `${n} doctor${n === 1 ? '' : 's'}` : a.symptoms.slice(0, 2).join(', ')}</small></span>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
-        <section className="dh-sec dh-pharmacy" aria-labelledby="dh-pharm">
-          <div className="dh-sec-head">
-            <h2 id="dh-pharm">Pharmacy</h2>
-            <Link href="/search">Shop medicines</Link>
+        <section className="fp-sec fp-how" aria-labelledby="fp-how">
+          <img src="/home/telecare-1200.jpg" alt="A doctor typing notes on a laptop with a stethoscope beside it" width={1200} height={800} loading="lazy" decoding="async" />
+          <div>
+            <h2 id="fp-how">How a visit works</h2>
+            <ol>{steps.map((s) => <li key={s.t}><div><strong>{s.t}</strong><p>{s.b}</p></div></li>)}</ol>
           </div>
-          <nav className="dh-pharm-tiles">
-            <Link href="/prescription" className="dh-pharm-tile">
-              <span className="quick-glyph" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 12h2.5a1.5 1.5 0 0 1 0 3H9v-3Zm0 3v3m2-3 3 3" /></svg>
-              </span>
-              <strong>Upload a prescription</strong>
-              <span>We read it and deliver</span>
+        </section>
+
+        <section className="fp-sec" aria-labelledby="fp-pharm">
+          <div className="fp-head">
+            <h2 id="fp-pharm">Medicines, brought to you</h2>
+            <Link href="/search">Open the pharmacy</Link>
+          </div>
+          <nav className="fp-pharm" aria-label="Pharmacy">
+            <Link href="/prescription" className="lead">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500A1.500 1.500 0 0 1 5.500 7H8l1.300-2h5.400L16 7h2.500A1.500 1.500 0 0 1 20 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 17.500v-9Z" /><circle cx="12" cy="12.800" r="3.300" /></svg>
+              <span><strong>Send a photo of your prescription</strong><small>We read it, check it with you and deliver</small></span>
             </Link>
-            <Link href="/search" className="dh-pharm-tile">
-              <span className="quick-glyph" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-              </span>
-              <strong>Find a medicine</strong>
-              <span>By brand or generic name</span>
+            <Link href="/search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.500" /><path d="m16 16 4 4" /></svg>
+              <span><strong>Find a medicine</strong><small>By brand or generic name</small></span>
             </Link>
-            {data.hotline ? (
-              <a href={telHref(data.hotline)} className="dh-pharm-tile">
-                <span className="quick-glyph" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M5 4h3.5l1.5 4-2 1.3a10.5 10.5 0 0 0 6.7 6.7L16 14l4 1.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" /></svg>
-                </span>
-                <strong>Call the hotline</strong>
-                <span className="mono">{data.hotline}</span>
-              </a>
-            ) : (
-              <Link href="/orders" className="dh-pharm-tile">
-                <span className="quick-glyph" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" /><path d="M4 7.5 12 12l8-4.5M12 12v9" /></svg>
-                </span>
-                <strong>Your orders</strong>
-                <span>Reorder or track a delivery</span>
-              </Link>
-            )}
+            <Link href="/orders">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500 12 3l8 4.500v9L12 21l-8-4.500v-9Z" /><path d="M4 7.500 12 12l8-4.500M12 12v9" /></svg>
+              <span><strong>Track or reorder</strong><small>Your past orders in one place</small></span>
+            </Link>
           </nav>
           {categories.length ? (
             <nav className="cat-rail" aria-label="Medicine categories">
@@ -318,10 +177,14 @@ export default async function HomePage() {
           ) : null}
         </section>
 
-        <p className="dh-emergency">
-          <b>Emergency?</b> Chest pain, trouble breathing or heavy bleeding needs a hospital, not a phone call. Call <a href="tel:999">999</a>.
-        </p>
+        <section className="fp-sec fp-faq" aria-labelledby="fp-faq">
+          <h2 id="fp-faq">Questions people ask</h2>
+          <div>
+            {faq.map((f) => <details key={f.q} name="faq"><summary>{f.q}</summary><p>{f.a}</p></details>)}
+          </div>
+        </section>
       </div>
-    </div>
+      <SiteFooter hotline={data.hotline} />
+    </>
   );
 }

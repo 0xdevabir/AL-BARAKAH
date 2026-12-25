@@ -233,7 +233,10 @@ export class OrdersController {
     return new Observable<MessageEvent>((sub) => {
       // Subscribing needs its own connection, and works across every API instance.
       const listener = new Redis(this.env.REDIS_URL);
-      void listener.subscribe(channel);
+      // Leaving before the connection is ready rejects this; unhandled, that stops the whole service.
+      // If it fails for any other reason, end the stream so the browser connects again.
+      listener.subscribe(channel).catch(() => sub.complete());
+      listener.on('error', () => undefined); // ioredis reconnects by itself
       listener.on('message', (_c, msg) => sub.next({ data: msg }));
       const beat = setInterval(() => sub.next({ type: 'ping', data: '' }), 25_000);
       return () => {
