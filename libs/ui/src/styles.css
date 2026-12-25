@@ -167,7 +167,7 @@ html.sheet-open body { overflow: hidden; }
   .large-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; }
   .large-title > .grow { display: contents; }
   .large-title .title { grid-column: 1; }
-  .large-title .title:only-child { grid-column: 1 / -1; }
+  .large-title:not(:has(.large-act)) .title { grid-column: 1 / -1; }
   .large-act { grid-column: 2; grid-row: 1; }
   .large-title .large-sub { grid-column: 1 / -1; margin-top: 6px; text-wrap: pretty; }
 }
@@ -730,7 +730,7 @@ textarea.input { line-height: 1.5; }
 .seg { border-radius: 11px; background: var(--surface); padding: 3px; }
 .seg button { min-height: 38px; white-space: nowrap; font-size: 0.93rem; border-radius: 8px; }
 @media (max-width: 359px) { .seg button { padding: 0 4px; font-size: 0.86rem; } }
-.seg-thumb { border-radius: 8px; top: 3px; bottom: 3px; left: 3px; box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(15 34 54 / 0.12); }
+.seg-thumb { border-radius: 8px; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px - (var(--n) - 1) * 4px) / var(--n)); box-shadow: 0 0 0 1px var(--line), 0 1px 3px rgb(15 34 54 / 0.12); }
 .sheet { background: var(--bg); border-radius: 22px; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(15 34 54 / 0.3); }
 @media (min-width: 720px) { .sheet { border-radius: 20px; max-width: 620px; } }
 .sheet h2 { font-size: 1.2rem; letter-spacing: -0.02em; }
@@ -1033,7 +1033,8 @@ textarea.input { line-height: 1.5; }
 .chipbar button:active { scale: 0.95; transition-duration: 0.1s; }
 .chipbar [aria-selected='true'] { color: var(--on-accent); box-shadow: inset 0 0 0 1px transparent; }
 .chipbar .badge { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.chipbar .badge.soft { background: none; opacity: 0.6; }
+.chipbar .badge.soft { background: none; opacity: 0.7; }
+.chipbar [aria-selected='true'] .badge.soft { opacity: 0.9; }
 .chipbar + * { margin-top: 12px; }
 .stats + .toolbar { margin-top: 14px; }
 .sheet .stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,6 +1,6 @@
 'use client';
 
-import { CallCard, EmptyState, fmtDay, fmtTime, LargeTitle, Link, type Meeting, SearchField, Segmented, SkeletonList, statusLabel, statusTone, useFlip } from '@albarakah/ui';
+import { CallCard, Chips, EmptyState, fmtDay, fmtTime, LargeTitle, Link, type Meeting, SearchField, Segmented, SkeletonList, statusLabel, statusTone, useFlip } from '@albarakah/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
@@ -108,13 +108,7 @@ function DoctorBookings() {
           options={[{ value: 'upcoming', label: 'Upcoming', badge: toClose || undefined }, { value: 'past', label: 'Past' }]}
         />
         {data?.length ? <SearchField value={q} onChange={setQ} placeholder="Patient, phone, code, diagnosis" /> : null}
-        {data?.length ? <div className="hscroll chips-row" role="tablist" aria-label="Show">
-          {shows.filter((s) => s.value === 'all' || s.n).map((s) => (
-            <button key={s.value} type="button" role="tab" aria-selected={show === s.value} className={`chip${show === s.value ? ' live' : ''}`} onClick={() => setShow(s.value)}>
-              {s.label} <b>{s.n}</b>
-            </button>
-          ))}
-        </div> : null}
+        {data?.length ? <Chips label="Show" value={show} onChange={setShow} options={shows.filter((s) => s.value === 'all' || s.n).map((s) => ({ value: s.value, label: s.label, badge: s.n }))} /> : null}
       </div>
       {toClose && show !== 'toclose' ? (
         <button type="button" className="notice row press" style={{ gap: 10, marginTop: 12, width: '100%', textAlign: 'left' }} onClick={() => setShow('toclose')}>

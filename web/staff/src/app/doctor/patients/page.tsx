@@ -1,6 +1,6 @@
 'use client';
 
-import { BarList, EmptyState, fmtDay, fmtRelative, goTo, initials, LargeTitle, SearchField, Segmented, pageShown, plural, SkeletonList, StatTile, useFlip, useRouter, Stars, Rating } from '@albarakah/ui';
+import { BarList, Chips, EmptyState, fmtDay, fmtRelative, goTo, initials, LargeTitle, SearchField, Segmented, pageShown, plural, SkeletonList, StatTile, useFlip, useRouter, Stars, Rating } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -20,6 +20,10 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: 'returning', label: 'Returning' },
   { value: 'allergy', label: 'Allergies' },
 ];
+/** What an empty filter means, in words. */
+const NOBODY: Record<Filter, string> = {
+  all: 'No patients yet', followup: 'Nobody is due for a follow-up', upcoming: 'Nobody has booked again yet', returning: 'Nobody has come back yet', allergy: 'No patient has listed an allergy',
+};
 
 const facts = (p: Pick<PatientRow, 'dateOfBirth' | 'sex'>) =>
   [p.dateOfBirth ? `${ageOf(p.dateOfBirth)} y` : '', p.sex ? p.sex[0] : ''].filter(Boolean).join(' ');
@@ -110,21 +114,15 @@ function DoctorPatients() {
       </LargeTitle>
       <div className="stack">
         <SearchField value={q} onChange={setQ} placeholder="Name, phone, diagnosis, condition" />
-        <div className="hscroll chips-row" role="tablist" aria-label="Filter">
-          {FILTERS.map((f) => (
-            <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} className={`chip${filter === f.value ? ' live' : ''}`} onClick={() => setFilter(f.value)}>
-              {f.label}{counts[f.value] ? <> <b>{counts[f.value]}</b></> : null}
-            </button>
-          ))}
-        </div>
+        <Chips label="Show" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ ...f, badge: counts[f.value] || undefined }))} />
         <Segmented label="Sort" value={sort} onChange={setSort} options={[{ value: 'recent', label: 'Recent' }, { value: 'visits', label: 'Most visits' }, { value: 'name', label: 'A–Z' }]} />
       </div>
 
       {error ? <p className="error">{message(error)}</p> : null}
       {pending ? <SkeletonList rows={6} /> : null}
       {data && !rows.length ? (
-        <EmptyState icon="users" title={data.length ? 'No matches' : 'No patients yet'}>
-          {data.length ? 'Try another search or filter.' : 'Everyone you see appears here with their full history.'}
+        <EmptyState icon="users" title={!data.length ? 'No patients yet' : q.trim() ? 'No matches' : NOBODY[filter]}>
+          {!data.length ? 'Everyone you see appears here with their full history.' : q.trim() ? 'Try part of a name, phone number or diagnosis.' : 'Choose All to see every patient.'}
         </EmptyState>
       ) : null}
       {rows.length ? (
