@@ -18,7 +18,7 @@ for (const [size, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
     const doctor = await demoDoctor(page);
 
     await page.goto(STORE);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('See a doctor without leaving home');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('See a doctor from home');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing sticks out sideways').toBeLessThanOrEqual(0);
     await page.getByRole('link', { name: 'See all doctors' }).click();
     await expect(page).toHaveURL(`${STORE}/doctors`);
@@ -99,4 +99,30 @@ test('a wrong address and a broken page both show a way on', async ({ page }) =>
   await page.goto(`${STORE}/doctors/bookings`);
   await expect(page.getByRole('heading', { name: 'This page stopped working' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+test('the opening plays once, gets out of the way, and every service can be reached', async ({ page, browser }) => {
+  const opening = () => page.evaluate(() => 'open' in document.documentElement.dataset);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(STORE, { waitUntil: 'commit' });
+  await page.locator('html[data-open]').waitFor({ state: 'attached' });
+  await expect.poll(opening, { timeout: 7000 }).toBe(false);
+  await expect(page.locator('.ht-main')).toBeInViewport({ ratio: 1 });
+
+  // The arrow brings the services up; each card can be scrolled to and its button is on top, not under the next card.
+  await page.getByRole('link', { name: 'See our services' }).click();
+  await expect(page.locator('#ht-services')).toBeInViewport();
+  for (const name of [/^(See who is free|Start a video call)$/, 'Choose a doctor', 'My consultations', 'Send a photo', 'Order medicines']) {
+    await page.locator('.ht-cards').getByRole('link', { name }).click({ trial: true });
+  }
+  await page.locator('.ht-cards').getByRole('link', { name: 'Send a photo' }).click();
+  await expect(page).toHaveURL(`${STORE}/prescription`);
+
+  await page.goto(STORE);
+  expect(await opening(), 'not a second time').toBe(false);
+
+  const still = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+  await still.goto(STORE);
+  expect(await still.evaluate(() => 'open' in document.documentElement.dataset), 'not for someone who asked for less motion').toBe(false);
+  await still.context().close();
 });
