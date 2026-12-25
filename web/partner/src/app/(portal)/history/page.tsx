@@ -2,66 +2,104 @@
 
 import { fmtDay, fmtTime, SearchField, SkeletonList } from '@albarakah/ui';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Face } from '@/components/Face';
+import { MonthPicker, monthName, useMonth } from '@/components/MonthPicker';
 import { useMe } from '@/components/PortalShell';
 import { useGet } from '@/lib/api';
-import { type SessionRow, STAGE_LABEL, stageOf } from '@/lib/brand';
-import { MonthPicker, thisMonth } from '@/components/MonthPicker';
+import { type SessionRow, STAGE_LABEL, type Stage, stageOf } from '@/lib/brand';
+import { move } from '@/lib/motion';
 
-/** Every session the centre sent, a month at a time, searchable by name, ID or reference. */
+const FILTERS: { key: Stage | 'all'; label: string }[] = [
+  { key: 'all', label: 'Everyone' }, { key: 'done', label: 'Seen' }, { key: 'missed', label: 'Missed the call' }, { key: 'cancelled', label: 'Cancelled' },
+];
+
+/** Every visit the centre sent, a month at a time, searchable by name, ID or reference. */
 export default function HistoryPage() {
   const me = useMe();
   const noun = me.org.patientNoun || 'Patient';
-  const [month, setMonth] = useState(thisMonth);
+  const [month, setMonth] = useMonth();
   const [q, setQ] = useState('');
-  const [applied, setApplied] = useState('');
-  const { data: rows, pending } = useGet<SessionRow[]>(`/partner/sessions?scope=month&month=${month}${applied ? `&q=${encodeURIComponent(applied)}` : ''}`, { staleMs: 30_000 });
+  const [find, setFind] = useState('');
+  const [only, setOnly] = useState<Stage | 'all'>('all');
+  useEffect(() => {
+    const t = setTimeout(() => setFind(q.trim()), 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  const { data: rows, pending, error } = useGet<SessionRow[]>(`/partner/sessions?scope=month&month=${month}${find ? `&q=${encodeURIComponent(find)}` : ''}`, { staleMs: 30_000 });
 
+  const count = useMemo(() => {
+    const n = { all: rows?.length ?? 0 } as Record<Stage | 'all', number>;
+    for (const r of rows ?? []) n[stageOf(r)] = (n[stageOf(r)] ?? 0) + 1;
+    return n;
+  }, [rows]);
   const days = useMemo(() => {
     const m = new Map<string, SessionRow[]>();
     for (const r of rows ?? []) {
+      if (only !== 'all' && stageOf(r) !== only) continue;
       const k = fmtDay(r.createdAt);
       m.set(k, [...(m.get(k) ?? []), r]);
     }
     return [...m];
-  }, [rows]);
+  }, [rows, only]);
 
   return (
     <div className="page stack">
       <div className="head-row">
         <div>
           <h1 className="h1">History</h1>
-          <p className="muted">{rows ? `${rows.length} session${rows.length === 1 ? '' : 's'}` : ' '}</p>
+          <p className="muted">Every visit sent from this centre, with its prescription.</p>
         </div>
         <MonthPicker value={month} onChange={setMonth} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); setApplied(q.trim()); }}>
-        <SearchField value={q} onChange={(v) => { setQ(v); if (!v) setApplied(''); }} placeholder={`${noun} name, ${me.org.memberIdLabel} or reference`} />
-      </form>
-      {pending && !rows ? <SkeletonList rows={5} /> : null}
-      {rows && !rows.length ? <p className="empty-note">No sessions {applied ? `matching “${applied}”` : 'this month'}.</p> : null}
-      {days.map(([day, list], di) => (
-        <section key={day} className="day-group" style={{ animationDelay: `${Math.min(di, 5) * 40}ms` }}>
-          <h2>{day}</h2>
-          <ul className="rows">
-            {list.map((r) => {
-              const st = stageOf(r);
-              return (
-                <li key={r.id}>
-                  <Link href={`/session/${r.id}`}>
-                    <span className="row-time mono">{fmtTime(r.createdAt)}</span>
-                    <span className="grow" style={{ minWidth: 0 }}>
-                      <strong>{r.patientName ?? noun}{r.memberId ? <small className="mono"> · {r.memberId}</small> : null}</strong>
-                      <small>{r.areaLabel}{r.doctor ? ` · ${r.doctor}` : ''} · sent by {r.sentBy}</small>
-                    </span>
-                    <span className={`stage-chip ${st}`}>{STAGE_LABEL[st]}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      <div className="history-tools">
+        <SearchField value={q} onChange={setQ} placeholder={`${noun} name, ${me.org.memberIdLabel} or reference`} />
+        <div className="filters" role="radiogroup" aria-label="Show">
+          {FILTERS.map((f) => f.key === 'all' || count[f.key] || only === f.key ? (
+            <button key={f.key} type="button" role="radio" aria-checked={only === f.key} onClick={() => move('person', () => flushSync(() => setOnly(f.key)))}>
+              {f.label} <b>{count[f.key] ?? 0}</b>
+            </button>
+          ) : null)}
+        </div>
+      </div>
+      {error ? <p className="error">{error.message}</p> : null}
+      <div className="month-body stack">
+        {pending && !rows ? <SkeletonList rows={5} /> : null}
+        {rows && !days.length ? (
+          <div className="empty">
+            <strong>{find ? `Nothing matches “${find}” in ${monthName(month)}` : only !== 'all' ? 'None this month' : `No visits in ${monthName(month)}`}</strong>
+            <p>{find ? 'Search looks at one month at a time. Try another month.' : 'Use the arrows to look at another month.'}</p>
+          </div>
+        ) : null}
+        {days.map(([day, list]) => (
+          <section key={day}>
+            <h2 className="group-title">{day} <small>{list.length} visit{list.length === 1 ? '' : 's'}</small></h2>
+            <ul className="visits">
+              {list.map((r) => {
+                const st = stageOf(r);
+                return (
+                  <li key={r.id}>
+                    <Link href={`/session/${r.id}`}>
+                      <time dateTime={r.createdAt}>{fmtTime(r.createdAt)}</time>
+                      <span className="ticket-who">
+                        <Face name={r.patientName} className="ticket-avatar" />
+                        {r.doctor ? <Face name={r.doctor} photo={r.doctorPhoto} className="ticket-doc" /> : null}
+                      </span>
+                      <span className="grow">
+                        <strong>{r.patientName ?? noun}</strong>
+                        <small>{r.doctor ? `${r.areaLabel} with ${r.doctor}` : r.areaLabel}</small>
+                      </span>
+                      {r.memberId ? <span className="visits-id">{r.memberId}</span> : null}
+                      <span className={`stage-chip ${st}`}>{STAGE_LABEL[st]}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

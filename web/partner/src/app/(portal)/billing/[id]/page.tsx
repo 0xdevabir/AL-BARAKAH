@@ -2,8 +2,8 @@
 
 import { formatTk } from '@albarakah/domain';
 import { fmtDay, SkeletonList } from '@albarakah/ui';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { BackLink } from '@/components/BackLink';
 import { useMe } from '@/components/PortalShell';
 import { monthName } from '@/components/MonthPicker';
 import { useGet } from '@/lib/api';
@@ -21,14 +21,15 @@ export default function BillPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const { data: b, error } = useGet<Bill>(`/partner/billing/${id}`, { staleMs: 60_000 });
-  if (error) return <div className="page stack"><p className="error">{error.message}</p><Link href="/billing" className="btn">Back to billing</Link></div>;
-  if (!b) return <div className="page"><SkeletonList rows={6} /></div>;
+  if (error) return <div className="page stack"><BackLink href="/billing">Billing</BackLink><p className="error">{error.message}</p></div>;
+  if (!b) return <div className="page stack"><BackLink href="/billing">Billing</BackLink><SkeletonList rows={6} /></div>;
   return (
     <div className="page stack">
       <div className="row between no-print">
-        <div className="crumbs"><Link href="/billing">‹ Billing</Link></div>
+        <BackLink href="/billing">Billing</BackLink>
         <button type="button" className="btn primary small brand-btn" onClick={() => window.print()}>Print bill</button>
       </div>
+      <h1 className="sr-only">Bill for {monthName(b.month)}</h1>
       <article className="rx-sheet bill">
         <header className="rx-head">
           <span className="grow"><strong>BarakaBari</strong><small>Doctor visits, monthly bill</small></span>
@@ -37,7 +38,8 @@ export default function BillPage() {
         <div className="rx-meta">
           <div><small>Billed to</small><b>{b.organization.displayName || b.organization.name || brandName(me.org)}</b><span>{b.organization.contactName}</span></div>
           <div><small>Month</small><b>{monthName(b.month)}</b><span>Issued {fmtDay(b.createdAt)}</span></div>
-          <div><small>{b.status === 'PAID' ? 'Paid' : 'Pay by'}</small><b>{fmtDay(b.status === 'PAID' && b.paidAt ? b.paidAt : b.dueAt)}</b><span>{b.status === 'PAID' ? [b.method, b.reference].filter(Boolean).join(' · ') : 'Not paid yet'}</span></div>
+          <div><small>{b.status === 'PAID' ? 'Paid' : 'Pay by'}</small><b>{fmtDay(b.status === 'PAID' && b.paidAt ? b.paidAt : b.dueAt)}</b><span>{b.status === 'PAID' ? [b.method, b.reference].filter(Boolean).join(', ') : 'Not paid yet'}</span></div>
+          {b.status === 'PAID' ? <span className="bill-stamp" aria-hidden="true">Paid</span> : null}
         </div>
         <div className="bill-scroll">
           <table>
@@ -46,7 +48,7 @@ export default function BillPage() {
               {b.visits.map((v) => (
                 <tr key={v.id}>
                   <td>{fmtDay(v.createdAt)}</td>
-                  <td>{v.patientName}{v.memberId ? <small className="mono"> {v.memberId}</small> : null}</td>
+                  <td>{v.patientName}{v.memberId ? <small> {v.memberId}</small> : null}</td>
                   <td>{v.doctor}</td>
                   <td className="mono">{v.code}</td>
                   <td className="num">{formatTk(v.feePoisha)}</td>

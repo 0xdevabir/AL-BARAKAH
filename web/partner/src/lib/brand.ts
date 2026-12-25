@@ -40,6 +40,9 @@ export function normalisePhone(raw: string) {
   return null;
 }
 
+/** +8801712345678 → 01712 345678, the way people here say it. */
+export const showPhone = (p: string) => p.replace(/^\+88(\d{5})(\d{6})$/, '$1 $2');
+
 export interface SessionRow {
   id: string; code: string; status: string; createdAt: string; startsAt: string; endsAt: string; acceptedAt: string | null;
   specialty: string | null; patientName: string | null; memberId: string | null; reason: string | null; feePoisha: number;

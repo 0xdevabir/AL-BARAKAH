@@ -10,7 +10,7 @@ import { Face, Stethoscope, Tick } from '@/components/Face';
 import { useMe } from '@/components/PortalShell';
 import { api } from '@/lib/api';
 import { brandName, normalisePhone } from '@/lib/brand';
-import { goTo, handOver, move } from '@/lib/motion';
+import { forgetReturned, goTo, handOver, move, whoReturned } from '@/lib/motion';
 
 /** The emergency notice opens below the choices, so on a small screen it has to come to the reader. */
 const showAlarm = (el: HTMLElement | null) =>
@@ -44,7 +44,8 @@ export default function NewVisitPage() {
   const router = useRouter();
   const noun = (org.patientNoun || 'Patient').toLowerCase();
   const [{ step, dir }, setAt] = useState<{ step: number; dir: 'next' | 'back' }>({ step: 0, dir: 'next' });
-  const [d, setD] = useState<Draft>(BLANK);
+  const [start] = useState<Draft>(() => ({ ...BLANK, ...whoReturned() }));
+  const [d, setD] = useState<Draft>(start);
   const [tried, setTried] = useState(0);
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,6 +89,7 @@ export default function NewVisitPage() {
 
   const leave = useCallback(() => goTo('close', () => router.replace('/desk')), [router]);
   useEffect(() => () => clearTimeout(soon.current), []);
+  useEffect(forgetReturned, []);
 
   // Nobody touching the screen: count down in the open, then clear it.
   useEffect(() => {
@@ -127,7 +129,7 @@ export default function NewVisitPage() {
   }, [step]);
 
   async function stop() {
-    if (d === BLANK || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true }))) leave();
+    if (d === start || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true }))) leave();
   }
   function go(to: number) {
     clearTimeout(soon.current);
@@ -212,10 +214,11 @@ export default function NewVisitPage() {
         <div className="kiosk-body" key={at} ref={body}>
           {at === 'info' ? (
             <>
-              <h1 tabIndex={-1}>Tell us who you are</h1>
+              <h1 tabIndex={-1}>{start.name ? `Welcome back, ${start.name.split(/\s+/)[0]}` : 'Tell us who you are'}</h1>
+              {start.name ? <p className="kiosk-lead">Check that this is still right, then go on.</p> : null}
               <div className="kiosk-form">
                 <label className="field wide" data-ok={good('name', d.name)}>Full name
-                  <input className="input" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={80} autoComplete="off" autoFocus />{bad('name')}
+                  <input className="input" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={80} autoComplete="off" autoFocus={!start.name} />{bad('name')}
                 </label>
                 <label className="field" data-ok={good('phone', d.phone)}>Mobile number
                   <input className="input" type="tel" inputMode="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} placeholder="01712 345678" autoComplete="off" />{bad('phone')}

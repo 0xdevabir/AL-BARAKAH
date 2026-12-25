@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import '@albarakah/ui/styles.css';
 import './partner.css';
 import './kiosk.css';
+import './centre.css';
 
 export const metadata: Metadata = {
   title: 'Doctor desk · BarakaBari partners',

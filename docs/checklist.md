@@ -15,7 +15,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [x] New visit: name, photo, area, symptoms, how long, warning signs, with motion in both directions
 - [x] Finding a doctor → doctor found → call
 - [x] Prescription, QR hand-over and finish screen
-- [ ] Patients, patient record, history, reports, billing, bill, team
+- [x] Patients, patient record, history, reports, billing, bill, team
 
 ## 1. Foundation
 - [ ] CI green on `main`

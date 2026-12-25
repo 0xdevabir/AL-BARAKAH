@@ -1,11 +1,16 @@
 'use client';
 
-import { fmtDay, invalidate, SkeletonList, toast } from '@albarakah/ui';
+import { fmtDay, haptic, invalidate, SkeletonList, toast } from '@albarakah/ui';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { BackLink } from '@/components/BackLink';
+import { Face } from '@/components/Face';
 import { useMe } from '@/components/PortalShell';
 import { api, useGet } from '@/lib/api';
+import { normalisePhone, showPhone } from '@/lib/brand';
+import { glide, knownPerson, move, startWith } from '@/lib/motion';
 
 interface Visit { id: string; code: string; startsAt: string; specialty: string | null; reason: string | null; doctor: string | null; diagnosis: string; medicines: string[] }
 interface Patient {
@@ -13,29 +18,37 @@ interface Patient {
   allergies: string; conditions: string; medications: string; createdAt: string; lastVisitAt: string; visits: Visit[];
 }
 const HEALTH = [
-  { key: 'allergies', label: 'Allergies', empty: 'None noted' },
-  { key: 'conditions', label: 'Long-term conditions', empty: 'None noted' },
-  { key: 'medications', label: 'Regular medicines', empty: 'None noted' },
+  { key: 'allergies', label: 'Allergies', ask: 'Medicines, food or anything else' },
+  { key: 'conditions', label: 'Long-term conditions', ask: 'Asthma, diabetes, high blood pressure' },
+  { key: 'medications', label: 'Regular medicines', ask: 'Name and how often' },
 ] as const;
+const SEX: Record<string, string> = { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' };
 
-/** One student's record: what doctors need to know before the call, and every visit since the first. */
+/** One person's record: what doctors need to know before the call, and every visit since the first. */
 export default function PatientPage() {
   const { id } = useParams<{ id: string }>();
   const me = useMe();
+  const router = useRouter();
   const noun = me.org.patientNoun || 'Patient';
   const { data: p, error, refetch } = useGet<Patient>(`/partner/patients/${id}`, { staleMs: 10_000 });
   const [form, setForm] = useState<Pick<Patient, 'name' | 'phone' | 'allergies' | 'conditions' | 'medications'> | null>(null);
   const [busy, setBusy] = useState(false);
+  // Opened from the list: their face and name are already known, so they are never replaced by a grey box.
+  const known = knownPerson();
+  const who = p ?? (known?.id === id ? known : null);
+  const flip = (next: typeof form) => move('keep', () => flushSync(() => setForm(next)));
 
   async function save() {
-    if (!form) return;
+    if (!form || !p) return;
+    const phone = form.phone.trim() ? normalisePhone(form.phone) : '';
+    if (phone === null) return toast('Enter an 11-digit mobile number, like 01712 345678', 'bad');
     setBusy(true);
     try {
-      await api.patch(`/partner/patients/${id}`, form);
+      await api.patch(`/partner/patients/${id}`, { ...form, phone });
       invalidate('/partner/patients');
       await refetch();
-      setForm(null);
-      toast('Profile saved');
+      flip(null);
+      toast('Record saved');
     } catch (err) {
       toast((err as Error).message, 'bad');
     } finally {
@@ -43,62 +56,74 @@ export default function PatientPage() {
     }
   }
 
-  if (error) return <div className="page stack"><p className="error">{error.message}</p><Link href="/patients" className="btn">Back</Link></div>;
-  if (!p) return <div className="page"><SkeletonList rows={5} /></div>;
-  const age = p.birthYear ? new Date().getFullYear() - p.birthYear : null;
+  if (error) return <div className="page stack"><BackLink href="/patients">{noun}s</BackLink><p className="error">{error.message}</p></div>;
+  const age = p?.birthYear ? new Date().getFullYear() - p.birthYear : null;
+  const facts = !p ? [] : [
+    [me.org.memberIdLabel, p.memberId], ['Mobile', p.phone ? showPhone(p.phone) : null], ['Age', age != null ? `About ${age}` : null],
+    ['Sex', SEX[p.sex] ?? null], ['First visit', fmtDay(p.createdAt)],
+  ].filter((f): f is [string, string] => !!f[1]);
+
   return (
     <div className="page stack">
-      <div className="crumbs"><Link href="/patients">‹ {noun}s</Link></div>
-      <section className="pt-head rise">
-        <span className="pt-photo">{p.photoUrl ? <img src={p.photoUrl} alt={`Latest picture of ${p.name}`} /> : p.name.slice(0, 1).toUpperCase()}</span>
-        <div className="grow" style={{ minWidth: 0 }}>
-          <h1 className="h1">{p.name}</h1>
-          <p className="muted">{[p.memberId ? `${me.org.memberIdLabel} ${p.memberId}` : null, age ? `about ${age} y` : null, p.sex ? p.sex.toLowerCase() : null, p.phone].filter(Boolean).join(' · ')}</p>
-          <p className="muted small">First seen {fmtDay(p.createdAt)} · {p.visits.length} visit{p.visits.length === 1 ? '' : 's'}</p>
-        </div>
-        {!form ? <button type="button" className="btn small" onClick={() => setForm({ name: p.name, phone: p.phone, allergies: p.allergies, conditions: p.conditions, medications: p.medications })}>Edit profile</button> : null}
-      </section>
+      <BackLink href="/patients">{noun}s</BackLink>
+      <div className="record">
+        <aside className="record-who">
+          <Face name={who?.name} photo={who?.photoUrl} className="record-face" />
+          <h1 className="h1">{who?.name ?? ' '}</h1>
+          {p ? <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : null}
+          {p && me.org.isActive ? (
+            <Link href="/new" className="btn primary block record-go" onClick={glide('open', () => router.push('/new'), () => { haptic('light'); startWith(p); })}>See a doctor now</Link>
+          ) : null}
+        </aside>
 
-      {form ? (
-        <form className="card-soft stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <div className="np-two">
-            <label className="field">Name<input className="input" required minLength={2} maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-            <label className="field">Mobile<input className="input" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
-          </div>
-          {HEALTH.map((h) => (
-            <label key={h.key} className="field">{h.label}<textarea className="input" rows={2} maxLength={500} value={form[h.key]} onChange={(e) => setForm({ ...form, [h.key]: e.target.value })} /></label>
-          ))}
-          <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn" disabled={busy} onClick={() => setForm(null)}>Cancel</button>
-            <button type="submit" className="btn primary brand-btn" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button>
-          </div>
-        </form>
-      ) : (
-        <section className="card-soft">
-          <h3>The doctor sees this before the call</h3>
-          <dl className="kv">
-            {HEALTH.map((h) => <div key={h.key} style={{ display: 'contents' }}><dt>{h.label}</dt><dd className={h.key === 'allergies' && p.allergies ? 'error' : undefined}>{p[h.key] || <span className="muted">{h.empty}</span>}</dd></div>)}
-          </dl>
-        </section>
-      )}
+        {!p ? <div><SkeletonList rows={5} /></div> : (
+          <div className="record-body">
+            <section className="card-soft record-health">
+              <header>
+                <div><h2>{form ? 'Edit record' : 'Health notes'}</h2><p className="muted small">The doctor reads this before the call.</p></div>
+                {!form ? <button type="button" className="btn small" onClick={() => flip({ name: p.name, phone: p.phone ? showPhone(p.phone) : '', allergies: p.allergies, conditions: p.conditions, medications: p.medications })}>Edit</button> : null}
+              </header>
+              {form ? (
+                <form className="stack" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+                  <div className="np-two">
+                    <label className="field">Name<input className="input" required minLength={2} maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+                    <label className="field">Mobile<input className="input" type="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+                  </div>
+                  {HEALTH.map((h) => (
+                    <label key={h.key} className="field">{h.label}<textarea className="input" rows={2} maxLength={500} placeholder={h.ask} value={form[h.key]} onChange={(e) => setForm({ ...form, [h.key]: e.target.value })} /></label>
+                  ))}
+                  <div className="record-save">
+                    <button type="button" className="btn" disabled={busy} onClick={() => flip(null)}>Cancel</button>
+                    <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save record'}</button>
+                  </div>
+                </form>
+              ) : (
+                <dl className="health">
+                  {HEALTH.map((h) => <div key={h.key} data-alert={h.key === 'allergies' && p.allergies ? '' : undefined}><dt>{h.label}</dt><dd className={p[h.key] ? undefined : 'none'}>{p[h.key] || 'None noted'}</dd></div>)}
+                </dl>
+              )}
+            </section>
 
-      <h2 className="h2">Visits</h2>
-      {!p.visits.length ? <p className="empty-note">No finished visit yet.</p> : (
-        <ul className="rows">
-          {p.visits.map((v) => (
-            <li key={v.id}>
-              <Link href={`/session/${v.id}`}>
-                <span className="row-time">{fmtDay(v.startsAt)}</span>
-                <span className="grow" style={{ minWidth: 0 }}>
-                  <strong>{v.diagnosis || v.reason || 'Visit'}</strong>
-                  <small>{[v.doctor, v.medicines.length ? v.medicines.join(', ') : 'No medicine'].filter(Boolean).join(' · ')}</small>
-                </span>
-                <span className="mono muted small">{v.code}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+            <section>
+              <h2 className="group-title">{p.visits.length ? `${p.visits.length} visit${p.visits.length === 1 ? '' : 's'}` : 'Visits'}</h2>
+              {!p.visits.length ? <p className="empty-note">No finished visit yet. Each one is added here with its prescription.</p> : (
+                <ol className="timeline">
+                  {p.visits.map((v) => (
+                    <li key={v.id}>
+                      <time dateTime={v.startsAt}>{fmtDay(v.startsAt)}</time>
+                      <Link href={`/session/${v.id}`}>
+                        <strong>{v.diagnosis || v.reason || 'Visit'}</strong>
+                        {v.medicines.length ? <span className="timeline-meds">{v.medicines.map((m) => <span key={m}>{m}</span>)}</span> : <small>No medicine given</small>}
+                        {v.doctor ? <small>{v.doctor}</small> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

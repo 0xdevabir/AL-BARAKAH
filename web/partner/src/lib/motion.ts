@@ -1,5 +1,5 @@
 /** Screen changes drawn by the browser's own View Transitions. Without them, or with reduced motion, the change is instant. */
-export type Move = 'next' | 'back' | 'keep' | 'open' | 'close' | 'away' | 'join' | 'lanes';
+export type Move = 'next' | 'back' | 'keep' | 'open' | 'close' | 'away' | 'join' | 'lanes' | 'person';
 
 let latest: ViewTransition | null = null;
 
@@ -41,6 +41,38 @@ export function goTo(kind: Move, navigate: () => void, from?: Element | null) {
     navigate();
   }));
 }
+
+/** For links: moves with motion, but still opens a new tab when that is what was asked for. */
+export const glide = (kind: Move, navigate: () => void, before?: (el: HTMLElement) => void) => (e: React.MouseEvent<HTMLElement>) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  before?.(e.currentTarget);
+  goTo(kind, navigate, e.currentTarget);
+};
+
+/** The person last opened from a list, so their record can draw at once and their face can fly back to the same row. */
+interface Known { id: string; name: string; photoUrl: string | null }
+let known: Known | null = null;
+export const knownPerson = () => known;
+/** Marks the tapped row's face as the one that travels. */
+export function openPerson(p: Known, row: HTMLElement) {
+  known = { id: p.id, name: p.name, photoUrl: p.photoUrl };
+  document.querySelector('.person-face.here')?.classList.remove('here');
+  row.closest('li')?.querySelector('.person-face')?.classList.add('here');
+}
+
+/** Someone the centre already knows starts a visit with their details filled in. Read once, then forgotten: the next patient must never see it. */
+export interface Returning { name: string; phone: string; memberId: string; age: string; sex: 'MALE' | 'FEMALE' | 'OTHER' | null }
+let returning: Returning | null = null;
+export const startWith = (p: { name: string; phone: string; memberId: string | null; birthYear: number | null; sex: string }) => {
+  returning = {
+    name: p.name, phone: p.phone.replace(/^\+88/, ''), memberId: p.memberId ?? '',
+    age: p.birthYear ? String(new Date().getFullYear() - p.birthYear) : '',
+    sex: p.sex === 'MALE' || p.sex === 'FEMALE' || p.sex === 'OTHER' ? p.sex : null,
+  };
+};
+export const whoReturned = () => returning;
+export const forgetReturned = () => { returning = null; };
 
 /** What the next screen needs to draw the patient at once, before the server has answered. Kept in memory only. */
 interface Handoff { id: string; name: string; photo: string | null; code: string | null }
