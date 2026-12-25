@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtTime, fmtWhen, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
+import { EmptyState, fmtTime, fmtWhen, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel, statusTone, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { QueueList } from '@/components/DoctorQueue';
@@ -33,7 +33,7 @@ export default function DoctorPortalView() {
 
   return (
     <>
-      <LargeTitle sub={`${TIER[d.tier]} · ${d.specialty} · BMDC ${d.bmdcNo}`} action={<Link className="btn small" href="/admin/people">Team</Link>}>
+      <LargeTitle sub={`${TIER[d.tier]}, ${d.specialty}, BMDC ${d.bmdcNo}`} action={<Link className="btn small" href="/admin/people">Team</Link>}>
         {d.user.name}
       </LargeTitle>
       <p className="notice small">Read-only view of this doctor’s portal. Your visit is recorded in the audit log.</p>
@@ -41,7 +41,7 @@ export default function DoctorPortalView() {
       <div className="stats" style={{ marginTop: 12 }}>
         <StatTile label="Waiting for them" value={queue.length} tone={queue.some((q) => q.overdue) ? 'bad' : undefined} />
         <StatTile label="Today" value={s.today} hint={d.tier === 'INTERN' ? (d.onDuty ? 'On duty now' : 'Off duty') : `${d.availability.length} weekly windows`} />
-        <StatTile label="Seen this month" value={s.completedMonth} hint={`${s.patients} patients in total`} />
+        <StatTile label="Seen this month" value={s.completedMonth} hint={`${plural(s.patients, 'patient')} in total`} />
         <StatTile label="Fees this month" value={formatTk(s.earnedMonthPoisha)} hint={closed ? `${pct(s.noShowMonth / closed)} no-show` : undefined} />
       </div>
 
@@ -60,7 +60,7 @@ export default function DoctorPortalView() {
               {d.availability.map((w) => (
                 <div key={w.id} className="cell">
                   <span className="cell-main"><span>{WEEKDAYS[w.weekday]}</span></span>
-                  <span className="mono small">{hm(w.startMinute)}–{hm(w.endMinute)} · {w.slotMinutes} min</span>
+                  <span className="mono small">{hm(w.startMinute)}–{hm(w.endMinute)}, {w.slotMinutes} min</span>
                 </div>
               ))}
             </div>
@@ -77,7 +77,7 @@ export default function DoctorPortalView() {
             <div key={b.id} className="cell" style={{ alignItems: 'flex-start' }}>
               <span className="cell-main">
                 <strong>{b.customer.name || 'Patient'} <span className="muted small mono">{b.code}</span></strong>
-                <span className="cell-sub">{fmtWhen(b.startsAt)} – {fmtTime(b.endsAt)} · {CHANNEL[b.channel]}{b.reason ? ` · “${b.reason}”` : ''}</span>
+                <span className="cell-sub">{fmtWhen(b.startsAt)} – {fmtTime(b.endsAt)}, {CHANNEL[b.channel]}{b.reason ? `, “${b.reason}”` : ''}</span>
                 {b.prescription?.items.length ? (
                   <span className="cell-sub">
                     ℞ {b.prescription.diagnosis ? `${b.prescription.diagnosis}: ` : ''}{b.prescription.items.map((i) => i.medicine).join(', ')}

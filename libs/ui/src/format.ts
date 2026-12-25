@@ -58,6 +58,12 @@ export function statusTone(s: string): 'ok' | 'warn' | 'off' | 'bad' | 'live' {
 
 export const ORDER_STEPS = ['PLACED', 'CONFIRMED', 'PACKED', 'ASSIGNED', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
 
+/** "1 item", "2 items". */
+export function plural(n: number, one: string, many = `${one}s`) {
+  // The space does not break, so a number never ends one line with its word on the next.
+  return `${n}\u00a0${n === 1 ? one : many}`;
+}
+
 export function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '·';
+  return name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('') || '?';
 }

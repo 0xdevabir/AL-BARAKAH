@@ -14,7 +14,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const tabs: Tab[] = [
     { href: '/admin', label: 'Dashboard', icon: 'chart' },
     { href: '/admin/orders', label: 'Orders', icon: 'bag', badge: counts?.counts.PLACED },
-    { href: '/admin/deliveries', label: 'Live deliveries', icon: 'bike' },
+    { href: '/admin/deliveries', label: 'Deliveries', icon: 'bike' },
     { href: '/admin/medicines', label: 'Catalog', icon: 'pill' },
     { href: '/admin/inbox', label: 'Inbox', icon: 'bell', badge: unread },
     { href: '/admin/people', label: 'Team', icon: 'users' },

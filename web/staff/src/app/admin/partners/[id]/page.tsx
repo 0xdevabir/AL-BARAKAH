@@ -293,9 +293,9 @@ function Preview({ f }: { f: Form }) {
         </span>
       </div>
       <div className="pv-queue">
-        <span><b className="pv-dot wait" /> Waiting · 2</span>
-        <span><b className="pv-dot live" /> With doctor · 1</span>
-        <span><b className="pv-dot done" /> Done · 14</span>
+        <span><b className="pv-dot wait" /> 2 waiting</span>
+        <span><b className="pv-dot live" /> 1 with doctor</span>
+        <span><b className="pv-dot done" /> 14 done</span>
       </div>
       {f.supportPhone ? <p className="pv-help">Help: {f.supportPhone}</p> : null}
     </div>

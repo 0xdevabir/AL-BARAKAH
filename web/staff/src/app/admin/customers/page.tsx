@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtDay, fmtRelative, fmtWhen, initials, LargeTitle, Link, SearchField, Sheet, SkeletonList, StatTile, statusLabel, statusTone } from '@albarakah/ui';
+import { EmptyState, fmtDay, fmtRelative, fmtWhen, initials, LargeTitle, Link, SearchField, Sheet, SkeletonList, StatTile, statusLabel, statusTone, Stars, plural } from '@albarakah/ui';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { useGet } from '@/lib/api';
@@ -58,8 +58,8 @@ export default function CustomersPage() {
               <span className="cell-main">
                 <strong>{c.name || 'No name'}</strong>
                 <span className="cell-sub">
-                  {c.phone} · {c.orders} orders{c.consultations ? ` · ${c.consultations} consults` : ''}
-                  {c.lastOrderAt ? ` · last ${fmtRelative(c.lastOrderAt)}` : ''}
+                  {c.phone}, {c.orders} order{c.orders === 1 ? '' : 's'}{c.consultations ? `, ${c.consultations} consult${c.consultations === 1 ? '' : 's'}` : ''}
+                  {c.lastOrderAt ? `, last ${fmtRelative(c.lastOrderAt)}` : ''}
                 </span>
               </span>
               <span className="small price">{formatTk(c.spentPoisha)}</span>
@@ -97,7 +97,7 @@ function CustomerDetail({ id }: { id: string }) {
       </div>
       <div className="stats">
         <StatTile label="Lifetime spend" value={formatTk(c.spentPoisha)} />
-        <StatTile label="Delivered" value={c.deliveredOrders} hint={`${c.orders.length} orders`} />
+        <StatTile label="Delivered" value={c.deliveredOrders} hint={plural(c.orders.length, 'order')} />
         <StatTile label="Avg rating given" value={rated.length ? (rated.reduce((s, o) => s + o.rating!, 0) / rated.length).toFixed(1) : '—'} />
       </div>
       {c.addresses.length ? (
@@ -107,8 +107,8 @@ function CustomerDetail({ id }: { id: string }) {
             {c.addresses.map((a) => (
               <div key={a.id}>
                 <span className="cell-main">
-                  <strong>{a.label} · {a.zone.name}</strong>
-                  <span className="cell-sub">{a.line} · {a.phone}</span>
+                  <strong>{a.label}, {a.zone.name}</strong>
+                  <span className="cell-sub">{a.line}, {a.phone}</span>
                 </span>
               </div>
             ))}
@@ -122,7 +122,7 @@ function CustomerDetail({ id }: { id: string }) {
             <Link key={o.id} href={`/admin/orders?open=${o.id}`} className="chev">
               <span className="cell-main">
                 <strong className="mono">{o.code}</strong>
-                <span className="cell-sub">{fmtWhen(o.createdAt)}{o.rating ? ` · ${'★'.repeat(o.rating)}` : ''}</span>
+                <span className="cell-sub">{fmtWhen(o.createdAt)}{o.rating ? <> <Stars n={o.rating} size={12} /></> : null}</span>
               </span>
               <span className="cell-end">
                 <span className={`chip ${statusTone(o.status)}`}>{statusLabel(o.status)}</span>
@@ -142,7 +142,7 @@ function CustomerDetail({ id }: { id: string }) {
               <div key={x.id}>
                 <span className="cell-main">
                   <strong>{x.doctor?.user.name ?? 'Doctor on call'}</strong>
-                  <span className="cell-sub">{fmtWhen(x.startsAt)} · {x.code}</span>
+                  <span className="cell-sub">{fmtWhen(x.startsAt)}, {x.code}</span>
                 </span>
                 <span className={`chip ${statusTone(x.status)}`}>{statusLabel(x.status)}</span>
               </div>

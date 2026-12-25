@@ -149,7 +149,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
         <header className="flow-bar">
           <button type="button" className="flow-round" aria-label="Back" disabled={busy} onClick={back}><Icon name="back" size={18} /></button>
           <span className="flow-progress" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></span>
-          <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}>×</button>
+          <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}><Icon name="close" size={18} /></button>
         </header>
 
         <div className="flow-body" key={step}>

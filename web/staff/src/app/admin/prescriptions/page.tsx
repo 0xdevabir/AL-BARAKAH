@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, fmtWhen, LargeTitle, SkeletonList, toast } from '@albarakah/ui';
+import { EmptyState, fmtWhen, LargeTitle, SkeletonList, toast, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { printRx } from '@/lib/doctor';
@@ -44,9 +44,9 @@ export default function PrescriptionsPage() {
                   <span className="cell-main">
                     <strong>{patient} <span className="muted small mono">{r.code}</span></strong>
                     <span className="cell-sub">
-                      {r.doctor.user.name} · {r.doctor.specialty} · {fmtWhen(r.prescribedAt ?? r.startsAt)}{r.kind === 'INSTANT' ? ' · instant' : ''}
+                      {r.doctor.user.name}, {r.doctor.specialty}, {fmtWhen(r.prescribedAt ?? r.startsAt)}{r.kind === 'INSTANT' ? ', instant' : ''}
                     </span>
-                    {rx ? <span className="cell-sub">{rx.diagnosis ? `${rx.diagnosis} — ` : ''}{rx.items.length} {rx.items.length === 1 ? 'medicine' : 'medicines'}</span> : null}
+                    {rx ? <span className="cell-sub">{rx.diagnosis ? `${rx.diagnosis}, ` : ''}{rx.items.length} {rx.items.length === 1 ? 'medicine' : 'medicines'}</span> : null}
                   </span>
                   <span className="chip">{open === r.id ? 'Hide' : 'View'}</span>
                 </button>
@@ -57,13 +57,13 @@ export default function PrescriptionsPage() {
                         <li key={n}>
                           <strong>{i.medicine}</strong>{i.dose ? ` ${i.dose}` : ''}
                           <span className="muted small" style={{ display: 'block' }}>
-                            {[i.frequency, i.days ? `${i.days} days` : '', i.instructions].filter(Boolean).join(' · ')}
+                            {[i.frequency, i.days ? plural(i.days, 'day') : '', i.instructions].filter(Boolean).join(', ')}
                           </span>
                         </li>
                       ))}
                     </ol>
                     {rx.advice ? <p className="small"><strong>Advice:</strong> {rx.advice}</p> : null}
-                    {rx.followUpDays ? <p className="small muted">Follow up in {rx.followUpDays} days</p> : null}
+                    {rx.followUpDays ? <p className="small muted">Follow up in {plural(rx.followUpDays, 'day')}</p> : null}
                     <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                       <button type="button" className="btn small" onClick={() => { if (!printRx(rx, patient, r.doctor, r.prescribedAt ?? r.startsAt)) toast('Allow pop-ups to print', 'bad'); }}>
                         Print

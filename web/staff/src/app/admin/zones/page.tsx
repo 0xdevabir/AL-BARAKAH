@@ -52,7 +52,7 @@ export default function ZonesPage() {
                   <span className="cell-icon"><Icon name="map" size={18} /></span>
                   <span className="cell-main">
                     <strong>{z.name}</strong>
-                    <span className="cell-sub">Delivery {formatTk(z.deliveryFeePoisha)}{z.isActive ? '' : ' · paused'}</span>
+                    <span className="cell-sub">Delivery {formatTk(z.deliveryFeePoisha)}{z.isActive ? '' : ', paused'}</span>
                   </span>
                 </button>
                 <Switch label={`${z.name} active`} checked={z.isActive} onChange={(v) => void save(z, { isActive: v })} />

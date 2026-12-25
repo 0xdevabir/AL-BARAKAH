@@ -255,6 +255,7 @@ export class OrdersController {
     @Query('q') q?: string,
     @Query('type') type?: string,
     @Query('late') late?: string,
+    @Query('refund') refund?: string,
   ) {
     const where: Prisma.OrderWhereInput = {};
     if (status === 'ACTIVE') where.status = { in: ACTIVE };
@@ -263,6 +264,11 @@ export class OrdersController {
     if (late === '1') {
       where.status = { in: ACTIVE };
       where.promisedBy = { lt: new Date() };
+    }
+    // Stopped orders whose bKash money is still with us.
+    if (refund === '1') {
+      where.status = { in: ['CANCELLED', 'FAILED'] };
+      where.payments = { some: { status: 'PAID' } };
     }
     const term = q?.trim();
     if (term) {
@@ -287,12 +293,13 @@ export class OrdersController {
   @RequirePermission('order:manage')
   @Get('admin/orders/counts')
   async adminCounts() {
-    const [groups, late] = await Promise.all([
+    const [groups, late, refund] = await Promise.all([
       this.prisma.order.groupBy({ by: ['status'], where: { OR: [{ status: { in: ACTIVE } }, { updatedAt: { gte: startOfDay() } }] }, _count: true }),
       this.prisma.order.count({ where: { status: { in: ACTIVE }, promisedBy: { lt: new Date() } } }),
+      this.prisma.order.count({ where: { status: { in: ['CANCELLED', 'FAILED'] }, payments: { some: { status: 'PAID' } } } }),
     ]);
     const counts: Record<string, number> = Object.fromEntries(groups.map((g) => [g.status, g._count]));
-    return { counts, late, active: ACTIVE.reduce((n, s) => n + (counts[s] ?? 0), 0) };
+    return { counts, late, refund, active: ACTIVE.reduce((n, s) => n + (counts[s] ?? 0), 0) };
   }
 
   @RequirePermission('order:manage')

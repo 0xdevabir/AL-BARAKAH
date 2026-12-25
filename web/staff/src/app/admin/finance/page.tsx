@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { AreaChart, BarList, confirmAction, EmptyState, fmtDay, fmtShortDay, invalidate, LargeTitle, Segmented, SkeletonList, StatTile, toast } from '@albarakah/ui';
+import { AreaChart, BarList, confirmAction, EmptyState, fmtDay, fmtShortDay, invalidate, LargeTitle, Segmented, SkeletonList, StatTile, toast, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, tkToPoisha } from '@/lib/app';
@@ -102,7 +102,7 @@ export default function FinancePage() {
                 items={[
                   { label: 'Medicines', value: data.sales.medicinePoisha },
                   { label: 'Delivery fees', value: data.sales.deliveryFeesPoisha },
-                  { label: `Consult commission (${data.commissionPct}%)`, value: data.consultations.commissionPoisha, sub: `${data.consultations.count} visits · ${data.consultations.instant} instant` },
+                  { label: `Consult commission (${data.commissionPct}%)`, value: data.consultations.commissionPoisha, sub: `${plural(data.consultations.count, 'visit')}, ${data.consultations.instant} instant` },
                 ]}
               />
               <p className="muted small" style={{ marginTop: 8 }}>
@@ -133,7 +133,7 @@ export default function FinancePage() {
                   <span className="cell-main">
                     <strong>{r.category}</strong>
                     <span className="cell-sub">
-                      {fmtDay(r.spentAt)}{r.note ? ` · ${r.note}` : ''}{r.createdBy ? ` · by ${r.createdBy.name}` : ''}
+                      {fmtDay(r.spentAt)}{r.note ? `, ${r.note}` : ''}{r.createdBy ? `, by ${r.createdBy.name}` : ''}
                     </span>
                   </span>
                   <span className="row" style={{ gap: 8 }}>

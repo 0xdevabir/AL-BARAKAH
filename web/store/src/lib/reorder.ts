@@ -35,7 +35,7 @@ export async function reorder(orderId: string) {
       return false;
     }
     haptic('success');
-    toast(missing ? `Added to cart · ${missing} no longer available` : 'Added to cart');
+    toast(missing ? `Added to cart. ${missing} no longer available` : 'Added to cart');
     return true;
   } catch (err) {
     toast((err as Error).message, 'bad');

@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { AreaChart, BarList, EmptyState, fmtDay, LargeTitle, MiniBars, Segmented, SkeletonList, StatTile } from '@albarakah/ui';
+import { AreaChart, BarList, EmptyState, fmtDay, LargeTitle, MiniBars, Segmented, SkeletonList, StatTile, Stars, Rating, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { downloadCsv, message, pct } from '@/lib/app';
@@ -65,7 +65,7 @@ export default function DoctorInsights() {
           <div className="cols two" style={{ marginTop: 16 }}>
             <div className="panel">
               <div className="panel-title"><strong>Visits</strong><span className="muted">completed by month</span></div>
-              <MiniBars values={data.series.map((m) => m.completed)} labels={data.series.map((m) => monthLong(m.month))} format={(n) => `${n} visits`} />
+              <MiniBars values={data.series.map((m) => m.completed)} labels={data.series.map((m) => monthLong(m.month))} format={(n) => plural(n, 'visit')} />
             </div>
             <div className="panel">
               <div className="panel-title"><strong>New vs returning</strong></div>
@@ -90,7 +90,7 @@ export default function DoctorInsights() {
           <div className="cols two" style={{ marginTop: 16 }}>
             <div className="panel">
               <div className="panel-title"><strong>Busiest days</strong></div>
-              <MiniBars values={data.weekdays} labels={WEEK} format={(n) => `${n} visits`} />
+              <MiniBars values={data.weekdays} labels={WEEK} format={(n) => plural(n, 'visit')} />
             </div>
             <div className="panel">
               <div className="panel-title">
@@ -98,13 +98,16 @@ export default function DoctorInsights() {
                 {hourRange ? <span className="muted">peak {hourLabel(busiest)}</span> : null}
               </div>
               {hourRange ? (
+                <>
                 <div className="hour-strip" role="img" aria-label={`Most visits start around ${hourLabel(busiest)}`}>
                   {data.hours.slice(hourRange.from, hourRange.to + 1).map((n, i) => {
                     const max = Math.max(...data.hours);
                     const h = hourRange.from + i;
-                    return <span key={h} title={`${hourLabel(h)}: ${n} visits`} style={{ opacity: n ? 0.25 + (0.75 * n) / max : 0.08 }}><small>{hourLabel(h)}</small></span>;
+                    return <span key={h} title={`${hourLabel(h)}: ${plural(n, 'visit')}`} style={{ opacity: n ? 0.25 + (0.75 * n) / max : 0.08 }} />;
                   })}
                 </div>
+                <div className="hour-ends" aria-hidden="true"><span>{hourLabel(hourRange.from)}</span><span>{hourLabel(hourRange.to)}</span></div>
+                </>
               ) : <p className="muted small">No visits yet.</p>}
             </div>
           </div>
@@ -115,26 +118,26 @@ export default function DoctorInsights() {
               {data.diagnoses.length ? <BarList items={data.diagnoses} /> : <p className="muted small">Diagnoses you write on prescriptions appear here.</p>}
             </div>
             <div className="panel">
-              <div className="panel-title"><strong>Most prescribed</strong><span className="muted">{data.avgItems} per ℞ · {pct(data.rxRate)} of visits</span></div>
+              <div className="panel-title"><strong>Most prescribed</strong><span className="muted">{data.avgItems} per ℞, {pct(data.rxRate)} of visits</span></div>
               {data.medicines.length ? <BarList items={data.medicines} /> : <p className="muted small">No prescriptions in this period.</p>}
             </div>
           </div>
 
           <div className="cols two" style={{ marginTop: 16 }}>
             <div className="panel">
-              <div className="panel-title"><strong>Ratings</strong><span className="muted">{data.rating.average ? `★ ${data.rating.average.toFixed(1)} · ${data.rating.count}` : 'none yet'}</span></div>
-              <BarList items={[...data.rating.stars].reverse().map((s) => ({ label: `${'★'.repeat(s.stars)}`, value: s.count }))} />
+              <div className="panel-title"><strong>Ratings</strong><span className="muted">{data.rating.average ? <Rating value={data.rating.average} count={data.rating.count} /> : 'none yet'}</span></div>
+              <BarList items={[...data.rating.stars].reverse().map((s) => ({ label: `${s.stars} star${s.stars === 1 ? '' : 's'}`, value: s.count }))} />
               {data.rating.recent.length ? (
                 <ul className="reviews" style={{ marginTop: 12 }}>
                   {data.rating.recent.map((r) => (
-                    <li key={`${r.at}${r.patient}`}><span className="review-stars">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span> <span className="muted small">{r.patient} · {fmtDay(r.at)}</span><p>{r.review}</p></li>
+                    <li key={`${r.at}${r.patient}`}><Stars n={r.rating} /> <span className="muted small">{r.patient}, {fmtDay(r.at)}</span><p>{r.review}</p></li>
                   ))}
                 </ul>
               ) : null}
             </div>
             <div className="panel">
               <div className="panel-title"><strong>How patients reach you</strong></div>
-              <BarList items={[...data.channels.map((c) => ({ label: CHANNEL[c.channel] ?? c.channel, value: c.count })), ...(data.instant ? [{ label: 'of which instant calls', value: data.instant }] : [])]} />
+              <BarList items={[...data.channels.map((c) => ({ label: CHANNEL[c.channel] ?? c.channel, value: c.count })), ...(data.instant ? [{ label: 'Asked for a doctor now', value: data.instant }] : [])]} />
               <p className="muted small" style={{ marginTop: 10 }}>
                 {Math.round(data.series.reduce((s, m) => s + m.minutes, 0) / 60)} hours with patients in {data.months} months.
               </p>

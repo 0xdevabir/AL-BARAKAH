@@ -2,7 +2,7 @@
 
 import { formatTk } from '@albarakah/domain';
 import {
-  EmptyState, fmtShortDay, invalidate, LargeTitle, promptText, SearchField, Segmented, Sheet, SkeletonList, Switch, toast,
+  EmptyState, fmtShortDay, invalidate, LargeTitle, promptText, SearchField, Sheet, SkeletonList, Switch, toast, plural,
 } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useState } from 'react';
@@ -19,6 +19,14 @@ interface Med {
 }
 interface Category { id: string; name: string; count: number }
 type Filter = 'all' | 'low' | 'expiring' | 'inactive' | 'stock' | 'requests';
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'low', label: 'Low stock' },
+  { value: 'expiring', label: 'Expiring' },
+  { value: 'inactive', label: 'Hidden' },
+  { value: 'stock', label: 'Stock' },
+  { value: 'requests', label: 'Requests' },
+];
 
 export default function MedicinesPage() {
   return (
@@ -58,7 +66,7 @@ function Catalog() {
   return (
     <>
       <LargeTitle
-        sub={meds ? `${meds.length} items${meds.length === 200 ? '+' : ''}` : 'Medicines, stock and batches'}
+        sub={meds ? meds.length === 200 ? '200+ items' : plural(meds.length, 'item') : 'Medicines, stock and batches'}
         action={
           <span className="row" style={{ gap: 8 }}>
             <button className="btn small" onClick={exportCsv} disabled={!meds?.length}>Export</button>
@@ -81,19 +89,13 @@ function Catalog() {
         </select>
       </div>}
       <div className="toolbar">
-        <Segmented<Filter>
-          label="Filter"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'low', label: 'Low stock' },
-            { value: 'expiring', label: 'Expiring' },
-            { value: 'inactive', label: 'Hidden' },
-            { value: 'stock', label: 'Stock' },
-            { value: 'requests', label: 'Requests' },
-          ]}
-        />
+      </div>
+      <div className="hscroll" role="tablist" aria-label="Filter" style={{ marginBottom: 14 }}>
+        {FILTERS.map((f) => (
+          <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} className={`btn small${filter === f.value ? ' primary' : ''}`} onClick={() => setFilter(f.value)}>
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {filter === 'stock' ? <StockView /> : null}
@@ -113,7 +115,7 @@ function Catalog() {
                   {m.name} <span className="muted small">{m.strength}</span>
                 </strong>
                 <span className="cell-sub">
-                  {m.genericName} · {m.category.name}
+                  {m.genericName}, {m.category.name}
                 </span>
               </span>
               <span className="cell-end">
@@ -279,7 +281,7 @@ function Batches({ med }: { med: Med }) {
 
   return (
     <>
-      <p className="group-label">Batches · {med.stock} usable</p>
+      <p className="group-label">Batches <b>{med.stock} usable</b></p>
       {med.batches.length ? (
         <div className="group">
           {med.batches.map((x) => {

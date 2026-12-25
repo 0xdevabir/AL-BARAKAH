@@ -58,6 +58,8 @@ export class PaymentsService {
     if (!payment) return { paid: false };
     const refId = payment.orderId ?? payment.consultationId;
     if (payment.status === 'PAID') return { paid: true, purpose: payment.purpose, refId };
+    // Already sent back: a repeated callback must not bring the payment to life again.
+    if (payment.status === 'REFUNDED') return { paid: false, purpose: payment.purpose, refId };
     if (status !== 'success') {
       await this.markFailed(payment.id);
       return { paid: false, purpose: payment.purpose, refId };
@@ -79,7 +81,7 @@ export class PaymentsService {
   /** Applies a payment exactly once, however many callbacks or reconciliation runs report it. */
   async settle(paymentId: string, trxId: string) {
     const toBroadcast = await this.prisma.$transaction(async (tx) => {
-      const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { not: 'PAID' } }, data: { status: 'PAID', trxId } });
+      const claimed = await tx.payment.updateMany({ where: { id: paymentId, status: { notIn: ['PAID', 'REFUNDED'] } }, data: { status: 'PAID', trxId } });
       if (claimed.count === 0) return null;
       const p = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
       if (p.orderId) {

@@ -657,7 +657,7 @@
 .login-demo > .stack { align-self: stretch; }
 .login-or {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); font-size: 0.9rem;
 }
 .login-or::before, .login-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 

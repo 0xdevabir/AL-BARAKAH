@@ -1,7 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, Link, SearchField, Skeleton } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, Link, SearchField, Skeleton, Icon } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DoctorTile } from '@/components/DoctorTile';
@@ -200,7 +200,7 @@ export default function DoctorsPage() {
           <strong>My consultations &amp; prescriptions</strong>
           <small>Join calls, read prescriptions, order medicines</small>
         </span>
-        <span aria-hidden="true" className="doc-mine-arrow">›</span>
+        <span aria-hidden="true" className="doc-mine-arrow"><Icon name="next" size={20} /></span>
       </Link>
 
     </div>

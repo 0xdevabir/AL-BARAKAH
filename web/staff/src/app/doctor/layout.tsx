@@ -44,7 +44,7 @@ export default function DoctorLayout({ children }: { children: React.ReactNode }
   }, [me, router]);
   const tabs: Tab[] = [
     { href: '/doctor', label: 'Today', icon: 'home', badge: s?.pending || undefined },
-    { href: '/doctor/bookings', label: 'Bookings', icon: 'calendar', badge: (s?.today ?? 0) + (chats?.total ?? 0) || undefined },
+    { href: '/doctor/bookings', label: 'Bookings', icon: 'calendar', badge: (s?.openToday ?? 0) + (chats?.total ?? 0) || undefined },
     { href: '/doctor/patients', label: 'Patients', icon: 'users' },
     { href: '/doctor/inbox', label: 'Inbox', icon: 'bell', badge: unread },
     { href: '/doctor/insights', label: 'Insights', icon: 'chart' },

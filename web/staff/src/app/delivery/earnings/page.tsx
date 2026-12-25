@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtWhen, LargeTitle, SkeletonList, StatTile } from '@albarakah/ui';
+import { EmptyState, fmtWhen, LargeTitle, SkeletonList, StatTile, Icon } from '@albarakah/ui';
 import { useGet } from '@/lib/api';
 import type { Ledger } from '@/lib/types';
 
@@ -31,11 +31,11 @@ export default function RiderEarnings() {
               {l.entries.map((e) => (
                 <div key={e.id}>
                   <span className={`cell-icon${e.type === 'COD_COLLECTED' ? ' warn' : e.type === 'SETTLEMENT' ? '' : ' live'}`}>
-                    {e.type === 'EARNING' ? '+' : e.type === 'SETTLEMENT' ? '✓' : '৳'}
+                    <Icon name={e.type === 'EARNING' ? 'plus' : e.type === 'SETTLEMENT' ? 'check' : 'wallet'} size={18} />
                   </span>
                   <span className="cell-main">
-                    <strong>{LABEL[e.type]}{e.order ? ` · ${e.order.code}` : ''}</strong>
-                    <span className="cell-sub">{fmtWhen(e.createdAt)}{e.note ? ` · ${e.note}` : ''}</span>
+                    <strong>{LABEL[e.type]}{e.order ? `, ${e.order.code}` : ''}</strong>
+                    <span className="cell-sub">{fmtWhen(e.createdAt)}{e.note ? `, ${e.note}` : ''}</span>
                   </span>
                   <span className="mono">{formatTk(e.amountPoisha)}</span>
                 </div>

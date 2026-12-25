@@ -4,7 +4,7 @@ import { formatTk } from '@albarakah/domain';
 import {
   chooseAction, confirmAction, distanceM, EmptyState, etaSeconds, fetchRoute, fmtDistance, fmtDuration, fmtRelative, fmtTime, fmtWeekday,
   haptic, hasPoint, invalidate, LargeTitle, type LatLng, type MapPin, MapView, mutate, navLink, promptText, type Route, Segmented, Sheet,
-  SkeletonList, StatTile, statusLabel, statusTone, suggestOrder, Switch, toast,
+  SkeletonList, StatTile, statusLabel, statusTone, suggestOrder, Switch, toast, Rating, plural,
 } from '@albarakah/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
@@ -218,12 +218,12 @@ export default function RiderToday() {
           <StatTile label="Earned today" value={formatTk(s.earnedTodayPoisha)} />
           <StatTile label="Delivered" value={s.deliveredToday} hint={s.failedToday ? `${s.failedToday} failed` : 'today'} />
           <StatTile label="Cash to hand in" value={formatTk(s.cashHeldPoisha)} tone={s.cashHeldPoisha > 0 ? 'warn' : undefined} />
-          <StatTile label="Rating" value={s.rating ? `${s.rating.toFixed(1)} ★` : '—'} hint={s.onTimeRate !== null ? `${pct(s.onTimeRate)} on time` : undefined} />
+          <StatTile label="Rating" value={s.rating ? <Rating value={s.rating} /> : '—'} hint={s.onTimeRate !== null ? `${pct(s.onTimeRate)} on time` : undefined} />
         </div>
       ) : null}
 
       <div className="row between" style={{ marginTop: 26, marginBottom: 12 }}>
-        <p className="group-label" style={{ margin: 0 }}>Jobs {jobs?.length ? `· ${jobs.length}` : ''}</p>
+        <p className="group-label" style={{ margin: 0 }}>Jobs {jobs?.length ? <b>{jobs.length}</b> : null}</p>
         <div style={{ width: 170 }}>
           <Segmented label="View" value={view} onChange={changeView} options={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Map' }]} />
         </div>
@@ -268,7 +268,7 @@ export default function RiderToday() {
         </>
       ) : null}
 
-      <Sheet open={!!openStop} onClose={() => setOpen(null)} title={openStop ? `Stop ${openStop.n} · ${openStop.job.code}` : 'Job'}>
+      <Sheet open={!!openStop} onClose={() => setOpen(null)} title={openStop ? `Stop ${openStop.n}, ${openStop.job.code}` : 'Job'}>
         {openStop ? <JobDetail stop={openStop} fix={fix} pickup={pickup ?? null} now={now} {...actions} /> : null}
       </Sheet>
 
@@ -292,7 +292,7 @@ export default function RiderToday() {
 }
 
 function GpsLine({ status, fix }: { status: string; fix: Fix | null }) {
-  if (status === 'live' && fix) return <>Sharing live location · ±{Math.round(fix.accuracy)} m</>;
+  if (status === 'live' && fix) return <>Sharing live location, accurate to {Math.round(fix.accuracy)} m</>;
   if (status === 'locating') return <>Finding your location…</>;
   if (status === 'denied') return <>Location blocked — customers can’t see you</>;
   if (status === 'error') return <>GPS unavailable right now</>;
@@ -309,7 +309,7 @@ interface CardActions {
 
 function dueText(j: Job, now: number) {
   const late = new Date(j.promisedBy).getTime() < now;
-  return { late, text: late ? `Late · was due ${fmtTime(j.promisedBy)}` : `Due ${fmtTime(j.promisedBy)} · ${fmtRelative(j.promisedBy, now)}` };
+  return { late, text: late ? `Late, was due ${fmtTime(j.promisedBy)}` : `Due ${fmtTime(j.promisedBy)}, ${fmtRelative(j.promisedBy, now)}` };
 }
 
 function JobCard({ stop, now, start, fail, handOver, respond, open }: { stop: Stop; now: number } & CardActions) {
@@ -334,7 +334,7 @@ function JobCard({ stop, now, start, fail, handOver, respond, open }: { stop: St
       <button type="button" className="job-addr" onClick={() => open(j)}>
         <Icon name="map" size={18} />
         <span className="grow" style={{ textAlign: 'left' }}>
-          <strong>{j.customer.name}{j.addressSnapshot.zone ? ` · ${j.addressSnapshot.zone}` : ''}</strong>
+          <strong>{j.customer.name}{j.addressSnapshot.zone ? `, ${j.addressSnapshot.zone}` : ''}</strong>
           <span className="cell-sub" style={{ display: 'block' }}>{j.addressSnapshot.line}</span>
           {j.addressSnapshot.notes ? <span className="cell-sub" style={{ display: 'block' }}>“{j.addressSnapshot.notes}”</span> : null}
         </span>
@@ -345,11 +345,11 @@ function JobCard({ stop, now, start, fail, handOver, respond, open }: { stop: St
               <small>~{fmtDuration(etaSeconds(stop.meters))}</small>
             </>
           ) : (
-            <small>{dest ? 'Map ›' : 'No pin'}</small>
+            <small>{dest ? 'Map' : 'No pin'}</small>
           )}
         </span>
       </button>
-      <p className="small muted">{j.items.map((i) => `${i.qty}× ${i.nameSnapshot}`).join(' · ')}</p>
+      <p className="small muted">{j.items.map((i) => `${i.qty}× ${i.nameSnapshot}`).join(', ')}</p>
       {j.notes ? <p className="small">Note: {j.notes}</p> : null}
       <div className="job-money">
         {cod ? (
@@ -454,7 +454,7 @@ function JobsMap({ stops, fix, pickup, now, onOpen }: { stops: Stop[]; fix: Fix 
                 <span className="row between small">
                   <span className={due.late ? 'error' : 'muted'}>{due.late ? 'Late' : `Due ${fmtTime(st.job.promisedBy)}`}</span>
                   <span>{st.meters !== null ? fmtDistance(st.meters) : st.point ? '' : 'No pin'}</span>
-                  <span className="rail-open">{st.job.status === 'ASSIGNED' ? 'Pick up ›' : 'Open ›'}</span>
+                  <span className="rail-open">{st.job.status === 'ASSIGNED' ? 'Pick up' : 'Open'}</span>
                 </span>
               </button>
             );
@@ -549,7 +549,7 @@ function JobDetail({ stop, fix, pickup, now, start, fail, handOver, respond }: {
         <div>
           <span className="cell-icon"><Icon name="map" size={18} /></span>
           <span className="cell-main">
-            <strong>{a.label ?? 'Address'}{a.zone ? ` · ${a.zone}` : ''}</strong>
+            <strong>{a.label ?? 'Address'}{a.zone ? `, ${a.zone}` : ''}</strong>
             <span className="cell-sub">{a.line}</span>
             {a.notes ? <span className="cell-sub">“{a.notes}”</span> : null}
           </span>
@@ -559,15 +559,15 @@ function JobDetail({ stop, fix, pickup, now, start, fail, handOver, respond }: {
             <span className="cell-icon"><Icon name="phone" size={18} /></span>
             <span className="cell-main">
               <strong>{j.customer.name}</strong>
-              <span className="cell-sub">{a.phone} · tap to call</span>
+              <span className="cell-sub">{a.phone}, tap to call</span>
             </span>
           </a>
         ) : null}
         <div>
           <span className="cell-icon"><Icon name="bag" size={18} /></span>
           <span className="cell-main">
-            <strong>{j.items.reduce((n, i) => n + i.qty, 0)} items</strong>
-            <span className="cell-sub">{j.items.map((i) => `${i.qty}× ${i.nameSnapshot}`).join(' · ')}</span>
+            <strong>{plural(j.items.reduce((n, i) => n + i.qty, 0), 'item')}</strong>
+            <span className="cell-sub">{j.items.map((i) => `${i.qty}× ${i.nameSnapshot}`).join(', ')}</span>
           </span>
         </div>
         {j.notes ? (

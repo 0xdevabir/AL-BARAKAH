@@ -1,7 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey } from '@albarakah/domain';
-import { AreaIcon, DoctorPhoto, useRouter } from '@albarakah/ui';
+import { AreaIcon, DoctorPhoto, useRouter, Icon } from '@albarakah/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Doctor, doctorHaystack, doctorInArea, nextLine } from '@/lib/doctors';
 
@@ -142,7 +142,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
                       </span>
                     </>
                   )}
-                  <span className="finder-arrow" aria-hidden="true">›</span>
+                  <span className="finder-arrow" aria-hidden="true"><Icon name="next" size={18} /></span>
                 </button>
               </li>
             ))

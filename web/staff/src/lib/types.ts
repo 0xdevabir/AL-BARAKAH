@@ -54,13 +54,13 @@ export interface AdminOrderDetail extends Omit<AdminOrderRow, 'items' | 'custome
 
 export interface RiderOption { id: string; name: string; phone: string; activeJobs: number; online: boolean }
 
-export interface Counts { counts: Record<string, number>; late: number; active: number }
+export interface Counts { counts: Record<string, number>; late: number; active: number; refund: number }
 
 export interface Dashboard {
   kpis: {
     revenuePoisha: number; revenueChange: number | null; orders: number; ordersChange: number | null; avgOrderPoisha: number;
     todayOrders: number; todayRevenuePoisha: number; newCustomers: number; newCustomersChange: number | null; cancelRate: number;
-    rating: number | null; ratingCount: number; lateNow: number; pendingRx: number; cashWithRidersPoisha: number; refundsNeeded: number;
+    rating: number | null; ratingCount: number; lateNow: number; pendingRx: number; cashWithRidersPoisha: number; orderRefunds: number; visitRefunds: number;
   };
   series: { date: string; orders: number; revenuePoisha: number; delivered: number }[];
   byStatus: Record<string, number>;

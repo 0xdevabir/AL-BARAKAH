@@ -73,7 +73,7 @@ export default function PartnersPage() {
               <span className="cell-main">
                 <strong>{o.displayName || o.name} <span className="muted small mono">{o.code}</span></strong>
                 <span className="cell-sub">
-                  partners/{o.slug} · {o.kiosks} member{o.kiosks === 1 ? '' : 's'} · {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a session{o.ratePoisha === null ? ' (standard fee)' : ''}
+                  partners/{o.slug}, {o.kiosks} member{o.kiosks === 1 ? '' : 's'}, {formatTk(o.ratePoisha ?? pub?.instantConsultFeePoisha ?? 0)} a session{o.ratePoisha === null ? ' (standard fee)' : ''}
                 </span>
               </span>
               <span className="cell-end">
@@ -183,7 +183,7 @@ function OrgView({ id }: { id: string }) {
         <Link href={`/admin/partners/${o.id}`} className="btn small primary">Edit branding &amp; settings</Link>
         <a href={partnerPortalUrl(o.slug)} target="_blank" rel="noreferrer" className="btn small">Open portal <Icon name="open" size={15} /></a>
       </div>
-      <p className="muted small" style={{ margin: 0 }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(' · ') || 'No contact saved'}</p>
+      <p className="muted small" style={{ margin: 0 }}>{[o.contactName, o.contactPhone, o.contactEmail].filter(Boolean).join(', ') || 'No contact saved'}</p>
 
       <p className="group-label">Team</p>
       <div className="group">
@@ -223,7 +223,7 @@ function OrgView({ id }: { id: string }) {
           <div className="stats">
             <StatTile label={current ? 'Owed so far' : 'Amount due'} value={formatTk(bill.totals.amountPoisha)} hint={`${bill.totals.completed} completed session${bill.totals.completed === 1 ? '' : 's'}`} />
             <StatTile label="Students seen" value={bill.totals.uniqueStudents} hint={`${bill.totals.requests} requests`} />
-            <StatTile label="Not billed" value={bill.totals.noShow + bill.totals.cancelled} hint={`${bill.totals.noShow} no-show · ${bill.totals.cancelled} cancelled`} />
+            <StatTile label="Not billed" value={bill.totals.noShow + bill.totals.cancelled} hint={`${bill.totals.noShow} no-show, ${bill.totals.cancelled} cancelled`} />
           </div>
           {bill.byArea.length ? <BarList items={bill.byArea.map((a) => ({ label: a.label, value: a.sessions }))} /> : null}
           {bill.sessions.length ? (
@@ -232,8 +232,8 @@ function OrgView({ id }: { id: string }) {
                 {bill.sessions.map((s) => (
                   <div key={s.id}>
                     <span className="cell-main">
-                      <strong>{s.patientName ?? 'Student'}{s.memberId ? <span className="muted small"> · {s.memberId}</span> : null}</strong>
-                      <span className="cell-sub">{fmtDay(s.createdAt)} {fmtTime(s.createdAt)} · {s.areaLabel}{s.doctor ? ` · ${s.doctor}` : ''} · <span className="mono">{s.code}</span></span>
+                      <strong>{s.patientName ?? 'Student'}{s.memberId ? <span className="muted small">, {s.memberId}</span> : null}</strong>
+                      <span className="cell-sub">{fmtDay(s.createdAt)} {fmtTime(s.createdAt)}, {s.areaLabel}{s.doctor ? `, ${s.doctor}` : ''}, <span className="mono">{s.code}</span></span>
                     </span>
                     <span className="cell-end">
                       <span className={`chip ${statusTone(s.status)}`}>{statusLabel(s.status)}</span>

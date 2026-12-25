@@ -67,7 +67,7 @@ export function OrderItemsEditor({ orderId, hasItems, onSaved }: { orderId: stri
               <button type="button" onClick={() => add(h)}>
                 <span className="grow">
                   <strong>{h.name} {h.strength}</strong>
-                  <span className="cell-sub" style={{ display: 'block' }}>{h.packSize} · {formatTk(h.pricePoisha)} · {h.stock ? `${h.stock} in stock` : 'out of stock'}</span>
+                  <span className="cell-sub" style={{ display: 'block' }}>{h.packSize}, {formatTk(h.pricePoisha)}, {h.stock ? `${h.stock} in stock` : 'out of stock'}</span>
                 </span>
                 <span className="chip">Add</span>
               </button>
@@ -82,7 +82,7 @@ export function OrderItemsEditor({ orderId, hasItems, onSaved }: { orderId: stri
           <span className="grow">
             {l.name}
             <span className={`cell-sub small${l.qty > l.stock ? ' bad' : ''}`} style={{ display: 'block' }}>
-              {formatTk(l.pricePoisha)} each{l.qty > l.stock ? ` · only ${l.stock} in stock` : ''}
+              {formatTk(l.pricePoisha)} each{l.qty > l.stock ? `, only ${l.stock} in stock` : ''}
             </span>
           </span>
           <span className="stepper">

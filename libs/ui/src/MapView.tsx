@@ -12,14 +12,14 @@ export function loadLeaflet(): Promise<L> {
   return leaflet;
 }
 
-export const TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-export const TILE_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>';
+/** OpenStreetMap's own tiles. Their policy needs the credit below and a Referer; there is no uptime promise. */
+export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const TILE_ATTRIBUTION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 
 export function addTiles(L: L, map: Leaflet.Map) {
   return L.tileLayer(TILE_URL, {
     attribution: TILE_ATTRIBUTION,
-    subdomains: 'abcd',
-    maxZoom: 20,
+    maxZoom: 19,
     detectRetina: false,
     referrerPolicy: 'strict-origin-when-cross-origin',
   } as Leaflet.TileLayerOptions).addTo(map);

@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, DoctorPortrait, type DoctorPublic, toast } from '@albarakah/ui';
+import { ApiError, DoctorPortrait, type DoctorPublic, toast, Icon } from '@albarakah/ui';
 import { useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { message } from '@/lib/app';
@@ -134,7 +134,7 @@ export function AboutFields({ f, set }: { f: ProfileForm; set: Set }) {
         <div className="ob-langs" role="group" aria-label="Languages">
           {LANGUAGES.map((l) => (
             <button key={l} type="button" aria-pressed={f.languages.includes(l)} className={`ob-lang${f.languages.includes(l) ? ' on' : ''}`} onClick={() => toggle(l)}>
-              {f.languages.includes(l) ? '✓ ' : ''}{l}
+              {f.languages.includes(l) ? <Icon name="check" size={15} /> : null}{l}
             </button>
           ))}
         </div>
@@ -143,7 +143,7 @@ export function AboutFields({ f, set }: { f: ProfileForm; set: Set }) {
         <span>About you</span>
         <textarea className="input" rows={5} maxLength={1000} value={f.bio} placeholder="What you treat, how you work with patients, anything that helps someone choose you." onChange={(e) => set('bio', e.target.value)} />
         <span className={`small ${f.bio.trim().length < 30 ? 'muted' : 'ok-text'}`}>
-          {f.bio.trim().length < 30 ? `${30 - f.bio.trim().length} more characters to go` : '✓ Looks good'} · {f.bio.length}/1000
+          {f.bio.trim().length < 30 ? `${30 - f.bio.trim().length} more characters to go` : 'Good length'}, {f.bio.length} of 1000
         </span>
       </label>
     </>

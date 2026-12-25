@@ -73,7 +73,7 @@ export function GoogleConnect() {
         <strong>{g.connected ? 'Google Meet connected' : 'Google Meet (optional)'}</strong>
         <span>
           {g.connected
-            ? `${g.email ?? 'Your Google account'} · pick Google Meet when you book a call and it goes on your calendar too.`
+            ? `${g.email ?? 'Your Google account'}, pick Google Meet when you book a call and it goes on your calendar too.`
             : g.configured
               ? 'Calls run inside BarakaBari. Connect Google if you sometimes want a video call on your own calendar.'
               : 'Calls run inside BarakaBari, so there is nothing to set up here.'}

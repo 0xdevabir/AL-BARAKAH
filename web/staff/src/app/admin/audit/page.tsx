@@ -83,7 +83,7 @@ export default function AuditPage() {
                 <span className="cell-main">
                   <strong>{describe(e.action)}</strong>
                   <span className="cell-sub">
-                    {e.actor ? `${e.actor.name} (${e.actor.role.toLowerCase()})` : 'System'} · {fmtWhen(e.createdAt)}
+                    {e.actor ? `${e.actor.name} (${e.actor.role.toLowerCase()})` : 'System'}, {fmtWhen(e.createdAt)}
                   </span>
                 </span>
                 <span className="chip off">{e.entity}</span>

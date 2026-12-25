@@ -1,6 +1,6 @@
 'use client';
 
-import { confirmAction, EmptyState, fmtWhen, haptic, invalidate, LargeTitle, Segmented, SearchField, Sheet, SkeletonList, toast } from '@albarakah/ui';
+import { confirmAction, EmptyState, fmtWhen, haptic, invalidate, LargeTitle, Segmented, SearchField, Sheet, SkeletonList, toast, Icon } from '@albarakah/ui';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { message } from '@/lib/app';
@@ -69,8 +69,8 @@ export default function MailPage() {
               <span className="cell-main">
                 <strong>{m.subject}</strong>
                 <span className="cell-sub">
-                  {m.audience} · {m.status === 'SENDING' || m.status === 'QUEUED' ? `${m.sent} of ${m.total} sent` : `${m.sent} sent${m.failed ? ` · ${m.failed} failed` : ''}`}
-                  {' · '}{fmtWhen(m.createdAt)}{m.sender ? ` · ${m.sender.name}` : ''}
+                  {m.audience}, {m.status === 'SENDING' || m.status === 'QUEUED' ? `${m.sent} of ${m.total} sent` : `${m.sent} sent${m.failed ? `, ${m.failed} failed` : ''}`}
+                  {', '}{fmtWhen(m.createdAt)}{m.sender ? `, ${m.sender.name}` : ''}
                 </span>
               </span>
               <span className={`chip ${STATUS[m.status].tone}`}>{STATUS[m.status].label}</span>
@@ -201,7 +201,7 @@ function PeoplePicker({ picked, onChange }: { picked: Person[]; onChange: (p: Pe
         <div className="row wrap" style={{ gap: 6 }}>
           {picked.map((p) => (
             <button key={p.id} type="button" className="chip ok" onClick={() => onChange(picked.filter((x) => x.id !== p.id))} aria-label={`Remove ${p.name || p.email}`}>
-              {p.name || p.email} ×
+              {p.name || p.email} <Icon name="close" size={12} />
             </button>
           ))}
         </div>
@@ -217,7 +217,7 @@ function PeoplePicker({ picked, onChange }: { picked: Person[]; onChange: (p: Pe
                 <input type="checkbox" checked={ids.has(p.id)} onChange={(e) => onChange(e.target.checked ? [...picked, p] : picked.filter((x) => x.id !== p.id))} />
                 <span className="cell-main">
                   <strong>{p.name || 'No name'}</strong>
-                  <span className="cell-sub">{p.email} · {p.phone}</span>
+                  <span className="cell-sub">{p.email}, {p.phone}</span>
                 </span>
               </span>
               <span className="chip off">{ROLE_NAME[p.role]}</span>
@@ -261,7 +261,7 @@ function MessageDetail({ id }: { id: string }) {
       <div>
         <strong style={{ fontSize: '1.15rem' }}>{m.subject}</strong>
         <p className="muted small" style={{ margin: '4px 0 0' }}>
-          {m.audience} · {fmtWhen(m.createdAt)}{m.sender ? ` · by ${m.sender.name}` : ''}
+          {m.audience}, {fmtWhen(m.createdAt)}{m.sender ? `, by ${m.sender.name}` : ''}
         </p>
       </div>
       <div className="row wrap" style={{ gap: 6 }}>
@@ -280,7 +280,7 @@ function MessageDetail({ id }: { id: string }) {
           <div key={r.id} className="press row between">
             <span className="cell-main">
               <strong>{r.name || r.email}</strong>
-              <span className="cell-sub">{r.name ? r.email : ''}{r.error ? `${r.name ? ' · ' : ''}${r.error}` : ''}</span>
+              <span className="cell-sub">{r.name ? r.email : ''}{r.error ? `${r.name ? ', ' : ''}${r.error}` : ''}</span>
             </span>
             <span className={`chip ${r.status === 'SENT' ? 'ok' : r.status === 'FAILED' ? 'bad' : 'off'}`}>
               {r.status === 'SENT' ? 'Sent' : r.status === 'FAILED' ? 'Failed' : 'Waiting'}

@@ -24,8 +24,6 @@
 body { background: var(--bg); transition: background-color 0.3s; }
 a { color: inherit; }
 .center { text-align: center; }
-.eyebrow { margin: 0 0 6px; color: var(--accent-ink); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.eyebrow.light { color: rgb(255 255 255 / 0.78); }
 .h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.1rem); letter-spacing: -0.03em; }
 .h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.02em; }
 .rise { animation: p-rise 0.6s var(--spring-soft) both; }
@@ -50,7 +48,6 @@ a { color: inherit; }
 .auth-card { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 420px; padding: 28px 24px; border-radius: 28px; background: var(--raised); box-shadow: var(--lift); }
 .auth-card h1 { margin: 0; font-size: 1.8rem; letter-spacing: -0.03em; }
 .auth-card .muted { margin: 0; }
-.auth-card .eyebrow { margin-bottom: -6px; }
 .auth-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--brand); color: #fff; font-size: 1.8rem; font-weight: 700; }
 .auth-card-mark { display: none; }
 .auth-side { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 460px; text-align: center; }
@@ -116,7 +113,7 @@ a { color: inherit; }
 .hero { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 20px; padding: 24px 20px 18px; border-radius: 28px; color: #fff; background: radial-gradient(90% 90% at 100% 0%, color-mix(in srgb, var(--brand) 50%, #fff 25%), transparent 55%), linear-gradient(150deg, var(--brand-deep), var(--brand)); box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--brand) 80%, #000); }
 .hero-glow { position: absolute; z-index: -1; right: -60px; bottom: -80px; width: 280px; height: 280px; border-radius: 50%; background: var(--brand-2); filter: blur(70px); opacity: 0.45; animation: p-drift 12s ease-in-out infinite alternate; }
 .hero-copy h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance; }
-.hero-copy p:not(.eyebrow) { max-width: 46ch; margin: 10px 0 0; opacity: 0.88; line-height: 1.5; }
+.hero-copy p { max-width: 46ch; margin: 10px 0 0; opacity: 0.88; line-height: 1.5; }
 @media (min-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 36px 36px 30px; border-radius: 32px; }
 }
@@ -187,10 +184,10 @@ a { color: inherit; }
 .rx-head strong { display: block; font-size: 1.25rem; letter-spacing: -0.02em; }
 .rx-head small { display: block; color: var(--muted); font-size: 0.85rem; }
 .rx-code { display: flex; flex-direction: column; align-items: flex-end; }
-.rx-code small { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.rx-code small { color: var(--muted); font-size: 0.8rem; }
 .rx-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .rx-meta div { display: flex; flex-direction: column; min-width: 0; }
-.rx-meta small, .rx-cc small, .rx-dx small, .rx-advice small { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.rx-meta small, .rx-cc small, .rx-dx small, .rx-advice small { display: block; color: var(--muted); font-size: 0.8rem; font-weight: 650; }
 .rx-meta span { color: var(--muted); font-size: 0.85rem; }
 .rx-cc, .rx-dx, .rx-advice { margin: 0; line-height: 1.5; }
 .rx-symbol { margin: 0; color: var(--brand); font-size: 2rem; font-weight: 700; line-height: 1; }
@@ -245,7 +242,7 @@ a { color: inherit; }
 .month-pick button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .month-pick button:disabled { opacity: 0.35; cursor: default; }
 .day-group { animation: p-rise 0.5s var(--spring-soft) both; }
-.day-group h2 { margin: 6px 4px 8px; color: var(--muted); font-size: 0.82rem; font-weight: 750; letter-spacing: 0.06em; text-transform: uppercase; }
+.day-group h2 { margin: 6px 4px 8px; color: var(--muted); font-size: 0.92rem; font-weight: 650; letter-spacing: 0; }
 .rows { margin: 0; padding: 0; list-style: none; border-radius: 20px; background: var(--raised); box-shadow: var(--shadow); overflow: hidden; }
 .rows li + li { border-top: 1px solid var(--line); }
 .rows a { display: flex; align-items: center; gap: 14px; padding: 12px 16px; text-decoration: none; transition: background-color 0.15s; }

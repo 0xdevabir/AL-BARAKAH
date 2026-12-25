@@ -159,7 +159,7 @@ export function DoctorCommand() {
           })}
           {!items.length ? <li className="muted small cmdk-empty">No matches for “{q}”</li> : null}
         </ul>
-        <p className="cmdk-foot muted small"><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>↵</kbd> open · <kbd>/</kbd> or <kbd>⌘K</kbd> search anywhere · <kbd>G</kbd> then a letter to jump</p>
+        <p className="cmdk-foot muted small"><kbd>↑</kbd><kbd>↓</kbd> move, <kbd>↵</kbd> open, <kbd>/</kbd> or <kbd>⌘K</kbd> search anywhere, <kbd>G</kbd> then a letter to jump</p>
       </div>
     </div>
   );

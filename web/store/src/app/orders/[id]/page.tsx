@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { Back, confirmAction, fmtTime, fmtWhen, fmtWindow, haptic, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter } from '@albarakah/ui';
+import { Back, confirmAction, fmtTime, fmtWhen, fmtWindow, haptic, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter, StarIcon } from '@albarakah/ui';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -275,7 +275,7 @@ function Rate({ order }: { order: Order }) {
               setStars(n);
             }}
           >
-            ★
+            <StarIcon size={30} />
           </button>
         ))}
       </div>

@@ -85,7 +85,13 @@ export class AdminController {
       this.prisma.$queryRaw<{ held: bigint }[]>`
         SELECT COALESCE(SUM(CASE WHEN type = 'COD_COLLECTED' THEN "amountPoisha" WHEN type = 'SETTLEMENT' THEN -"amountPoisha" ELSE 0 END), 0) AS held
         FROM "RiderLedgerEntry"`,
-      this.prisma.auditLog.count({ where: { action: 'payment.needs_refund', createdAt: { gte: new Date(now.getTime() - 30 * DAY) } } }),
+      // Counted from the payments themselves, so the number drops the moment the money goes back.
+      Promise.all([
+        this.prisma.payment.count({ where: { status: 'PAID', order: { status: { in: ['CANCELLED', 'FAILED'] } } } }),
+        this.prisma.payment.count({
+          where: { status: 'PAID', consultation: { OR: [{ status: { in: ['CANCELLED', 'HOLD'] } }, { status: 'CONFIRMED', startsAt: { lt: new Date(now.getTime() - 2 * 3_600_000) } }] } },
+        }),
+      ]),
     ]);
 
     const byDay = new Map(series.map((r) => [startOfDay(new Date(r.day)).getTime(), r]));
@@ -113,7 +119,7 @@ export class AdminController {
         cancelRate: orders ? cancelled / orders : 0,
         rating: ratings._avg.rating, ratingCount: ratings._count.rating,
         todayOrders: todayPoint.orders, todayRevenuePoisha: todayPoint.revenuePoisha,
-        lateNow: late.length, pendingRx, cashWithRidersPoisha: Number(cashOut[0]?.held ?? 0), refundsNeeded: refunds,
+        lateNow: late.length, pendingRx, cashWithRidersPoisha: Number(cashOut[0]?.held ?? 0), orderRefunds: refunds[0], visitRefunds: refunds[1],
       },
       series: points,
       byStatus: statusCounts,

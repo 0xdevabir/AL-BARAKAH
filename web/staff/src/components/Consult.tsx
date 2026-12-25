@@ -1,7 +1,7 @@
 'use client';
 
 import { careArea, DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
+import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast, plural } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { api, useGet } from '@/lib/api';
@@ -22,7 +22,7 @@ const DAYS = [3, 5, 7, 14, 30];
 /** One booking: patient card, guided steps, join, prior visits and the e-prescription composer. */
 export function BookingSheet({ booking, onClose }: { booking: Booking | null; onClose: () => void }) {
   return (
-    <Sheet open={!!booking} onClose={onClose} title={booking ? `${patientOf(booking)} · ${booking.code}` : 'Booking'}>
+    <Sheet open={!!booking} onClose={onClose} title={booking ? `${patientOf(booking)}, ${booking.code}` : 'Booking'}>
       {booking ? <BookingBody b={booking} onDone={onClose} /> : null}
     </Sheet>
   );
@@ -85,7 +85,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
         <PatientFace name={patientOf(b)} url={ctx?.photoUrl} />
         <span className="grow" style={{ minWidth: 0 }}>
           <strong className="ellipsis" style={{ display: 'block' }}>{patientOf(b)}</strong>
-          <span className="muted small mono">{kiosk ? `${b.organization!.name}${b.memberId ? ` · ID ${b.memberId}` : ''}` : b.patientPhone}</span>
+          <span className="muted small mono">{kiosk ? `${b.organization!.name}${b.memberId ? `, ID ${b.memberId}` : ''}` : b.patientPhone}</span>
           <span className="pt-tags">
             {kiosk ? <span className="chip"><Icon name="building" size={14} />Kiosk</span> : null}
             {b.areaLabel ? <span className="chip">{b.areaLabel}</span> : null}
@@ -100,7 +100,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
       <div className="consult-when">
         <span>
           <strong>{fmtWhen(b.startsAt)} – {fmtTime(b.endsAt)}</strong>
-          <span className="muted small" style={{ display: 'block' }}>{CHANNEL[b.channel]} · {fmtRelative(b.startsAt, now)}</span>
+          <span className="muted small" style={{ display: 'block' }}>{CHANNEL[b.channel]}, {fmtRelative(b.startsAt, now)}</span>
         </span>
         <span className={`chip ${live ? 'live' : statusTone(b.status)}`}>{live ? 'Live' : statusLabel(b.status)}</span>
       </div>
@@ -154,7 +154,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
         options={[
           { value: 'visit', label: 'This visit' },
           { value: 'chat', label: 'Messages' },
-          { value: 'history', label: `Past visits${visits ? ` · ${visits}` : ''}` },
+          { value: 'history', label: `Past visits${visits ? ` (${visits})` : ''}` },
         ]}
       />
       {tab === 'chat' ? (
@@ -213,13 +213,13 @@ export function RxView({ rx, patient, me, when }: { rx: Rx; patient: string; me?
           <li key={n}>
             <strong>{i.medicine}</strong> {i.dose}
             <span className="muted small" style={{ display: 'block' }}>
-              {[i.frequency && `${i.frequency}${freqLabel(i.frequency) ? ` (${freqLabel(i.frequency)})` : ''}`, i.days ? `${i.days} days` : '', i.instructions].filter(Boolean).join(' · ')}
+              {[i.frequency && `${i.frequency}${freqLabel(i.frequency) ? ` (${freqLabel(i.frequency)})` : ''}`, i.days ? plural(i.days, 'day') : '', i.instructions].filter(Boolean).join(', ')}
             </span>
           </li>
         ))}
       </ol>
       {rx.advice ? <p className="small" style={{ margin: 0 }}><span className="muted">Advice: </span>{rx.advice}</p> : null}
-      {rx.followUpDays ? <p className="small" style={{ margin: 0 }}><span className="muted">Follow up in </span>{rx.followUpDays} days</p> : null}
+      {rx.followUpDays ? <p className="small" style={{ margin: 0 }}><span className="muted">Follow up in </span>{plural(rx.followUpDays, 'day')}</p> : null}
     </div>
   );
 }
@@ -233,8 +233,8 @@ export function History({ customerId, exclude, me }: { customerId: string; exclu
   return (
     <div className="stack">
       <p className="muted small">
-        {data.patient.name} · {data.patient.phone}
-        {data.patient.since ? ` · with us since ${fmtDay(data.patient.since)}` : ''}
+        {data.patient.name}, {data.patient.phone}
+        {data.patient.since ? `, with us since ${fmtDay(data.patient.since)}` : ''}
       </p>
       {visits.length ? (
         <ol className="visit-rail">
@@ -243,7 +243,7 @@ export function History({ customerId, exclude, me }: { customerId: string; exclu
               <button type="button" className="visit-head" onClick={() => setOpen(open === v.id ? null : v.id)} aria-expanded={open === v.id}>
                 <span className="cell-main">
                   <strong>{fmtDay(v.startsAt)}</strong>
-                  <span className="cell-sub">{v.prescription?.diagnosis || v.reason || CHANNEL[v.channel]}{v.prescription?.items.length ? ` · ${v.prescription.items.length} medicines` : ''}</span>
+                  <span className="cell-sub">{v.prescription?.diagnosis || v.reason || CHANNEL[v.channel]}{v.prescription?.items.length ? `, ${plural(v.prescription.items.length, 'medicine')}` : ''}</span>
                 </span>
                 <span className={`chip ${statusTone(v.status)}`}>{statusLabel(v.status)}</span>
               </button>
@@ -315,7 +315,7 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
                 }}
               >
                 <strong>{m.name}</strong>
-                <span className="muted small">{[m.genericName, m.strength, m.form].filter(Boolean).join(' · ')}</span>
+                <span className="muted small">{[m.genericName, m.strength, m.form].filter(Boolean).join(', ')}</span>
               </button>
             </li>
           ))}
@@ -400,7 +400,7 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
       {lastRx || templates.length ? (
         <div className="hscroll chips-row" aria-label="Start from">
           {lastRx ? (
-            <button type="button" className="chip live" onClick={() => void apply(lastRx, 'the last prescription')}>↻ Repeat last ℞</button>
+            <button type="button" className="chip live" onClick={() => void apply(lastRx, 'the last prescription')}>Repeat last ℞</button>
           ) : null}
           {templates.map((t) => (
             <button key={t.name} type="button" className="chip" onClick={() => void apply(t.rx, `“${t.name}”`)}>{t.name}</button>
@@ -424,9 +424,9 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
             <span className="rx-n">{n + 1}</span>
             <span className="grow" />
             {it.medicineId ? <span className="chip ok small" title="The patient can order this exact medicine in one tap">In pharmacy</span> : null}
-            {n > 0 ? <button type="button" className="bare-btn muted" aria-label="Move up" onClick={() => move(n, -1)}>↑</button> : null}
-            {n < rx.items.length - 1 ? <button type="button" className="bare-btn muted" aria-label="Move down" onClick={() => move(n, 1)}>↓</button> : null}
-            <button type="button" className="bare-btn muted" aria-label="Remove medicine" onClick={() => removeItem(n)}>✕</button>
+            {n > 0 ? <button type="button" className="icon-btn" aria-label="Move up" onClick={() => move(n, -1)}><Icon name="up" size={18} /></button> : null}
+            {n < rx.items.length - 1 ? <button type="button" className="icon-btn" aria-label="Move down" onClick={() => move(n, 1)}><Icon name="down" size={18} /></button> : null}
+            <button type="button" className="icon-btn" aria-label="Remove medicine" onClick={() => removeItem(n)}><Icon name="trash" size={18} /></button>
           </div>
           <MedicineInput
             value={it.medicine}
@@ -446,7 +446,7 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
           </div>
           <div className="span hscroll chips-row" aria-label="For how long">
             {DAYS.map((d) => (
-              <button key={d} type="button" className={`chip${it.days === d ? ' live' : ''}`} onClick={() => setItem(n, { days: d })}>{d} days</button>
+              <button key={d} type="button" className={`chip${it.days === d ? ' live' : ''}`} onClick={() => setItem(n, { days: d })}>{plural(d, 'day')}</button>
             ))}
           </div>
           <div className="span hscroll chips-row" aria-label="Instructions">
@@ -496,13 +496,13 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
           {warnings.map((w) => <li key={w.text} className={w.level}>{w.level === 'bad' ? <Icon name="warn" size={16} /> : null}{w.text}</li>)}
         </ul>
       ) : filled.length ? (
-        <p className="rx-checks-ok small">✓ No allergy matches, duplicates or missing doses found</p>
+        <p className="rx-checks-ok small"><Icon name="check" size={16} /> No allergy matches, duplicates or missing doses found</p>
       ) : null}
 
       <div className="actions sticky-actions">
         <button className="btn danger" disabled={busy} onClick={() => void close('NO_SHOW')}>No-show</button>
         <button className="btn primary" disabled={busy} onClick={() => void close('COMPLETED')}>
-          {busy ? 'Saving…' : blank ? (photos ? 'Send ℞ photo & complete' : 'Complete visit') : `Send ℞ & complete${filled.length ? ` · ${filled.length}` : ''}`}
+          {busy ? 'Saving…' : blank ? (photos ? 'Send ℞ photo & complete' : 'Complete visit') : `Send ℞ & complete${filled.length ? ` (${filled.length})` : ''}`}
         </button>
       </div>
     </div>
@@ -579,7 +579,7 @@ export function RxPhotos({ id, photos, editable, readable = false }: { id: strin
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row between">
-        <span className="small"><strong>Handwritten ℞</strong> <span className="muted">· {photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
+        <span className="small"><strong>Handwritten ℞</strong> <span className="muted">{photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
         {editable && photos.length < 6 ? (
           <span className="row" style={{ gap: 6 }}>
             <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>{readable ? 'Photograph & read' : 'Scan to PDF'}</button>
@@ -598,7 +598,7 @@ export function RxPhotos({ id, photos, editable, readable = false }: { id: strin
               <a href={p.url} target="_blank" rel="noreferrer" aria-label={`Open ${p.name}`}>
                 {p.contentType === 'application/pdf' ? <span className="rx-photo-pdf">PDF</span> : <img src={p.url} alt={p.name} loading="lazy" />}
               </a>
-              {editable ? <button type="button" className="rx-photo-x" aria-label={`Remove ${p.name}`} onClick={() => void remove(p)}>×</button> : null}
+              {editable ? <button type="button" className="rx-photo-x" aria-label={`Remove ${p.name}`} onClick={() => void remove(p)}><Icon name="close" size={14} /></button> : null}
             </span>
           ))}
         </div>
@@ -633,9 +633,9 @@ function TriageCard({ t, area, name }: { t: Triage; area: string | null; name?: 
   return (
     <div className="group">
       <div className="row between"><span className="muted small">Asked for</span><span className="small">{area ?? careArea(t.area).label}</span></div>
-      <div className="row between"><span className="muted small">Patient</span><span className="small">{name || (t.forWhom === 'SELF' ? 'Self' : 'Someone else')} · {t.age} y · {t.sex.toLowerCase()}</span></div>
+      <div className="row between"><span className="muted small">Patient</span><span className="small">{name || (t.forWhom === 'SELF' ? 'Self' : 'Someone else')}, {t.age} y, {t.sex.toLowerCase()}</span></div>
       {t.symptoms.length ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Symptoms</span><span className="small" style={{ textAlign: 'right' }}>{t.symptoms.join(', ')}</span></div> : null}
-      <div className="row between"><span className="muted small">For</span><span className="small">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span></div>
+      <div className="row between"><span className="muted small">For</span><span className="small">{DURATION_LABEL[t.duration]}, {SEVERITY_LABEL[t.severity]}</span></div>
     </div>
   );
 }
@@ -653,7 +653,7 @@ function PastVisits({ rows }: { rows: PastVisit[] }) {
       {rows.map((v) => (
         <li key={v.id}>
           <strong>{v.diagnosis || v.reason || 'Visit'}</strong>
-          <span className="muted small">{fmtDay(v.startsAt)}{v.doctor ? ` · ${v.doctor}` : ''} · {v.code}</span>
+          <span className="muted small">{fmtDay(v.startsAt)}{v.doctor ? `, ${v.doctor}` : ''}, {v.code}</span>
           {v.medicines.length ? <span className="small">{v.medicines.join(', ')}</span> : null}
         </li>
       ))}
@@ -687,14 +687,14 @@ export function PatientContext({ id }: { id: string }) {
       ) : null}
       {data.kiosk ? (
         <p className="muted small" style={{ margin: 0 }}>
-          Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? ` · student ID ${data.kiosk.memberId}` : ''}{data.firstSeenAt ? ` · first seen ${fmtDay(data.firstSeenAt)}` : ''}. The centre is billed; nothing to collect.
+          Seen at {data.kiosk.organization?.name ?? 'a partner kiosk'}{data.kiosk.memberId ? `, student ID ${data.kiosk.memberId}` : ''}{data.firstSeenAt ? `, first seen ${fmtDay(data.firstSeenAt)}` : ''}. The centre is billed; nothing to collect.
         </p>
       ) : null}
       {t ? <TriageCard t={t} area={data.areaLabel} name={data.kiosk?.patientName} /> : null}
       {h.allergies ? <div className="error small" role="note"><strong>Allergies:</strong> {h.allergies}</div> : null}
       {profile ? (
         <div className="group">
-          {facts.length ? <div className="row between"><span className="muted small">Profile</span><span className="small">{facts.join(' · ')}</span></div> : null}
+          {facts.length ? <div className="row between"><span className="muted small">Profile</span><span className="small">{facts.join(', ')}</span></div> : null}
           {h.conditions ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Conditions</span><span className="small" style={{ textAlign: 'right' }}>{h.conditions}</span></div> : null}
           {h.medications ? <div className="row between" style={{ gap: 12 }}><span className="muted small">Takes</span><span className="small" style={{ textAlign: 'right' }}>{h.medications}</span></div> : null}
           {files.map((f) => (
@@ -709,7 +709,7 @@ export function PatientContext({ id }: { id: string }) {
       )}
       {data.history.length ? (
         <>
-          <p className="group-label" style={{ margin: '6px 2px 0' }}>Past visits · {data.previousVisits}</p>
+          <p className="group-label" style={{ margin: '6px 2px 0' }}>Past visits <b>{data.previousVisits}</b></p>
           <PastVisits rows={data.history.slice(0, 5)} />
         </>
       ) : null}

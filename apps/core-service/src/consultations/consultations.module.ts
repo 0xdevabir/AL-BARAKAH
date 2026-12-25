@@ -473,8 +473,9 @@ export class ConsultationsController {
     const dayStart = new Date(dhakaDayStart(now));
     const dayEnd = new Date(dayStart.getTime() + 86_400_000);
     const monthStart = dhakaMonthRange(dhakaMonthKey(now)).start;
-    const [today, next, completedMonth, noShowMonth, patients, earned, pending, rated] = await Promise.all([
+    const [today, openToday, next, completedMonth, noShowMonth, patients, earned, pending, rated] = await Promise.all([
       this.prisma.consultation.count({ where: { doctorId: d.id, status: { in: ['CONFIRMED', 'COMPLETED', 'NO_SHOW'] }, startsAt: { gte: dayStart, lt: dayEnd } } }),
+      this.prisma.consultation.count({ where: { doctorId: d.id, status: 'CONFIRMED', startsAt: { gte: dayStart, lt: dayEnd } } }),
       this.prisma.consultation.findFirst({
         where: { doctorId: d.id, status: 'CONFIRMED', endsAt: { gte: now } },
         orderBy: { startsAt: 'asc' },
@@ -489,7 +490,7 @@ export class ConsultationsController {
       this.prisma.consultation.aggregate({ where: { doctorId: d.id, ratedAt: { not: null } }, _avg: { rating: true }, _count: { rating: true } }),
     ]);
     return {
-      today, next, completedMonth, noShowMonth, patients: patients.length, pending,
+      today, openToday, next, completedMonth, noShowMonth, patients: patients.length, pending,
       earnedMonthPoisha: earned._sum.amountPoisha ?? 0,
       hasAvailability: d.availability.length > 0,
       rating: rated._avg.rating ? Math.round(rated._avg.rating * 10) / 10 : null,

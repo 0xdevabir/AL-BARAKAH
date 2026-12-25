@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { AreaChart, BarList, EmptyState, fmtRelative, fmtShortDay, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel } from '@albarakah/ui';
+import { AreaChart, BarList, EmptyState, fmtRelative, fmtShortDay, LargeTitle, Link, Segmented, SkeletonList, StatTile, statusLabel, Rating, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { pct } from '@/lib/app';
@@ -46,7 +46,7 @@ export default function AdminDashboard() {
 
       {k && data ? (
         <div className="stack stagger">
-          {k.lateNow || k.pendingRx || k.refundsNeeded ? (
+          {k.lateNow || k.pendingRx || k.orderRefunds || k.visitRefunds ? (
             <div className="group">
               {k.lateNow ? (
                 <Link href="/admin/orders?late=1" className="chev">
@@ -61,17 +61,26 @@ export default function AdminDashboard() {
                 <Link href="/admin/orders?status=PLACED" className="chev">
                   <span className="cell-icon warn">Rx</span>
                   <span className="cell-main">
-                    <strong>{k.pendingRx} prescriptions to check</strong>
+                    <strong>{plural(k.pendingRx, 'prescription')} to check</strong>
                     <span className="cell-sub">Orders waiting for a pharmacist</span>
                   </span>
                 </Link>
               ) : null}
-              {k.refundsNeeded ? (
-                <Link href="/admin/consultations" className="chev">
+              {k.orderRefunds ? (
+                <Link href="/admin/orders?refund=1" className="chev">
                   <span className="cell-icon warn">৳</span>
                   <span className="cell-main">
-                    <strong>{k.refundsNeeded} refunds due</strong>
-                    <span className="cell-sub">Paid for, but the order or consultation never happened</span>
+                    <strong>{plural(k.orderRefunds, 'order refund')} due</strong>
+                    <span className="cell-sub">Paid by bKash, then cancelled or not delivered</span>
+                  </span>
+                </Link>
+              ) : null}
+              {k.visitRefunds ? (
+                <Link href="/admin/consultations?view=refund" className="chev">
+                  <span className="cell-icon warn">৳</span>
+                  <span className="cell-main">
+                    <strong>{plural(k.visitRefunds, 'visit refund')} due</strong>
+                    <span className="cell-sub">Paid for, but the visit never happened</span>
                   </span>
                 </Link>
               ) : null}
@@ -83,9 +92,9 @@ export default function AdminDashboard() {
             <StatTile label="Orders" value={k.orders} delta={k.ordersChange} />
             <StatTile label="Average order" value={formatTk(k.avgOrderPoisha)} />
             <StatTile label="New customers" value={k.newCustomers} delta={k.newCustomersChange} />
-            <StatTile label="Today" value={formatTk(k.todayRevenuePoisha)} hint={`${k.todayOrders} orders`} />
+            <StatTile label="Today" value={formatTk(k.todayRevenuePoisha)} hint={plural(k.todayOrders, 'order')} />
             <StatTile label="Cancel rate" value={pct(k.cancelRate)} tone={k.cancelRate > 0.1 ? 'warn' : undefined} />
-            <StatTile label="Rating" value={k.rating ? `${k.rating.toFixed(1)} ★` : '—'} hint={`${k.ratingCount} reviews`} />
+            <StatTile label="Rating" value={k.rating ? <Rating value={k.rating} /> : 'None yet'} hint={k.ratingCount ? plural(k.ratingCount, 'review') : undefined} />
             <StatTile label="Cash with riders" value={formatTk(k.cashWithRidersPoisha)} tone={k.cashWithRidersPoisha > 2_000_000 ? 'warn' : undefined} />
           </div>
 
@@ -129,8 +138,8 @@ export default function AdminDashboard() {
                 data.late.map((o) => (
                   <Link key={o.id} href={`/admin/orders?open=${o.id}`} className="line-item">
                     <span>
-                      <strong className="mono">{o.code}</strong> · {o.customer.name}
-                      <span className="muted small"> · {statusLabel(o.status)}</span>
+                      <strong className="mono">{o.code}</strong>, {o.customer.name}
+                      <span className="muted small">, {statusLabel(o.status)}</span>
                     </span>
                     <span className="late">{fmtRelative(o.promisedBy)}</span>
                   </Link>
@@ -172,7 +181,7 @@ export default function AdminDashboard() {
                       {b.medicine.name} <span className="muted small mono">#{b.batchNo}</span>
                     </span>
                     <span className="muted">
-                      {b.qtyRemaining} · {fmtShortDay(b.expiresAt)}
+                      {b.qtyRemaining}, {fmtShortDay(b.expiresAt)}
                     </span>
                   </div>
                 ))
@@ -219,7 +228,7 @@ function DoctorsNow() {
         Doctors <span className="muted">{data.total} active</span>
       </div>
       <div className="stats" style={{ marginBottom: data.specialists.length || data.overdueInstant.length ? 12 : 0 }}>
-        <StatTile label="Live doctors" value={data.liveDoctors ?? data.onDutyInterns} hint={data.waitingRequests ? `${data.waitingRequests} patient${data.waitingRequests === 1 ? '' : 's'} waiting` : 'for see-a-doctor-now'} tone={(data.liveDoctors ?? data.onDutyInterns) ? 'ok' : 'warn'} />
+        <StatTile label="Live doctors" value={data.liveDoctors ?? data.onDutyInterns} hint={data.waitingRequests ? `${data.waitingRequests} patient${data.waitingRequests === 1 ? '' : 's'} waiting` : (data.liveDoctors ?? data.onDutyInterns) ? 'ready for instant visits' : 'nobody can answer instant visits'} tone={(data.liveDoctors ?? data.onDutyInterns) ? 'ok' : 'warn'} />
         <StatTile label="Specialists today" value={data.specialistsToday} />
       </div>
       {data.overdueInstant.length ? (
@@ -228,8 +237,8 @@ function DoctorsNow() {
             <Link key={c.id} href="/admin/consultations" className="chev">
               <span className="cell-icon bad">!</span>
               <span className="cell-main">
-                <strong>{c.areaLabel ?? 'Instant call'} · {c.code} not picked up</strong>
-                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No live doctor has picked it up'}{c.organization ? ` at ${c.organization.name}` : ''} · waiting since {fmtRelative(c.updatedAt)}</span>
+                <strong>{c.areaLabel ?? 'Instant call'}, {c.code} not picked up</strong>
+                <span className="cell-sub">{c.doctor ? `Waiting on ${c.doctor.user.name}` : 'No live doctor has picked it up'}{c.organization ? ` at ${c.organization.name}` : ''}, waiting since {fmtRelative(c.updatedAt)}</span>
               </span>
             </Link>
           ))}
@@ -241,7 +250,7 @@ function DoctorsNow() {
             <Link key={d.id} href={`/admin/doctors/${d.id}`} className="chev">
               <span className="cell-main">
                 <strong>{d.user.name}</strong>
-                <span className="cell-sub">{d.specialty} · seeing patients today</span>
+                <span className="cell-sub">{d.specialty}, seeing patients today</span>
               </span>
             </Link>
           ))}

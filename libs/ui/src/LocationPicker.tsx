@@ -3,6 +3,7 @@
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { currentPosition, DHAKA, type GeoError, geoErrorText, isInBangladesh, type LatLng, type Place, reverseGeocode, searchPlaces } from './geo.js';
+import { Icon } from './Icon.js';
 import { addTiles, loadLeaflet } from './MapView.js';
 
 export interface PickedLocation extends LatLng {
@@ -181,7 +182,7 @@ export function LocationPicker({
           onBlur={() => setTimeout(() => setFocused(false), 150)}
           aria-label="Search for a place"
         />
-        {q && <button type="button" className="picker-clear" aria-label="Clear search" onClick={() => setQ('')}>×</button>}
+        {q && <button type="button" className="picker-clear" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
       </div>
       {showResults && (
         <div className="picker-results" role="listbox">

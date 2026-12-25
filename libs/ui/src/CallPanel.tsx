@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Call } from './call.js';
+import { Icon } from './Icon.js';
 
 const Phone = ({ down = false }: { down?: boolean }) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={down ? { rotate: '135deg' } : undefined}>
@@ -239,7 +240,7 @@ function Stage({ call, who, photo, wide, setWide, ended }: { call: Call; who: st
         {ended ? null : <button type="button" className="vc-size" aria-label={wide ? 'Make the call smaller' : 'Full screen'} onClick={() => resize(!wide)}><Grow out={!wide} /></button>}
       </header>
 
-      {call.error && !ended ? <p className="vc-note" role="alert">{call.error}<button type="button" aria-label="Dismiss" onClick={call.clearError}>×</button></p> : null}
+      {call.error && !ended ? <p className="vc-note" role="alert">{call.error}<button type="button" aria-label="Dismiss" onClick={call.clearError}><Icon name="close" size={16} /></button></p> : null}
 
       {ended ? null : (
         <div className="vc-controls">
@@ -294,7 +295,7 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
   useEffect(() => {
     if (picture && phase === 'live') shown.current = call.liveAt ?? Date.now();
     else if (!active && shown.current) {
-      setEnded(`Call ended · ${clock(shown.current, Date.now())}`);
+      setEnded(`Call ended after ${clock(shown.current, Date.now())}`);
       shown.current = null;
     }
   }, [picture, phase, active, call.liveAt]);
@@ -320,7 +321,7 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
           <span className="acall-text" role="status">
             <strong>{who}</strong>
             <small className={!active && call.error ? 'bad' : undefined}>
-              {phase === 'live' && !call.weak && call.liveAt ? <>{call.muted ? 'Muted · ' : ''}<Clock from={call.liveAt} /></> : status}
+              {phase === 'live' && !call.weak && call.liveAt ? <>{call.muted ? 'Muted, ' : ''}<Clock from={call.liveAt} /></> : status}
             </small>
             {active && call.error ? <small className="bad">{call.error}</small> : null}
           </span>

@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtRelative, invalidate, Segmented, SkeletonList, StatTile, toast } from '@albarakah/ui';
+import { EmptyState, fmtRelative, invalidate, Segmented, SkeletonList, StatTile, toast, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message } from '@/lib/app';
@@ -25,7 +25,7 @@ export function StockView() {
   return (
     <>
       <div className="stats">
-        <StatTile label="Packs on the shelf" value={t.packsInStock.toLocaleString('en-IN')} hint={`${t.medicines} medicines`} />
+        <StatTile label="Packs on the shelf" value={t.packsInStock.toLocaleString('en-IN')} hint={plural(t.medicines, 'medicine')} />
         <StatTile label="Stock value" value={formatTk(t.stockValuePoisha)} hint="at selling price" />
         <StatTile label="Out of stock" value={t.outOfStock} tone={t.outOfStock ? 'bad' : undefined} />
         <StatTile label="Low stock" value={t.low} tone={t.low ? 'warn' : undefined} hint={`${t.rare} sourced on order`} />
@@ -52,8 +52,8 @@ export function StockView() {
                 <strong>{i.name}</strong>
                 <span className="cell-sub">
                   Reorder at {i.reorderLevel}
-                  {i.sourcingDays ? ` · sourced on order (+${i.sourcingDays}d)` : ''}
-                  {i.requests ? ` · ${i.requests} waiting` : ''}
+                  {i.sourcingDays ? `, sourced on order (+${i.sourcingDays}d)` : ''}
+                  {i.requests ? `, ${i.requests} waiting` : ''}
                 </span>
               </span>
               <span className={`chip ${i.packs === 0 && i.loose === 0 ? 'bad' : i.packs <= i.reorderLevel ? 'warn' : ''}`}>
@@ -122,9 +122,9 @@ export function MedicineRequests() {
               <div key={d.key} className="cell">
                 <span className="cell-main">
                   <strong>{d.name}</strong>
-                  <span className="cell-sub">{d.medicineId ? 'In the catalogue · out of stock' : 'Not in the catalogue'}</span>
+                  <span className="cell-sub">{d.medicineId ? 'In the catalogue, out of stock' : 'Not in the catalogue'}</span>
                 </span>
-                <span className="chip">{d.requests} {d.requests === 1 ? 'person' : 'people'} · {d.qty} packs</span>
+                <span className="chip">{d.requests} {d.requests === 1 ? 'person' : 'people'}, {d.qty} packs</span>
               </div>
             ))}
           </div>
@@ -140,7 +140,7 @@ export function MedicineRequests() {
                 <span className="cell-main">
                   <strong>{r.medicine ? `${r.medicine.name} ${r.medicine.strength}` : r.name} × {r.qty}</strong>
                   <span className="cell-sub">
-                    {r.user.name || 'Customer'} · <a href={`tel:${r.user.phone}`}>{r.user.phone}</a> · {fmtRelative(r.createdAt)}
+                    {r.user.name || 'Customer'}, <a href={`tel:${r.user.phone}`}>{r.user.phone}</a>, {fmtRelative(r.createdAt)}
                   </span>
                   {r.note ? <span className="cell-sub">“{r.note}”</span> : null}
                 </span>

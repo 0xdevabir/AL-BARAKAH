@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, Link, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast } from '@albarakah/ui';
+import { confirmAction, DoctorPhoto, EmptyState, fmtWhen, initials, invalidate, LargeTitle, Link, promptText, SearchField, Segmented, Sheet, SkeletonList, StatTile, Switch, toast, plural } from '@albarakah/ui';
 import { useDeferredValue, useState } from 'react';
 import { PhotoPicker } from '@/components/DoctorProfileFields';
 import { Icon } from '@/components/Icon';
@@ -86,7 +86,7 @@ export default function TeamPage() {
   return (
     <>
       <LargeTitle
-        sub={`${onlineCount} riders on shift`}
+        sub={`${plural(onlineCount, 'rider')} on shift`}
         action={
           <button className="btn small primary" onClick={() => setAdding(view)}>
             <Icon name="plus" size={16} /> Add
@@ -137,8 +137,8 @@ export default function TeamPage() {
                   <strong>{s.name}{s.id === user?.id ? ' (you)' : ''}</strong>
                   <span className="cell-sub">
                     {s.phone}
-                    {s.role === 'RIDER' && r ? ` · ${r.online ? 'On shift' : 'Off shift'} · ${r.activeJobs} active` : ''}
-                    {s.role === 'ADMIN' ? (s.totpEnabled ? ' · 2FA on' : ' · 2FA not set up') : ''}
+                    {s.role === 'RIDER' && r ? `, ${r.online ? 'On shift' : 'Off shift'}, ${r.activeJobs} active` : ''}
+                    {s.role === 'ADMIN' ? (s.totpEnabled ? ', 2FA on' : ', 2FA not set up') : ''}
                   </span>
                 </span>
               </>
@@ -214,7 +214,7 @@ function DoctorsView({ docs, invites, onOpen, onToggle }: {
   const group = (label: string, rows: DoctorRow[]) =>
     rows.length ? (
       <>
-        <p className="group-label">{label} · {rows.length}</p>
+        <p className="group-label">{label} <b>{rows.length}</b></p>
         <div className="group cv">
           {rows.map((d) => <DoctorItem key={d.id} d={d} onOpen={() => onOpen(d)} onToggle={(v) => onToggle(d, v)} />)}
         </div>
@@ -230,7 +230,7 @@ function DoctorsView({ docs, invites, onOpen, onToggle }: {
       </div>
       {invites.length ? (
         <>
-          <p className="group-label">Invitations · {invites.length}</p>
+          <p className="group-label">Invitations <b>{invites.length}</b></p>
           <div className="group cv">
             {invites.map((i) => <InviteItem key={i.id} i={i} />)}
           </div>
@@ -252,8 +252,8 @@ function DoctorItem({ d, onOpen, onToggle }: { d: DoctorRow; onOpen: () => void;
         <span className="cell-main">
           <strong>{d.user.name}</strong>
           <span className="cell-sub">
-            {d.tier === 'INTERN' ? 'Duty doctor · ' : ''}{d.specialty} · BMDC {d.bmdcNo}
-            {stage === 'setup' ? ` · ${d.availability.length ? 'hours set' : 'no hours yet'}` : ` · ${d._count.consultations} consults`}
+            {d.tier === 'INTERN' ? 'Duty doctor, ' : ''}{d.specialty}, BMDC {d.bmdcNo}
+            {stage === 'setup' ? `, ${d.availability.length ? 'hours set' : 'no hours yet'}` : `, ${d._count.consultations} consults`}
           </span>
         </span>
         <span className={`inv-badge ${stage}`}>{STAGE_LABEL[stage]}</span>
@@ -303,9 +303,9 @@ function InviteItem({ i }: { i: Invite }) {
         <span className="cell-main">
           <strong>{i.name}</strong>
           <span className="cell-sub">
-            {i.email} · {i.specialty}
-            {' · '}
-            {expired ? `expired ${fmtWhen(i.expiresAt)}` : `sent ${i.sentCount}× · until ${fmtWhen(i.expiresAt)}`}
+            {i.email}, {i.specialty}
+            {', '}
+            {expired ? `expired ${fmtWhen(i.expiresAt)}` : `sent ${i.sentCount === 1 ? 'once' : `${i.sentCount} times`}, open until ${fmtWhen(i.expiresAt)}`}
           </span>
         </span>
         <span className={`inv-badge ${expired ? 'expired' : 'pending'}`}>{expired ? 'Expired' : 'Invited'}</span>
@@ -547,8 +547,8 @@ function RiderLedger({ rider }: { rider: Staff }) {
           {l.entries.map((e) => (
             <div key={e.id}>
               <span className="cell-main">
-                <strong>{LEDGER_LABEL[e.type]}{e.order ? ` · ${e.order.code}` : ''}</strong>
-                <span className="cell-sub">{fmtWhen(e.createdAt)}{e.note ? ` · ${e.note}` : ''}</span>
+                <strong>{LEDGER_LABEL[e.type]}{e.order ? `, ${e.order.code}` : ''}</strong>
+                <span className="cell-sub">{fmtWhen(e.createdAt)}{e.note ? `, ${e.note}` : ''}</span>
               </span>
               <span className={`mono${e.type === 'SETTLEMENT' ? ' muted' : ''}`}>{e.type === 'SETTLEMENT' ? '−' : '+'}{formatTk(e.amountPoisha)}</span>
             </div>

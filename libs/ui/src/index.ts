@@ -1,5 +1,5 @@
 export { ApiClient, ApiError, type SessionUser, type TokenVault } from './api.js';
-export { fmtDay, fmtRelative, fmtShortDay, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, statusLabel, statusTone } from './format.js';
+export { fmtDay, fmtRelative, fmtShortDay, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
 export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';
@@ -10,7 +10,7 @@ export { useScrollChrome } from './chrome.js';
 export { BD_BOUNDS, currentPosition, DHAKA, distanceM, etaSeconds, fetchRoute, fmtDistance, fmtDuration, type GeoError, geoErrorText, hasPoint, isInBangladesh, type LatLng, navLink, type Place, reverseGeocode, type Route, searchPlaces, suggestOrder } from './geo.js';
 export { loadLeaflet, type MapPin, MapView, type MapViewProps, type PinKind } from './MapView.js';
 export { LocationPicker, type PickedLocation } from './LocationPicker.js';
-export { ChannelIcon, DOCTOR_CHANNEL, DoctorCard, type DoctorChannel, doctorHue, DoctorPhoto, DoctorPortrait, DoctorProfileView, type DoctorPublic, StarIcon, VerifiedIcon } from './DoctorCard.js';
+export { ChannelIcon, DOCTOR_CHANNEL, DoctorCard, type DoctorChannel, doctorHue, DoctorPhoto, DoctorPortrait, DoctorProfileView, type DoctorPublic, Rating, StarIcon, Stars, VerifiedIcon } from './DoctorCard.js';
 export { glide, goTo, move, pageShown } from './motion.js';
 export { CallAlerts, CallCard, callWhen, ChatPanel, DocPages, type Meeting, PhoneCode, QrCard, useEventStream } from './care.js';
 export { answerOnOpen, type Call, type CallPhase, useCall } from './call.js';

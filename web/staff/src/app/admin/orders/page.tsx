@@ -3,7 +3,7 @@
 import { canTransition, formatTk, ORDER_STATUSES, type OrderStatus } from '@albarakah/domain';
 import {
   chooseAction, confirmAction, EmptyState, fmtRelative, fmtTime, fmtWhen, haptic, invalidate, LargeTitle, promptText,
-  hasPoint, MapView, SearchField, Sheet, SkeletonList, statusLabel, statusTone, toast,
+  hasPoint, MapView, SearchField, Sheet, SkeletonList, statusLabel, statusTone, toast, Stars, plural,
 } from '@albarakah/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
@@ -25,6 +25,7 @@ const FILTERS = [
   { value: 'DELIVERED', label: 'Delivered' },
   { value: 'FAILED', label: 'Failed' },
   { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'refund', label: 'Refund due' },
 ] as const;
 
 /** The obvious next step for each status, shown as the primary button. */
@@ -43,7 +44,7 @@ function OrdersBoard() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const filter = params.get('late') === '1' ? 'late' : (params.get('status') ?? 'ACTIVE');
+  const filter = params.get('late') === '1' ? 'late' : params.get('refund') === '1' ? 'refund' : (params.get('status') ?? 'ACTIVE');
   const openId = params.get('open');
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q.trim());
@@ -52,7 +53,7 @@ function OrdersBoard() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const qs = new URLSearchParams();
-  if (filter === 'late') qs.set('late', '1');
+  if (filter === 'late' || filter === 'refund') qs.set(filter, '1');
   else qs.set('status', filter);
   if (dq) qs.set('q', dq);
   if (emergency) qs.set('type', 'EMERGENCY');
@@ -76,19 +77,19 @@ function OrdersBoard() {
 
   function setParam(key: string, value: string | null) {
     const next = new URLSearchParams(params.toString());
-    if (key === 'status') next.delete('late');
+    if (key === 'status') { next.delete('late'); next.delete('refund'); }
     if (value === null) next.delete(key);
     else next.set(key, value);
     router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false });
   }
   function setFilter(v: string) {
     const next = new URLSearchParams();
-    if (v === 'late') next.set('late', '1');
+    if (v === 'late' || v === 'refund') next.set(v, '1');
     else if (v !== 'ACTIVE') next.set('status', v);
     router.replace(`${pathname}${next.size ? `?${next}` : ''}`, { scroll: false });
   }
 
-  const badge = (v: string) => (v === 'late' ? counts?.late : v === 'ACTIVE' ? counts?.active : counts?.counts[v]);
+  const badge = (v: string) => (v === 'late' ? counts?.late : v === 'refund' ? counts?.refund : v === 'ACTIVE' ? counts?.active : counts?.counts[v]);
 
   // Bulk: only offer a step that is valid for every selected order.
   const chosen = (rows ?? []).filter((r) => selected.has(r.id));
@@ -100,10 +101,10 @@ function OrdersBoard() {
 
   async function runBulk() {
     if (!bulkTo) return;
-    if (!(await confirmAction({ title: `${VERB[bulkTo]} ${chosen.length} orders?`, confirm: VERB[bulkTo]! }))) return;
+    if (!(await confirmAction({ title: `${VERB[bulkTo]} ${plural(chosen.length, 'order')}?`, confirm: VERB[bulkTo]! }))) return;
     const results = await Promise.allSettled(chosen.map((r) => api.patch(`/admin/orders/${r.id}/status`, { to: bulkTo })));
     const failed = results.filter((r) => r.status === 'rejected').length;
-    toast(failed ? `${chosen.length - failed} updated, ${failed} failed` : `${chosen.length} orders updated`, failed ? 'bad' : 'ok');
+    toast(failed ? `${chosen.length - failed} updated, ${failed} failed` : `${plural(chosen.length, 'order')} updated`, failed ? 'bad' : 'ok');
     setSelected(new Set());
     invalidate('/admin/orders');
   }
@@ -113,7 +114,7 @@ function OrdersBoard() {
       <LargeTitle
         sub={
           <span className="row" style={{ gap: 8 }}>
-            <span className={`live-dot${live ? ' on' : ''}`} /> {live ? 'Live' : 'Connecting…'} · {counts?.active ?? '–'} open
+            <span className={`live-dot${live ? ' on' : ''}`} /> {live ? `Live, ${counts?.active ?? 0} open` : 'Connecting…'}
           </span>
         }
       >
@@ -130,6 +131,7 @@ function OrdersBoard() {
       <div className="hscroll" role="tablist" aria-label="Status" style={{ marginBottom: 14 }}>
         {FILTERS.map((f) => {
           const n = badge(f.value);
+          if (f.value === 'refund' && !n && filter !== 'refund') return null;
           return (
             <button
               key={f.value}
@@ -139,7 +141,7 @@ function OrdersBoard() {
               onClick={() => setFilter(f.value)}
             >
               {f.label}
-              {n ? <span className={`badge${f.value === 'late' ? '' : ' soft'}`}>{n}</span> : null}
+              {n ? <span className={`badge${f.value === 'late' || f.value === 'refund' ? '' : ' soft'}`}>{n}</span> : null}
             </button>
           );
         })}
@@ -163,7 +165,7 @@ function OrdersBoard() {
       {pending ? <SkeletonList rows={6} /> : null}
       {rows && !rows.length ? (
         <EmptyState icon="check" title={dq ? 'No matches' : 'Nothing here'}>
-          {dq ? 'Try a different code, phone or name.' : filter === 'late' ? 'No order is running late.' : 'No orders in this view.'}
+          {dq ? 'Try a different code, phone or name.' : filter === 'late' ? 'No order is running late.' : filter === 'refund' ? 'Every cancelled order has been paid back.' : 'No orders in this view.'}
         </EmptyState>
       ) : null}
 
@@ -194,11 +196,11 @@ function OrdersBoard() {
                     <span className="row" style={{ gap: 8 }}>
                       <strong className="mono">{o.code}</strong>
                       {o.type === 'EMERGENCY' ? <span className="chip bad">Emergency</span> : null}
-                      {o.consultationId ? <span className="chip ok" title="Covered by an e-prescription from a consultation here">e-Rx</span> : o.prescriptionKey ? <span className="chip warn">{o.items.length ? 'Rx' : 'Rx · to fill'}</span> : null}
+                      {o.consultationId ? <span className="chip ok" title="Covered by an e-prescription from a consultation here">e-Rx</span> : o.prescriptionKey ? <span className="chip warn">{o.items.length ? 'Rx' : 'Rx to fill'}</span> : null}
                     </span>
                     <span className="cell-sub">
-                      {o.customer.name} · {o.items.reduce((n, i) => n + i.qty, 0)} items · {o.addressSnapshot.zone ?? o.addressSnapshot.line}
-                      {o.rider ? ` · ${o.rider.name}` : ''}
+                      {o.customer.name}, {plural(o.items.reduce((n, i) => n + i.qty, 0), 'item')}, {o.addressSnapshot.zone ?? o.addressSnapshot.line}
+                      {o.rider ? `, ${o.rider.name}` : ''}
                     </span>
                   </span>
                   <span className="cell-end">
@@ -242,7 +244,8 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
   if (!o) return <SkeletonList rows={5} />;
 
   const order = o;
-  const nexts = ORDER_STATUSES.filter((to) => canTransition(order.status, to, 'ADMIN'));
+  const nexts = ORDER_STATUSES.filter((to) => canTransition(order.status, to, 'ADMIN') && !(to === 'ASSIGNED' && order.paymentStatus === 'REFUNDED'));
+  const owed = ['CANCELLED', 'FAILED'].includes(order.status) ? order.payments.find((p) => p.status === 'PAID') : undefined;
   const primary = PRIMARY[order.status] && nexts.includes(PRIMARY[order.status]!) ? PRIMARY[order.status]! : null;
   const secondary = nexts.filter((s) => s !== primary);
   const actor = (aid: string | null) => order.actors.find((a) => a.id === aid);
@@ -260,7 +263,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
       }
       const pick = await chooseAction(
         order.rider ? 'Reassign rider' : 'Assign a rider',
-        riders.map((r) => ({ label: `${r.online ? '● ' : '○ '}${r.name} — ${r.activeJobs ? `${r.activeJobs} active` : 'free'}${r.online ? '' : ' (offline)'}`, value: r.id })),
+        riders.map((r) => ({ label: `${r.name}, ${r.activeJobs ? `${r.activeJobs} active` : 'free'}${r.online ? '' : ', off shift'}`, value: r.id })),
         'Online riders with the fewest jobs are listed first.',
       );
       if (!pick) return;
@@ -281,6 +284,22 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
     try {
       await api.patch(`/admin/orders/${order.id}/status`, { to, ...(riderId ? { riderId } : {}), ...(note ? { note } : {}) });
       toast(`${order.code}: ${statusLabel(to)}`);
+      invalidate('/admin/orders');
+      invalidate('/admin/dashboard');
+      await refetch();
+    } catch (err) {
+      toast(message(err), 'bad');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refund(paymentId: string, amountPoisha: number) {
+    if (!(await confirmAction({ title: `Refund ${formatTk(amountPoisha)}?`, message: `Sends the money back to ${order.customer.name}'s bKash. This cannot be undone.`, confirm: 'Refund', destructive: true }))) return;
+    setBusy(true);
+    try {
+      await api.post(`/payments/${paymentId}/refund`, {});
+      toast('Refund sent');
       invalidate('/admin/orders');
       invalidate('/admin/dashboard');
       await refetch();
@@ -312,11 +331,18 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
             {order.type === 'EMERGENCY' ? <span className="chip bad">Emergency</span> : null}
           </div>
           <span className={`small ${late ? 'late' : 'muted'}`}>
-            {open ? `${late ? 'Late — was due' : 'Due'} ${fmtWhen(order.promisedBy)}` : `Placed ${fmtWhen(order.createdAt)}`}
+            {open ? `${late ? 'Late, was due' : 'Due'} ${fmtWhen(order.promisedBy)}` : `Placed ${fmtWhen(order.createdAt)}`}
           </span>
         </div>
         <span className={`chip ${statusTone(order.status)}`}>{statusLabel(order.status)}</span>
       </div>
+
+      {owed ? (
+        <div className="notice row between">
+          <span className="grow">{order.customer.name} paid {formatTk(owed.amountPoisha)} by bKash and has not been paid back.</span>
+          <button type="button" className="btn small primary" disabled={busy} onClick={() => void refund(owed.id, owed.amountPoisha)}>Refund</button>
+        </div>
+      ) : null}
 
       {nexts.length ? (
         <div className="actions">
@@ -346,7 +372,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
           <span className="cell-main">
             <strong>{order.customer.name}</strong>
             <span className="cell-sub">
-              {order.customer._count.orders} orders · since {new Date(order.customer.createdAt).getFullYear()}
+              {plural(order.customer._count.orders, 'order')}, since {new Date(order.customer.createdAt).getFullYear()}
             </span>
           </span>
           <a className="btn small" href={telLink(order.addressSnapshot.phone ?? order.customer.phone)} aria-label="Call customer">
@@ -356,7 +382,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
         <a href={mapsLink(order.addressSnapshot.line, order.addressSnapshot)} target="_blank" rel="noreferrer" className="chev">
           <span className="cell-icon"><Icon name="map" size={18} /></span>
           <span className="cell-main">
-            <strong>{order.addressSnapshot.label ?? 'Address'}{order.addressSnapshot.zone ? ` · ${order.addressSnapshot.zone}` : ''}</strong>
+            <strong>{order.addressSnapshot.label ?? 'Address'}{order.addressSnapshot.zone ? `, ${order.addressSnapshot.zone}` : ''}</strong>
             <span className="cell-sub">{order.addressSnapshot.line}</span>
             {order.addressSnapshot.notes ? <span className="cell-sub">“{order.addressSnapshot.notes}”</span> : null}
           </span>
@@ -366,7 +392,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
             <span className="cell-icon live"><Icon name="bike" size={18} /></span>
             <span className="cell-main">
               <strong>{order.rider.name}</strong>
-              <span className="cell-sub">Rider · tap to call</span>
+              <span className="cell-sub">Rider, tap to call</span>
             </span>
           </a>
         ) : null}
@@ -386,7 +412,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
               {i.qty} × {i.nameSnapshot}
               {i.allocations.length ? (
                 <span className="cell-sub mono small" style={{ display: 'block' }}>
-                  {i.allocations.map((a) => `#${a.batch.batchNo} ×${a.qty}`).join(' · ')}
+                  {i.allocations.map((a) => `#${a.batch.batchNo} ×${a.qty}`).join(', ')}
                 </span>
               ) : null}
             </span>
@@ -398,7 +424,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
           <dt>Delivery</dt><dd>{formatTk(order.deliveryFeePoisha)}</dd>
           {order.emergencyFeePoisha ? (<><dt>Emergency</dt><dd>{formatTk(order.emergencyFeePoisha)}</dd></>) : null}
           <dt>Total</dt><dd className="price">{formatTk(order.totalPoisha)}</dd>
-          <dt>Payment</dt><dd>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'bKash'} · {statusLabel(order.paymentStatus)}</dd>
+          <dt>Payment</dt><dd>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'bKash'}, {statusLabel(order.paymentStatus)}</dd>
           <dt>Rider payout</dt><dd>{formatTk(order.riderPayoutPoisha)}</dd>
         </dl>
         {order.prescriptionKey ? (
@@ -423,7 +449,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
               <span>
                 <strong>{order.consultation.doctor.user.name}</strong>
                 <span className="muted small" style={{ display: 'block' }}>
-                  {order.consultation.doctor.specialty} · BMDC {order.consultation.doctor.bmdcNo}
+                  {order.consultation.doctor.specialty}, BMDC {order.consultation.doctor.bmdcNo}
                 </span>
               </span>
               <span className="chip ok mono">{order.consultation.code}</span>
@@ -433,7 +459,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
             <ol className="small" style={{ margin: 0, paddingLeft: 18 }}>
               {order.consultation.prescription.items.map((i, n) => (
                 <li key={n}>
-                  <strong>{i.medicine}</strong> {i.dose} — {[i.frequency, i.days ? `${i.days} days` : ''].filter(Boolean).join(' × ')}
+                  <strong>{i.medicine}</strong> {i.dose} {[i.frequency, i.days ? plural(i.days, 'day') : ''].filter(Boolean).join(' for ')}
                 </li>
               ))}
             </ol>
@@ -445,7 +471,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
         <>
           <p className="group-label">Customer rating</p>
           <div className="panel">
-            <strong>{'★'.repeat(order.rating)}{'☆'.repeat(5 - order.rating)}</strong>
+            <Stars n={order.rating} />
             {order.feedback ? <p className="muted small" style={{ marginTop: 6 }}>{order.feedback}</p> : null}
           </div>
         </>
@@ -460,7 +486,7 @@ function OrderDetail({ id, onDone }: { id: string; onDone: () => void }) {
               <li key={e.id}>
                 <span>
                   <strong>{statusLabel(e.toStatus)}</strong>
-                  <span className="muted"> · {fmtWhen(e.createdAt)}{a ? ` · ${a.name}` : ''}</span>
+                  <span className="muted">, {fmtWhen(e.createdAt)}{a ? `, ${a.name}` : ''}</span>
                   {e.note ? <span className="cell-sub" style={{ display: 'block' }}>{e.note}</span> : null}
                 </span>
               </li>

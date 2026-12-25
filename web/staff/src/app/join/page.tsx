@@ -142,7 +142,7 @@ export default function JoinPage() {
               <li className="done">Choose your hours and go live</li>
             </ol>
             <button type="button" className="btn primary block" onClick={() => setStep('phone')}>Get started</button>
-            <p className="muted small" style={{ textAlign: 'center' }}>Invitation for {invite.email} · valid {daysLeft ? `${daysLeft} more day${daysLeft === 1 ? '' : 's'}` : 'today'}</p>
+            <p className="muted small" style={{ textAlign: 'center' }}>Invitation for {invite.email}, valid {daysLeft ? `${daysLeft} more day${daysLeft === 1 ? '' : 's'}` : 'today'}</p>
           </div>
         ) : null}
 

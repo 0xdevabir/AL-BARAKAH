@@ -50,15 +50,17 @@ export function EmptyState({ icon = 'list', title, children, action }: { icon?: 
   );
 }
 
-export function StatTile({ label, value, delta, hint, tone }: { label: string; value: React.ReactNode; delta?: number | null; hint?: string; tone?: 'warn' | 'bad' | 'ok' }) {
-  const up = (delta ?? 0) >= 0;
+export function StatTile({ label, value, delta, hint, tone }: { label: string; value: React.ReactNode; delta?: number | null; hint?: React.ReactNode; tone?: 'warn' | 'bad' | 'ok' }) {
+  const pctChange = delta == null ? null : Math.round(delta * 100);
   return (
     <div className={`stat${tone ? ` ${tone}` : ''}`}>
       <span className="stat-label">{label}</span>
       <strong className="stat-value">{value}</strong>
-      {delta != null ? (
-        <span className={`stat-delta ${up ? 'up' : 'down'}`}>
-          {up ? '▲' : '▼'} {Math.abs(Math.round(delta * 100))}%
+      {pctChange === 0 ? (
+        <span className="stat-hint">Same as before</span>
+      ) : pctChange != null ? (
+        <span className={`stat-delta ${pctChange > 0 ? 'up' : 'down'}`}>
+          <Icon name={pctChange > 0 ? 'up' : 'down'} size={14} />{Math.abs(pctChange)}%
         </span>
       ) : hint ? (
         <span className="stat-hint">{hint}</span>
@@ -145,7 +147,7 @@ export function BarList({ items, format = String }: { items: { label: string; va
       {items.map((i) => (
         <div key={i.label} className="barlist-row">
           <div className="barlist-track">
-            <span className="barlist-fill" style={{ width: `${Math.max(2, (i.value / max) * 100)}%` }} />
+            <span className="barlist-fill" style={{ width: i.value ? `${Math.max(2, (i.value / max) * 100)}%` : 0 }} />
             <span className="barlist-label">{i.label}</span>
           </div>
           <span className="barlist-val mono">{format(i.value)}</span>
@@ -200,7 +202,7 @@ export function SearchField({ value, onChange, placeholder = 'Search' }: { value
       <input type="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} enterKeyHint="search" />
       {value ? (
         <button type="button" aria-label="Clear" onClick={() => onChange('')}>
-          ×
+          <Icon name="close" size={12} />
         </button>
       ) : null}
     </label>

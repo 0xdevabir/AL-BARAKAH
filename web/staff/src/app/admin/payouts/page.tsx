@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, EmptyState, fmtDay, Icon, invalidate, LargeTitle, promptText, Sheet, SkeletonList, StatTile, toast } from '@albarakah/ui';
+import { confirmAction, EmptyState, fmtDay, Icon, invalidate, LargeTitle, promptText, Sheet, SkeletonList, StatTile, toast, plural } from '@albarakah/ui';
 import { useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { downloadCsv, message, poishaToTk, tkToPoisha } from '@/lib/app';
@@ -86,7 +86,7 @@ export default function PayoutsPage() {
       {data ? (
         <>
           <div className="stats" style={{ marginBottom: 12 }}>
-            <StatTile label="To pay" value={formatTk(data.totals.pendingPoisha)} tone={data.totals.pendingPoisha ? 'warn' : undefined} hint={`${data.payouts.filter((p) => p.status === 'PENDING').length} doctors`} />
+            <StatTile label="To pay" value={formatTk(data.totals.pendingPoisha)} tone={data.totals.pendingPoisha ? 'warn' : undefined} hint={plural(data.payouts.filter((p) => p.status === 'PENDING').length, 'doctor')} />
             <StatTile label="Paid" value={formatTk(data.totals.paidPoisha)} tone="ok" />
             <StatTile label="Not yet in a payout" value={formatTk(data.totals.unpaidPoisha)} hint="All doctors, incl. this month so far" />
           </div>
@@ -101,8 +101,8 @@ export default function PayoutsPage() {
                   <button type="button" className="cell-main" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer' }} onClick={() => setDoctor(p.doctor.id)}>
                     <strong>{p.doctor.name}</strong>
                     <span className="cell-sub">
-                      {p.doctor.specialty} · {p.sessions} session{p.sessions === 1 ? '' : 's'}
-                      {p.status === 'PAID' ? ` · paid ${p.paidAt ? fmtDay(p.paidAt) : ''}${p.method ? ` by ${p.method}` : ''}${p.reference ? ` (${p.reference})` : ''}` : ''}
+                      {p.doctor.specialty}, {p.sessions} session{p.sessions === 1 ? '' : 's'}
+                      {p.status === 'PAID' ? `, paid ${p.paidAt ? fmtDay(p.paidAt) : ''}${p.method ? ` by ${p.method}` : ''}${p.reference ? ` (${p.reference})` : ''}` : ''}
                     </span>
                   </button>
                   <span className="cell-end">
@@ -147,7 +147,7 @@ function DoctorLedger({ id }: { id: string }) {
   return (
     <div className="stack">
       <div className="row between">
-        <span><strong>{data.doctor.name}</strong><span className="muted small" style={{ display: 'block' }}>{data.doctor.specialty} · keeps {100 - data.commissionPct}% of each fee</span></span>
+        <span><strong>{data.doctor.name}</strong><span className="muted small" style={{ display: 'block' }}>{data.doctor.specialty}, keeps {100 - data.commissionPct}% of each fee</span></span>
         <button type="button" className="btn small" onClick={() => void adjust()}>Adjust</button>
       </div>
       <div className="stats">
@@ -162,7 +162,7 @@ function DoctorLedger({ id }: { id: string }) {
             <div key={e.id}>
               <span className="cell-main">
                 <strong>{ENTRY[e.type]}</strong>
-                <span className="cell-sub">{fmtDay(e.createdAt)}{e.note ? ` · ${e.note}` : ''}</span>
+                <span className="cell-sub">{fmtDay(e.createdAt)}{e.note ? `, ${e.note}` : ''}</span>
               </span>
               <span className="cell-end mono" style={{ color: e.amountPoisha < 0 ? 'var(--danger)' : undefined }}>
                 {e.amountPoisha < 0 ? '−' : '+'}{formatTk(Math.abs(e.amountPoisha))}

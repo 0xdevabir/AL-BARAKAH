@@ -296,6 +296,9 @@ export class OrdersService {
       if (actor === 'RIDER' && order.riderId !== actorId) throw notFound('Order not found');
       if (!canTransition(order.status, to, actor)) throw conflict('INVALID_TRANSITION', `An order that is ${order.status.toLowerCase().replaceAll('_', ' ')} cannot be changed to that status`);
 
+      // The money has gone back, so sending it out again would give the medicines away.
+      if (to === 'ASSIGNED' && order.paymentStatus === 'REFUNDED') throw conflict('ORDER_REFUNDED', 'This order was refunded. The customer needs to place a new one.');
+
       const data: Prisma.OrderUpdateInput = { status: to };
       if (to === 'ASSIGNED') {
         if (!opts.riderId) throw badRequest('RIDER_REQUIRED', 'Choose a delivery person');

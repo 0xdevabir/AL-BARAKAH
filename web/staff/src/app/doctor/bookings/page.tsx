@@ -103,34 +103,36 @@ function DoctorBookings() {
           options={[{ value: 'upcoming', label: 'Upcoming', badge: toClose || undefined }, { value: 'past', label: 'Past' }]}
         />
         <SearchField value={q} onChange={setQ} placeholder="Patient, phone, code, diagnosis" />
-        <div className="hscroll chips-row" role="tablist" aria-label="Show">
+        {data?.length ? <div className="hscroll chips-row" role="tablist" aria-label="Show">
           {shows.filter((s) => s.value === 'all' || s.n).map((s) => (
             <button key={s.value} type="button" role="tab" aria-selected={show === s.value} className={`chip${show === s.value ? ' live' : ''}`} onClick={() => setShow(s.value)}>
-              {s.label} · {s.n}
+              {s.label} <b>{s.n}</b>
             </button>
           ))}
-        </div>
+        </div> : null}
       </div>
       {toClose && show !== 'toclose' ? (
-        <button type="button" className="notice press" style={{ marginTop: 12, width: '100%', textAlign: 'left' }} onClick={() => setShow('toclose')}>
-          {toClose} finished {toClose === 1 ? 'visit needs' : 'visits need'} closing — complete or mark no-show ›
+        <button type="button" className="notice row press" style={{ gap: 10, marginTop: 12, width: '100%', textAlign: 'left' }} onClick={() => setShow('toclose')}>
+          <Icon name="doc" size={18} />
+          <span className="grow">{toClose} finished {toClose === 1 ? 'visit needs' : 'visits need'} closing. Complete or mark a no-show.</span> <Icon name="next" size={16} />
         </button>
       ) : null}
       {pending ? <SkeletonList rows={5} /> : null}
       {data && !groups.length ? <EmptyState icon="calendar" title={query || show !== 'all' ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
       {groups.map(([day, rows]) => (
         <section key={day}>
-          <p className="group-label">{day} · {rows.length}</p>
+          <p className="group-label">{day} <b>{rows.length}</b></p>
           <div className="group cv">
             {rows.map((b) => {
               const msgs = unread?.byConsultation[b.id] ?? 0;
               return (
                 <button key={b.id} className="press" onClick={() => setOpen(b)}>
-                  <span className="cell-icon"><Icon name="phone" size={18} /></span>
+                  <span className="cell-time">{fmtTime(b.startsAt)}</span>
                   <span className="cell-main">
-                    <strong>{fmtTime(b.startsAt)} · {patientOf(b)}</strong>
-                    <span className="cell-sub">{b.prescription?.diagnosis || b.reason || CHANNEL[b.channel]} · {b.code}{b.nextCall && b.status !== 'CONFIRMED' ? ` · follow-up ${fmtDay(b.nextCall.startsAt)}` : ''}</span>
+                    <strong>{patientOf(b)}</strong>
+                    <span className="cell-sub">{b.prescription?.diagnosis || b.reason || CHANNEL[b.channel]}, {b.code}{b.nextCall && b.status !== 'CONFIRMED' ? `, follow-up ${fmtDay(b.nextCall.startsAt)}` : ''}</span>
                   </span>
+                  <span className="row-tags">
                   {b.kind === 'INSTANT' ? <span className="chip">Instant</span> : null}
                   {msgs ? <span className="chip live">{msgs} new message{msgs === 1 ? '' : 's'}</span> : null}
                   {isToClose(b) ? (
@@ -138,6 +140,7 @@ function DoctorBookings() {
                   ) : (
                     <span className={`chip ${statusTone(b.status)}`}>{statusLabel(b.status)}</span>
                   )}
+                  </span>
                   <span className="chev" />
                 </button>
               );

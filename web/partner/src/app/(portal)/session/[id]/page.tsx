@@ -1,7 +1,7 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDay, fmtTime, haptic, invalidate, QrCard, SkeletonList, toast, useCall } from '@albarakah/ui';
+import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDay, fmtTime, haptic, invalidate, QrCard, SkeletonList, toast, useCall, plural } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -156,7 +156,7 @@ export default function SessionPage() {
             <Face name={s.patientName} photo={photo} className="sess-me" />
             <span className="grow" style={{ minWidth: 0 }}>
               <strong>{s.patientName ?? noun}</strong>
-              <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(' · ')}</small>
+              <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(', ')}</small>
             </span>
             {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">Profile</Link> : null}
             <span className={`stage-chip ${stage}`}>{STAGE_LABEL[stage]}</span>
@@ -190,17 +190,17 @@ export default function SessionPage() {
               <BrandMark brand={me.org} size={52} />
               <span className="grow">
                 <strong>{brandName(me.org)}</strong>
-                <small>{me.org.tagline || 'Telemedicine consultation'}{me.org.supportPhone ? ` · ${me.org.supportPhone}` : ''}</small>
+                <small>{me.org.tagline || 'Telemedicine consultation'}{me.org.supportPhone ? `, ${me.org.supportPhone}` : ''}</small>
               </span>
               <span className="rx-code"><small>Ref</small><b className="mono">{s.code}</b></span>
             </header>
             <div className="rx-meta">
               <div><small>{noun}</small><b>{s.patientName}</b>{s.memberId ? <span className="mono">{s.memberId}</span> : null}</div>
-              <div><small>Age / sex</small><b>{s.triage ? `${s.triage.age} y · ${s.triage.sex.toLowerCase()}` : '—'}</b></div>
+              <div><small>Age / sex</small><b>{s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : '—'}</b></div>
               <div><small>Date</small><b>{fmtDay(s.startsAt)}</b><span>{fmtTime(s.startsAt)}</span></div>
             </div>
             {s.triage ? (
-              <p className="rx-cc"><small>Complaint</small>{[...s.triage.symptoms, s.reason && !s.triage.symptoms.length ? s.reason : null].filter(Boolean).join(', ') || s.areaLabel} · {DURATION_LABEL[s.triage.duration]} · {SEVERITY_LABEL[s.triage.severity]}</p>
+              <p className="rx-cc"><small>Complaint</small>{[...s.triage.symptoms, s.reason && !s.triage.symptoms.length ? s.reason : null].filter(Boolean).join(', ') || s.areaLabel}, {DURATION_LABEL[s.triage.duration]}, {SEVERITY_LABEL[s.triage.severity]}</p>
             ) : null}
             {rx?.diagnosis ? <p className="rx-dx"><small>Diagnosis</small>{rx.diagnosis}</p> : null}
             {rx?.items.length ? (
@@ -210,7 +210,7 @@ export default function SessionPage() {
                   {rx.items.map((it, i) => (
                     <li key={i}>
                       <strong>{it.medicine}</strong>
-                      <span>{[it.dose, it.frequency, it.days ? `${it.days} days` : null].filter(Boolean).join(' · ')}</span>
+                      <span>{[it.dose, it.frequency, it.days ? plural(it.days, 'day') : null].filter(Boolean).join(', ')}</span>
                       {it.instructions ? <em>{it.instructions}</em> : null}
                     </li>
                   ))}
@@ -218,7 +218,7 @@ export default function SessionPage() {
               </>
             ) : null}
             {rx?.advice ? <p className="rx-advice"><small>Advice</small>{rx.advice}</p> : null}
-            {rx?.followUpDays ? <p className="rx-advice"><small>Follow-up</small>In {rx.followUpDays} days</p> : null}
+            {rx?.followUpDays ? <p className="rx-advice"><small>Follow-up</small>In {plural(rx.followUpDays, 'day')}</p> : null}
             {s.rxPhotos.length ? (
               <div className="rx-photos">
                 {s.rxPhotos.map((p) => (
@@ -239,7 +239,7 @@ export default function SessionPage() {
               {s.doctor ? (
                 <span className="rx-sign">
                   <b>{s.doctor.name}</b>
-                  <small>{[s.doctor.qualifications, s.doctor.specialty].filter(Boolean).join(' · ')}</small>
+                  <small>{[s.doctor.qualifications, s.doctor.specialty].filter(Boolean).join(', ')}</small>
                   <small>BMDC Reg. {s.doctor.bmdcNo}</small>
                 </span>
               ) : null}
@@ -275,7 +275,7 @@ function DoctorLine({ d }: { d: NonNullable<Session['doctor']> }) {
       <Face name={d.name} photo={d.photoUrl} className="doc-photo" />
       <span className="grow" style={{ minWidth: 0 }}>
         <strong>{d.name}</strong>
-        <small>{[d.specialty, d.qualifications].filter(Boolean).join(' · ')}</small>
+        <small>{[d.specialty, d.qualifications].filter(Boolean).join(', ')}</small>
         <small className="verified">✓ BMDC {d.bmdcNo}</small>
       </span>
     </div>

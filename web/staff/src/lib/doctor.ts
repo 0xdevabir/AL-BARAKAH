@@ -30,7 +30,7 @@ export interface DoctorMe {
   user: { name: string; phone: string };
 }
 export interface DoctorSummary {
-  today: number; completedMonth: number; noShowMonth: number; patients: number; earnedMonthPoisha: number; hasAvailability: boolean; pending: number; rating: number | null; ratings: number;
+  today: number; openToday: number; completedMonth: number; noShowMonth: number; patients: number; earnedMonthPoisha: number; hasAvailability: boolean; pending: number; rating: number | null; ratings: number;
   next: Pick<Booking, 'id' | 'code' | 'startsAt' | 'endsAt' | 'channel' | 'reason' | 'patientPhone' | 'customerId' | 'customer'> | null;
 }
 export interface PatientHistory {
@@ -59,7 +59,7 @@ export function outsideCall(b: Pick<Booking, 'channel' | 'patientPhone' | 'nextC
 export type RxDoctor = Pick<DoctorMe, 'bmdcNo' | 'specialty'> & { user: { name: string } };
 export function rxText(rx: Rx, patient: string, doctor?: RxDoctor) {
   const lines = [
-    doctor ? `${doctor.user.name} · ${doctor.specialty} · BMDC ${doctor.bmdcNo}` : '',
+    doctor ? `${doctor.user.name}, ${doctor.specialty}, BMDC ${doctor.bmdcNo}` : '',
     `Patient: ${patient}`,
     rx.diagnosis ? `Diagnosis: ${rx.diagnosis}` : '',
     '',
@@ -91,10 +91,10 @@ export function printRx(rx: Rx, patient: string, doctor?: RxDoctor, when: string
   const date = new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
   const items = rx.items
     .map(
-      (i, n) => `<tr><td class="n">${n + 1}</td><td><b>${esc(i.medicine)}</b> ${esc(i.dose)}<div class="sub">${esc([i.instructions, i.days ? `${i.days} days` : ''].filter(Boolean).join(' · '))}</div></td><td class="f">${esc(i.frequency)}<div class="sub">${esc(freqLabel(i.frequency))}</div></td></tr>`,
+      (i, n) => `<tr><td class="n">${n + 1}</td><td><b>${esc(i.medicine)}</b> ${esc(i.dose)}<div class="sub">${esc([i.instructions, i.days ? `${i.days} days` : ''].filter(Boolean).join(', '))}</div></td><td class="f">${esc(i.frequency)}<div class="sub">${esc(freqLabel(i.frequency))}</div></td></tr>`,
     )
     .join('');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Prescription · ${esc(patient)}</title><style>
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Prescription, ${esc(patient)}</title><style>
     body{font:15px/1.45 system-ui,sans-serif;color:#1d241f;margin:40px;max-width:640px}
     header{display:flex;justify-content:space-between;border-bottom:2px solid #1f5c45;padding-bottom:12px}
     h1{font-size:20px;margin:0} .muted{color:#667} .rx{font:700 34px Georgia,serif;color:#1f5c45;margin:18px 0 6px}
@@ -102,7 +102,7 @@ export function printRx(rx: Rx, patient: string, doctor?: RxDoctor, when: string
     .n{width:22px;color:#667} .f{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} .sub{color:#667;font-size:13px}
     footer{margin-top:60px;display:flex;justify-content:flex-end} .sign{border-top:1px solid #1d241f;padding-top:6px;min-width:200px;text-align:center}
   </style></head><body>
-    <header><div><h1>${esc(doctor?.user.name ?? 'Doctor')}</h1><div class="muted">${esc(doctor?.specialty ?? '')}${doctor ? ` · BMDC ${esc(doctor.bmdcNo)}` : ''}</div></div>
+    <header><div><h1>${esc(doctor?.user.name ?? 'Doctor')}</h1><div class="muted">${esc(doctor?.specialty ?? '')}${doctor ? `, BMDC ${esc(doctor.bmdcNo)}` : ''}</div></div>
     <div style="text-align:right"><div><b>${esc(patient || 'Patient')}</b></div><div class="muted">${date}</div></div></header>
     ${rx.diagnosis ? `<p><span class="muted">Diagnosis</span><br><b>${esc(rx.diagnosis)}</b></p>` : ''}
     <div class="rx">℞</div><table>${items}</table>

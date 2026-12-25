@@ -50,7 +50,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
     if (!me) return;
     applyBrand(me.org);
     rememberSlug(me.org.slug);
-    document.title = `${brandName(me.org)} · Doctor desk`;
+    document.title = `${brandName(me.org)} doctor desk`;
   }, [me]);
 
   useEffect(pageShown, [pathname]);

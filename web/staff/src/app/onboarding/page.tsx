@@ -1,6 +1,6 @@
 'use client';
 
-import { DoctorCard, DoctorProfileView, haptic, invalidate, Segmented, SkeletonList, toast } from '@albarakah/ui';
+import { DoctorCard, DoctorProfileView, haptic, invalidate, Segmented, SkeletonList, toast, Icon, plural } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -13,16 +13,16 @@ import { CHANNEL, type DoctorMe, type Window, WEEKDAYS } from '@/lib/doctor';
 
 const WORK = [6, 0, 1, 2, 3, 4];
 const HOURS: { id: string; name: string; sub: string; days: number[]; windows: [number, number][] }[] = [
-  { id: 'eve', name: 'Evenings', sub: 'Sat–Thu · 5–9 pm', days: WORK, windows: [[17, 21]] },
-  { id: 'morn', name: 'Mornings', sub: 'Sat–Thu · 9 am–1 pm', days: WORK, windows: [[9, 13]] },
-  { id: 'split', name: 'Split day', sub: 'Sat–Thu · 10–1 & 5–9', days: WORK, windows: [[10, 13], [17, 21]] },
-  { id: 'wknd', name: 'Weekends', sub: 'Fri & Sat · 10 am–4 pm', days: [5, 6], windows: [[10, 16]] },
+  { id: 'eve', name: 'Evenings', sub: 'Sat–Thu, 5–9 pm', days: WORK, windows: [[17, 21]] },
+  { id: 'morn', name: 'Mornings', sub: 'Sat–Thu, 9 am–1 pm', days: WORK, windows: [[9, 13]] },
+  { id: 'split', name: 'Split day', sub: 'Sat–Thu, 10–1 & 5–9', days: WORK, windows: [[10, 13], [17, 21]] },
+  { id: 'wknd', name: 'Weekends', sub: 'Fri & Sat, 10 am–4 pm', days: [5, 6], windows: [[10, 16]] },
 ];
 const STEPS = ['About you', 'Calls', 'Hours', 'Go live'] as const;
 
 const hoursLine = (w: Window[]) => {
   const days = [...new Set(w.map((x) => x.weekday))];
-  return `${days.length} day${days.length === 1 ? '' : 's'} a week · ${Math.round(w.reduce((n, x) => n + x.endMinute - x.startMinute, 0) / 60)} h`;
+  return `${days.length} day${days.length === 1 ? '' : 's'} a week, ${Math.round(w.reduce((n, x) => n + x.endMinute - x.startMinute, 0) / 60)} h`;
 };
 
 /**
@@ -121,12 +121,12 @@ export default function DoctorOnboarding() {
     <main className="ob">
       <div className="ob-card screen">
         <header className="ob-top">
-          <span className="ob-brand">BarakaBari · Doctors</span>
+          <span className="ob-brand">BarakaBari for doctors</span>
           <ol className="ob-steps" aria-label="Setup steps">
             {STEPS.map((s, i) => (
               <li key={s} className={i === step ? 'on' : i < step ? 'done' : undefined}>
                 <button type="button" disabled={i > step || busy} onClick={() => setStep(i)}>
-                  <b>{i < step ? '✓' : i + 1}</b><span>{s}</span>
+                  <b>{i < step ? <Icon name="check" size={14} /> : i + 1}</b><span>{s}</span>
                 </button>
               </li>
             ))}
@@ -182,7 +182,7 @@ export default function DoctorOnboarding() {
                   {(() => {
                     const p = HOURS.find((h) => h.id === preset)!;
                     const perDay = p.windows.reduce((n, [s, e]) => n + Math.floor(((e - s) * 60) / Number(slot)), 0);
-                    return `About ${perDay} patients a day on ${p.days.map((d) => WEEKDAYS[d]!.slice(0, 3)).join(', ')}.`;
+                    return `About ${plural(perDay, 'patient')} a day on ${p.days.map((d) => WEEKDAYS[d]!.slice(0, 3)).join(', ')}.`;
                   })()}
                 </span>
               </div>
@@ -207,7 +207,7 @@ export default function DoctorOnboarding() {
             <ul className="ob-check">
               <li className="done">Profile and qualifications</li>
               <li className="done">{me.channels.map((c) => CHANNEL[c]).join(' & ')} ready</li>
-              <li className={me.availability.length ? 'done' : undefined}>{me.availability.length ? `Hours set · ${hoursLine(me.availability)}` : 'Consulting hours missing'}</li>
+              <li className={me.availability.length ? 'done' : undefined}>{me.availability.length ? `Hours set, ${hoursLine(me.availability)}` : 'Consulting hours missing'}</li>
             </ul>
           </section>
         ) : null}

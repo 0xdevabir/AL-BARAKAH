@@ -40,7 +40,7 @@ export default function LiveDeliveries() {
   if (data.pharmacy) pins.push({ id: 'store', point: data.pharmacy, kind: 'store', title: 'Pharmacy' });
   const riderSeen = new Set<string>();
   for (const o of orders) {
-    if (o.destination) pins.push({ id: `d-${o.id}`, point: o.destination, kind: 'home', label: o.code.slice(-4), active: sel === o.id, muted: !!sel && sel !== o.id, title: `${o.code} · ${o.area}`, onClick: () => setSel(o.id) });
+    if (o.destination) pins.push({ id: `d-${o.id}`, point: o.destination, kind: 'home', label: o.code.slice(-4), active: sel === o.id, muted: !!sel && sel !== o.id, title: `${o.code}, ${o.area}`, onClick: () => setSel(o.id) });
     if (o.rider && o.location && !riderSeen.has(o.rider.id)) {
       riderSeen.add(o.rider.id);
       pins.push({
@@ -51,7 +51,7 @@ export default function LiveDeliveries() {
         label: o.rider.name.split(' ')[0],
         muted: now - new Date(o.location.at).getTime() > STALE_MS,
         active: sel === o.id,
-        title: `${o.rider.name} · seen ${fmtRelative(o.location.at, now)}`,
+        title: `${o.rider.name}, seen ${fmtRelative(o.location.at, now)}`,
         onClick: () => setSel(o.id),
       });
     }
@@ -86,13 +86,13 @@ export default function LiveDeliveries() {
                     <span className="cell-sub">
                       {o.rider ? (
                         <>
-                          {o.rider.name} · <a href={telLink(o.rider.phone)} onClick={(e) => e.stopPropagation()}>{o.rider.phone}</a>
-                          {o.rider && !o.riderAccepted ? ' · not accepted yet' : ''}
-                          {o.location ? ` · GPS ${fmtRelative(o.location.at, now)}${stale ? ' (stale)' : ''}` : ' · no GPS'}
+                          {o.rider.name}, <a href={telLink(o.rider.phone)} onClick={(e) => e.stopPropagation()}>{o.rider.phone}</a>
+                          {o.rider && !o.riderAccepted ? ', not accepted yet' : ''}
+                          {o.location ? `, GPS ${fmtRelative(o.location.at, now)}${stale ? ' (stale)' : ''}` : ', no GPS'}
                         </>
                       ) : 'No rider assigned'}
                     </span>
-                    {o.promisedBy ? <span className={`cell-sub${o.late ? ' bad' : ''}`}>{o.late ? 'Late — promised ' : 'Promised by '}{fmtTime(o.promisedBy)}{o.type === 'EMERGENCY' ? ' · urgent' : ''}</span> : null}
+                    {o.promisedBy ? <span className={`cell-sub${o.late ? ' bad' : ''}`}>{o.late ? 'Late — promised ' : 'Promised by '}{fmtTime(o.promisedBy)}{o.type === 'EMERGENCY' ? ', urgent' : ''}</span> : null}
                   </span>
                   <span className="row" style={{ gap: 6 }}>
                     <span className={`chip ${statusTone(o.status)}`}>{statusLabel(o.status)}</span>

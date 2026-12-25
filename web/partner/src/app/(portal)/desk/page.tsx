@@ -103,10 +103,10 @@ export default function DeskPage() {
                           {l.stage !== 'waiting' && r.doctor ? <Face name={r.doctor} photo={r.doctorPhoto} className="ticket-doc" /> : null}
                         </span>
                         <span className="grow" style={{ minWidth: 0 }}>
-                          <strong>{r.patientName ?? noun}{r.memberId ? <small className="mono"> · {r.memberId}</small> : null}</strong>
+                          <strong>{r.patientName ?? noun}{r.memberId ? <small className="mono"> {r.memberId}</small> : null}</strong>
                           <small>
                             {r.areaLabel}
-                            {l.stage === 'waiting' ? ` · waiting ${since(r.createdAt, now)}` : l.stage === 'live' ? ` · ${r.doctor ?? 'Doctor'}` : ` · ${fmtTime(r.createdAt)}`}
+                            {l.stage === 'waiting' ? `, waiting ${since(r.createdAt, now)}` : l.stage === 'live' ? `, ${r.doctor ?? 'Doctor'}` : `, ${fmtTime(r.createdAt)}`}
                           </small>
                         </span>
                         {l.stage === 'live' ? <span className="ticket-tag live">Open</span> : l.stage === 'done' ? <span className="ticket-tag done"><Tick /></span> : <span className="ticket-pulse" aria-hidden="true" />}

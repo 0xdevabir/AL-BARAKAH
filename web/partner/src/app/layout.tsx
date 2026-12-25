@@ -7,7 +7,7 @@ import './centre.css';
 import './admin.css';
 
 export const metadata: Metadata = {
-  title: 'Doctor desk · BarakaBari partners',
+  title: 'BarakaBari partner desk',
   description: 'Send patients to a verified doctor on a call from your medical centre.',
   robots: { index: false, follow: false },
 };

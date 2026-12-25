@@ -137,7 +137,7 @@ export function clearDraft(id: string) {
 
 export function savedLabel(d: Pick<VisitDraft, 'saving' | 'offline' | 'serverAt' | 'localAt'>) {
   if (d.saving) return { text: 'Saving…', ok: false };
-  if (d.offline) return { text: 'Saved on this device · will sync when online', ok: false };
+  if (d.offline) return { text: 'Saved on this device, will sync when online', ok: false };
   if (d.serverAt) return { text: `✓ Saved ${new Date(d.serverAt).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`, ok: true };
   return { text: d.localAt ? '✓ Saved on this device' : '', ok: !!d.localAt };
 }

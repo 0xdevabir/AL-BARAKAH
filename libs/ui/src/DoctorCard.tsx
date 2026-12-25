@@ -51,6 +51,24 @@ export const StarIcon = ({ size = 14 }: { size?: number }) => (
   <svg viewBox="0 0 16 16" width={size} height={size} aria-hidden="true" className="star-icon"><path fill="currentColor" d="M7.200 1.300a.9.9 0 0 1 1.600 0l1.700 3.500 3.900.6c.7.1 1 1 .5 1.500l-2.800 2.700.7 3.800c.1.700-.7 1.300-1.300.9L8 12.500l-3.500 1.800c-.6.4-1.400-.2-1.300-.9l.7-3.800L1.100 6.900c-.5-.5-.2-1.400.5-1.500l3.900-.6 1.700-3.500Z" /></svg>
 );
 
+/** A score out of five, drawn. */
+export function Stars({ n, size = 14 }: { n: number; size?: number }) {
+  return (
+    <span className="stars-row" role="img" aria-label={`${n} out of 5`}>
+      {[1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= n ? 'on' : undefined}><StarIcon size={size} /></span>)}
+    </span>
+  );
+}
+
+/** An average with its star: "4.8 (12)". */
+export function Rating({ value, count }: { value: number; count?: number }) {
+  return (
+    <span className="rating" role="img" aria-label={`Rated ${value.toFixed(1)} out of 5${count ? ` by ${count}` : ''}`}>
+      <StarIcon size={14} />{value.toFixed(1)}{count ? <small>({count})</small> : null}
+    </span>
+  );
+}
+
 /** A stable colour per doctor, from a set far enough apart that neighbours in a list do not look alike. */
 const HUES = [212, 176, 262, 334, 24, 146, 194, 44];
 export function doctorHue(id: string) {

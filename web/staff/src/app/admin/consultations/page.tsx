@@ -2,8 +2,9 @@
 
 import { type CallChannel, CHANNEL } from '@/lib/doctor';
 import { formatTk } from '@albarakah/domain';
-import { confirmAction, EmptyState, fmtWhen, invalidate, LargeTitle, SearchField, Segmented, SkeletonList, statusLabel, statusTone, toast } from '@albarakah/ui';
-import { useDeferredValue, useState } from 'react';
+import { confirmAction, EmptyState, fmtWhen, invalidate, LargeTitle, SearchField, Segmented, SkeletonList, statusLabel, statusTone, toast, plural } from '@albarakah/ui';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { message } from '@/lib/app';
 
@@ -17,7 +18,16 @@ interface Row {
 type View = 'upcoming' | 'past' | 'refund';
 
 export default function ConsultationsPage() {
-  const [view, setView] = useState<View>('upcoming');
+  return (
+    <Suspense fallback={<SkeletonList rows={6} />}>
+      <Consultations />
+    </Suspense>
+  );
+}
+
+function Consultations() {
+  const params = useSearchParams();
+  const [view, setView] = useState<View>(params.get('view') === 'refund' ? 'refund' : 'upcoming');
   const [q, setQ] = useState('');
   const dq = useDeferredValue(q.trim().toLowerCase());
   const { data, pending } = useGet<Row[]>('/admin/consultations', { pollMs: 60_000 });
@@ -64,7 +74,11 @@ export default function ConsultationsPage() {
       </div>
       {pending ? <SkeletonList rows={6} /> : null}
       {data && !rows.length ? (
-        <EmptyState icon={view === 'refund' ? 'check' : 'stetho'} title={view === 'refund' ? 'No refunds due' : 'Nothing here'} />
+        <EmptyState icon={view === 'refund' ? 'check' : 'stetho'} title={dq ? 'No matches' : view === 'refund' ? 'No refunds due' : view === 'upcoming' ? 'No visits booked' : 'No past visits'}
+          action={!dq && view === 'upcoming' && data.length ? <button className="btn small" onClick={() => setView('past')}>See past visits</button> : undefined}
+        >
+          {dq ? 'Try a different code, patient or doctor.' : view === 'upcoming' ? 'New bookings appear here as patients make them.' : null}
+        </EmptyState>
       ) : null}
       {rows.length ? (
         <div className="group cv">
@@ -77,16 +91,16 @@ export default function ConsultationsPage() {
                     {c.patientName || c.customer.name} <span className="muted small">{c.doctor ? `with ${c.doctor.user.name}` : c.status === 'CONFIRMED' ? 'waiting for a doctor' : 'no doctor'}</span>
                   </strong>
                   <span className="cell-sub">
-                    {fmtWhen(c.startsAt)} · {c.kind === 'INSTANT' ? 'Instant · ' : ''}{CHANNEL[c.channel]} · <span className="mono">{c.code}</span>
-                    {c.organization ? ` · ${c.organization.name}` : ''}
-                    {paid?.trxId ? ` · bKash ${paid.trxId}` : ''}
-                    {c.cancelledBy ? ` · cancelled by ${c.cancelledBy.toLowerCase()}${c.cancelReason ? `: “${c.cancelReason}”` : ''}` : ''}
-                    {c.rating ? ` · ${'★'.repeat(c.rating)}${c.review ? ` “${c.review}”` : ''}` : ''}
+                    {fmtWhen(c.startsAt)}, {c.kind === 'INSTANT' ? 'Instant, ' : ''}{CHANNEL[c.channel]}, <span className="mono">{c.code}</span>
+                    {c.organization ? `, ${c.organization.name}` : ''}
+                    {paid?.trxId ? `, bKash ${paid.trxId}` : ''}
+                    {c.cancelledBy ? `, cancelled by ${c.cancelledBy.toLowerCase()}${c.cancelReason ? `: “${c.cancelReason}”` : ''}` : ''}
+                    {c.rating ? `, rated ${c.rating} of 5${c.review ? ` “${c.review}”` : ''}` : ''}
                   </span>
                 </span>
                 <span className="cell-end">
                   <span className={`chip ${statusTone(c.status)}`}>{statusLabel(c.status)}</span>
-                  <span className="small mono">{formatTk(c.feePoisha)}{c.payments.some((p) => p.status === 'REFUNDED') ? ' · refunded' : ''}</span>
+                  <span className="small mono">{formatTk(c.feePoisha)}{c.payments.some((p) => p.status === 'REFUNDED') ? ', refunded' : ''}</span>
                   {paid && (view === 'refund' || c.status === 'NO_SHOW') ? (
                     <button className="btn small danger" onClick={() => void refund(c, paid.id)}>Refund</button>
                   ) : null}

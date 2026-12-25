@@ -73,3 +73,33 @@ describe('core health', () => {
     expect(json.some((c: { id: string }) => c.id === categoryId)).toBe(true);
   });
 });
+
+describe('refunding an order', () => {
+  it('is listed until it is paid back, and a repeated bKash callback cannot undo it', async () => {
+    const admin = await actor('ADMIN');
+    const customer = await actor('CUSTOMER');
+    const tag = uniq();
+    const order = await prisma.order.create({
+      data: {
+        code: `T-${tag}`.toUpperCase(), customerId: customer.id, idempotencyKey: tag, type: 'NORMAL', zoneId, emergencyFeePoisha: 0, status: 'FAILED', paymentMethod: 'BKASH', paymentStatus: 'PAID',
+        addressSnapshot: { line: 'House 1' }, subtotalPoisha: 10_000, deliveryFeePoisha: 4000, totalPoisha: 14_000, riderPayoutPoisha: 3000, promisedBy: new Date(),
+      },
+    });
+    const payment = await prisma.payment.create({
+      data: { purpose: 'ORDER', userId: customer.id, orderId: order.id, amountPoisha: 14_000, status: 'PAID', trxId: `TRX${tag}`, providerPaymentId: `fake_${tag}` },
+    });
+    const due = async () => ((await call('GET', `/admin/orders?refund=1&q=${order.code}`, admin)).json as { id: string }[]).length;
+    expect(await due()).toBe(1);
+    // Each range is cached for 20 seconds on its own, so before and after read different ones.
+    const before = (await call('GET', '/admin/dashboard?days=7', admin)).json.kpis.orderRefunds;
+    expect((await call('POST', `/payments/${payment.id}/refund`, customer)).status).toBe(403);
+    expect((await call('POST', `/payments/${payment.id}/refund`, admin)).status).toBe(201);
+    expect(await due()).toBe(0);
+    expect((await call('GET', '/admin/dashboard?days=30', admin)).json.kpis.orderRefunds).toBe(before - 1);
+
+    await call('GET', `/payments/bkash/callback?paymentID=${payment.providerPaymentId}&status=success`);
+    expect((await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).status).toBe('REFUNDED');
+    const again = await call('PATCH', `/admin/orders/${order.id}/status`, admin, { to: 'ASSIGNED', riderId: (await actor('RIDER')).id });
+    expect(again.json.code ?? again.json.error?.code, JSON.stringify(again.json)).toBe('ORDER_REFUNDED');
+  });
+});

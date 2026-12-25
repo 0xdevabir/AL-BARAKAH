@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { fmtTime, fmtWeekday, hasPoint, Link, Segmented, Sheet } from '@albarakah/ui';
+import { fmtTime, fmtWeekday, hasPoint, Link, Segmented, Sheet, Icon } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
@@ -126,7 +126,7 @@ export default function PrescriptionOrderPage() {
           <strong>{uploading ? 'Uploading…' : prescriptionKey ? 'Prescription added' : file ? file.name : 'Take a photo or choose a file'}</strong>
           <span className="muted small">{prescriptionKey ? 'Tap to replace' : 'JPEG, PNG, WebP or PDF under 8 MB'}</span>
         </span>
-        {prescriptionKey ? <span className="chip ok">✓</span> : null}
+        {prescriptionKey ? <Icon name="check" size={20} /> : null}
       </label>
 
       <h2 className="section-title">Deliver to</h2>

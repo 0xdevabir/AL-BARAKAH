@@ -1,6 +1,6 @@
 'use client';
 
-import { BarList, EmptyState, fmtDay, fmtRelative, initials, LargeTitle, SearchField, Segmented, SkeletonList, StatTile, useRouter } from '@albarakah/ui';
+import { BarList, EmptyState, fmtDay, fmtRelative, initials, LargeTitle, SearchField, Segmented, SkeletonList, StatTile, useRouter, Stars, Rating } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { History } from '@/components/Consult';
@@ -90,7 +90,7 @@ function DoctorPatients() {
   return (
     <>
       <LargeTitle
-        sub={data ? `${data.length} patient${data.length === 1 ? '' : 's'} · ${counts.returning} returning` : undefined}
+        sub={data ? `${data.length} patient${data.length === 1 ? '' : 's'}, ${counts.returning} returning` : undefined}
         action={data?.length ? <button type="button" className="btn small ghost" onClick={exportCsv}>Export CSV</button> : undefined}
       >
         Patients
@@ -100,7 +100,7 @@ function DoctorPatients() {
         <div className="hscroll chips-row" role="tablist" aria-label="Filter">
           {FILTERS.map((f) => (
             <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} className={`chip${filter === f.value ? ' live' : ''}`} onClick={() => setFilter(f.value)}>
-              {f.label}{counts[f.value] ? ` · ${counts[f.value]}` : ''}
+              {f.label}{counts[f.value] ? <> <b>{counts[f.value]}</b></> : null}
             </button>
           ))}
         </div>
@@ -122,18 +122,20 @@ function DoctorPatients() {
               <button key={p.id} type="button" className="press" onClick={() => router.push(`/doctor/patients?id=${p.id}`)}>
                 <span className="avatar" aria-hidden="true">{initials(p.name)}</span>
                 <span className="cell-main">
-                  <strong>{p.name}{facts(p) ? <span className="muted small"> · {facts(p)}</span> : null}</strong>
+                  <strong>{p.name}{facts(p) ? <span className="muted small">, {facts(p)}</span> : null}</strong>
                   <span className="cell-sub">
-                    {p.lastDiagnosis || 'No diagnosis recorded'} · {p.visits} visit{p.visits === 1 ? '' : 's'}
-                    {p.lastVisit ? ` · last ${fmtRelative(p.lastVisit)}` : ''}
+                    {p.lastDiagnosis || 'No diagnosis recorded'}, {p.visits} visit{p.visits === 1 ? '' : 's'}
+                    {p.lastVisit ? `, last ${fmtRelative(p.lastVisit)}` : ''}
                   </span>
                 </span>
+                <span className="row-tags">
                 {p.allergies.trim() ? <span className="chip bad" title={`Allergies: ${p.allergies}`}>Allergy</span> : null}
                 {p.nextVisit ? (
                   <span className="chip ok">Booked {fmtDay(p.nextVisit)}</span>
                 ) : p.followUpDue ? (
                   <span className={`chip ${overdue ? 'warn' : ''}`}>Follow-up {overdue ? 'overdue' : fmtDay(p.followUpDue)}</span>
                 ) : null}
+                </span>
                 <span className="chev" />
               </button>
             );
@@ -166,7 +168,7 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
             <span className="grow">
               <h1>{data.patient.name || 'Patient'}</h1>
               <span className="muted small">
-                {[...profile, data.patient.since ? `with BarakaBari since ${fmtDay(data.patient.since)}` : ''].filter(Boolean).join(' · ')}
+                {[...profile, data.patient.since ? `with BarakaBari since ${fmtDay(data.patient.since)}` : ''].filter(Boolean).join(', ')}
               </span>
             </span>
             {phone ? (
@@ -189,7 +191,7 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
             <StatTile label="Visits" value={data.stats.visits} hint={`${data.stats.completed} completed`} />
             <StatTile label="No-shows" value={data.stats.noShows} tone={data.stats.noShows > 1 ? 'warn' : undefined} />
             <StatTile label="Medicines given" value={data.medicines.length} />
-            <StatTile label="Their rating" value={data.stats.rating ? `★ ${data.stats.rating.toFixed(1)}` : '—'} />
+            <StatTile label="Their rating" value={data.stats.rating ? <Rating value={data.stats.rating} /> : '—'} />
           </div>
           {row?.nextVisit ? <p className="notice ok" style={{ marginTop: 12 }}>Next visit booked for {fmtDay(row.nextVisit)}.</p>
             : row?.followUpDue ? <p className="notice" style={{ marginTop: 12 }}>You asked for a follow-up by {fmtDay(row.followUpDue)}; it is not booked yet.</p> : null}
@@ -208,10 +210,10 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
                     <span className="cell-main">
                       <strong>{m.medicine}</strong>
                       <span className="cell-sub">
-                        Last: {[m.lastDose, m.lastFrequency && `${m.lastFrequency}${freqLabel(m.lastFrequency) ? ` (${freqLabel(m.lastFrequency)})` : ''}`].filter(Boolean).join(' · ') || '—'} · {fmtDay(m.last)}
+                        Last: {[m.lastDose, m.lastFrequency && `${m.lastFrequency}${freqLabel(m.lastFrequency) ? ` (${freqLabel(m.lastFrequency)})` : ''}`].filter(Boolean).join(', ') || '—'}, {fmtDay(m.last)}
                       </span>
                     </span>
-                    <span className={`chip${m.times > 2 ? ' warn' : ''}`}>{m.times}×</span>
+                    <span className={`chip${m.times > 2 ? ' warn' : ''}`}>{m.times === 1 ? 'Once' : `${m.times} times`}</span>
                   </div>
                 ))}
               </div>
@@ -222,14 +224,14 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
             <div className="stack">
               <div className="panel">
                 <div className="panel-title"><strong>Treated for</strong></div>
-                {data.diagnoses.length ? <BarList items={data.diagnoses} format={(n) => `${n}×`} /> : <p className="muted small">No diagnoses recorded.</p>}
+                {data.diagnoses.length ? <BarList items={data.diagnoses}  /> : <p className="muted small">No diagnoses recorded.</p>}
               </div>
               <div className="panel">
                 <div className="panel-title"><strong>What they said</strong></div>
                 {data.reviews.length ? (
                   <ul className="reviews">
                     {data.reviews.map((r) => (
-                      <li key={r.at}><span className="review-stars" aria-label={`${r.rating} stars`}>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span> <span className="muted small">{fmtDay(r.at)}</span><p>{r.review}</p></li>
+                      <li key={r.at}><Stars n={r.rating} /> <span className="muted small">{fmtDay(r.at)}</span><p>{r.review}</p></li>
                     ))}
                   </ul>
                 ) : <p className="muted small">No written reviews.</p>}

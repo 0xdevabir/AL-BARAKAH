@@ -184,11 +184,11 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
         <span className="rec" aria-hidden="true" />
         <span className="grow" style={{ minWidth: 0 }}>
           <strong>{b ? patientOf(b) : error ? 'Visit' : 'Loading…'}</strong>
-          <small>{b ? `${b.code} · ${b.status === 'CONFIRMED' ? `${fmtTime(b.startsAt)}–${fmtTime(b.endsAt)}` : b.status === 'COMPLETED' ? 'Completed' : 'Closed'}` : 'Notes and prescription'}</small>
+          <small>{b ? `${b.code}, ${b.status === 'CONFIRMED' ? `${fmtTime(b.startsAt)}–${fmtTime(b.endsAt)}` : b.status === 'COMPLETED' ? 'Completed' : 'Closed'}` : 'Notes and prescription'}</small>
         </span>
-        {canPop && !pip ? <button type="button" className="vdock-btn" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}>⧉</button> : null}
-        {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => setMin((m) => !m)}>{min ? '▢' : '–'}</button> : null}
-        <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}>×</button>
+        {canPop && !pip ? <button type="button" className="vdock-btn" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}><Icon name="open" size={16} /></button> : null}
+        {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => setMin((m) => !m)}><Icon name={min ? 'up' : 'minus'} size={16} /></button> : null}
+        <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}><Icon name="close" size={16} /></button>
       </div>
       {ringable ? (
         <CallPanel
@@ -204,7 +204,7 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
       {min ? null : (
         <>
           <div className="vdock-tabs" role="tablist">
-            {([['rx', '℞ Rx'], ['notes', 'Notes'], ['files', 'Patient'], ['chat', 'Chat']] as const).map(([k, label]) => (
+            {([['rx', 'Rx'], ['notes', 'Notes'], ['files', 'Patient'], ['chat', 'Chat']] as const).map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {label}
                 {k === 'chat' && chatUnread ? <span className="badge">{chatUnread}</span> : null}
@@ -213,7 +213,7 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
           </div>
           {outside ? (
             <div className="vdock-call">
-              <span className="grow">{outside.label}{b?.nextCall ? ` · ${fmtTime(b.nextCall.startsAt)}` : ''}</span>
+              <span className="grow">{outside.label}{b?.nextCall ? `, ${fmtTime(b.nextCall.startsAt)}` : ''}</span>
               <a className="btn small" href={outside.href} target="_blank" rel="noreferrer">Open</a>
             </div>
           ) : null}
@@ -280,7 +280,7 @@ function NotesPad({ id, startsAt }: { id: string; startsAt: string }) {
   }
   const stamp = () => {
     const mins = Math.max(0, Math.round((Date.now() - new Date(startsAt).getTime()) / 60_000));
-    insert(`${draft.notes && !draft.notes.endsWith('\n') ? '\n' : ''}[${fmtTime(new Date())} · ${mins} min] `);
+    insert(`${draft.notes && !draft.notes.endsWith('\n') ? '\n' : ''}[${fmtTime(new Date())}, ${mins} min] `);
   };
 
   return (

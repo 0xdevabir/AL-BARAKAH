@@ -104,7 +104,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
           {opts.canReschedule ? (
             <button className="row between" type="button" onClick={() => setMoving(true)} disabled={busy}>
               <span>Change the time</span>
-              <span className="muted small">{opts.reschedulesLeft} change{opts.reschedulesLeft === 1 ? '' : 's'} left ›</span>
+              <span className="muted small">{opts.reschedulesLeft} change{opts.reschedulesLeft === 1 ? '' : 's'} left</span>
             </button>
           ) : null}
           {opts.canCancel ? (

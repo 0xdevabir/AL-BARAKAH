@@ -218,7 +218,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
         >
           Answer
         </button>
-        <button type="button" className="call-x" aria-label="Stop ringing" onClick={() => setRing(null)}>×</button>
+        <button type="button" className="call-x" aria-label="Stop ringing" onClick={() => setRing(null)}><Icon name="close" size={16} /></button>
       </dialog>
     );
   }
@@ -230,8 +230,8 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
     <div className={`call-banner${live ? '' : ' soon'}`} role="alert">
       <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
       <span className="call-text">
-        <strong>{live ? `${other} — call is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
-        <span>{m.own ? 'Video call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+        <strong>{live ? `Your call with ${other} is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
+        <span>{m.own ? 'Video call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
       </span>
       {m.own ? (
         <button
@@ -248,7 +248,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
       ) : (
         <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>Join</a>
       )}
-      <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}>×</button>
+      <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}><Icon name="close" size={16} /></button>
     </div>
   );
 }
@@ -282,7 +282,7 @@ export function CallCard({ m, now = Date.now(), actions, onOpen }: { m: Meeting;
         {/* The title names the doctor; the doctor's own list names the patient instead. */}
         <strong>{m.role === 'doctor' ? `${m.title.split(' with ')[0]} with ${m.patient.name}` : m.title}</strong>
         <span>
-          {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)} · {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
+          {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
         </span>
         <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
       </span>
@@ -450,7 +450,7 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
           <span className="avatar" aria-hidden="true">{peer?.photoUrl ? <img src={peer.photoUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : initials(peer?.name ?? '…')}</span>
           <span className="grow" style={{ minWidth: 0 }}>
             <strong>{peer?.name ?? 'Loading…'}</strong>
-            {typing ? <small className="typing">typing…</small> : <small>{peer?.role === 'doctor' ? peer.specialty ?? 'Your doctor' : 'Patient'} · private to this visit</small>}
+            {typing ? <small className="typing">typing…</small> : <small>{peer?.role === 'doctor' ? peer.specialty ?? 'Your doctor' : 'Patient'}, private to this visit</small>}
           </span>
           {phoneCode ? <button type="button" className="btn small" aria-expanded={showCode} onClick={() => setShowCode((v) => !v)}>{showCode ? 'Hide code' : 'Use my phone'}</button> : null}
         </header>
@@ -475,8 +475,8 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
                 ) : null}
                 {m.body}
                 <span className="bubble-meta">
-                  {m.viaPhone && !guest ? 'from phone · ' : ''}{fmtTime(m.createdAt)}
-                  {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? 'Read' : 'Sent'}>{m.readAt ? '✓✓' : '✓'}</span> : null}
+                  {m.viaPhone && !guest ? 'from phone, ' : ''}{fmtTime(m.createdAt)}
+                  {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? 'Read' : 'Sent'}><Icon name="check" size={12} />{m.readAt ? <Icon name="check" size={12} /> : null}</span> : null}
                 </span>
               </div>
             ))}
@@ -572,7 +572,7 @@ export function DocPages({ url, name }: { url: string; name: string }) {
       {open ? (
         <div className="doc-viewer" role="dialog" aria-modal="true" aria-label={name}>
           <div className="doc-viewer-bar">
-            <strong>{name} · {pages.length} page{pages.length === 1 ? '' : 's'}</strong>
+            <strong>{name}, {pages.length} page{pages.length === 1 ? '' : 's'}</strong>
             <a className="btn small" href={url} target="_blank" rel="noreferrer" download>Download PDF</a>
             <button type="button" className="btn small" onClick={() => setOpen(false)}>Close</button>
           </div>

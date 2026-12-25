@@ -134,7 +134,7 @@ export function ScanSheet({ open, bookingId, read = false, onClose }: { open: bo
       const { key, url } = await api.post<{ key: string; url: string }>(`${path}/upload-url`, { contentType: 'application/pdf' });
       const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'application/pdf' }, body: pdf });
       if (!put.ok) throw new Error('The upload failed. Please try again.');
-      await api.post(path, { key, contentType: 'application/pdf', name: `Scanned prescription · ${done.length} page${done.length === 1 ? '' : 's'}` });
+      await api.post(path, { key, contentType: 'application/pdf', name: `Scanned prescription, ${done.length} page${done.length === 1 ? '' : 's'}` });
       invalidate(path);
       haptic('success');
       toast(read ? 'Saved as a PDF' : 'Saved as a PDF. The patient can see it');
@@ -234,7 +234,7 @@ export function ScanSheet({ open, bookingId, read = false, onClose }: { open: bo
                 Remove page {at + 1}
               </button>
               <button type="button" className="btn primary" disabled={!!busy} onClick={() => void save()}>
-                {busy ?? (read ? 'Save & read it' : `Save PDF · ${pages.length} page${pages.length === 1 ? '' : 's'}`)}
+                {busy ?? (read ? 'Save & read it' : `Save PDF, ${pages.length} page${pages.length === 1 ? '' : 's'}`)}
               </button>
             </div>
           </>
@@ -284,7 +284,7 @@ function ReadReview({ bookingId, reading, pages, onAgain, onClose }: { bookingId
           {items.map((it, n) => (
             <div key={n} className="rx-read-item">
               <input className={mark(it.medicine)} aria-label={`Medicine ${n + 1}`} placeholder="Medicine" maxLength={160} value={it.medicine} onChange={(e) => setItem(n, { medicine: e.target.value, medicineId: undefined })} />
-              <button type="button" className="bare-btn muted" aria-label={`Remove medicine ${n + 1}`} onClick={() => setRx((r) => ({ ...r, items: r.items.filter((_, i) => i !== n) }))}>✕</button>
+              <button type="button" className="bare-btn muted" aria-label={`Remove medicine ${n + 1}`} onClick={() => setRx((r) => ({ ...r, items: r.items.filter((_, i) => i !== n) }))}><Icon name="trash" size={18} /></button>
               <input className={mark(it.dose)} aria-label="Dose" placeholder="Dose" maxLength={60} value={it.dose} onChange={(e) => setItem(n, { dose: e.target.value, medicineId: undefined })} />
               <input className={mark(it.frequency)} aria-label="How often" placeholder="1+0+1" maxLength={40} value={it.frequency} onChange={(e) => setItem(n, { frequency: e.target.value })} />
               <input className="input" aria-label="Days" placeholder="Days" inputMode="numeric" value={it.days || ''} onChange={(e) => setItem(n, { days: Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0) })} />

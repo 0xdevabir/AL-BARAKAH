@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter } from '@albarakah/ui';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -55,7 +55,7 @@ const rxText = (b: Booking) => {
     rx.diagnosis && `Diagnosis: ${rx.diagnosis}`,
     ...rx.items.map((i, n) => `${n + 1}. ${i.medicine} ${i.dose}: ${rxLine(i)}`),
     rx.advice && `Advice: ${rx.advice}`,
-    rx.followUpDays ? `Follow up in ${rx.followUpDays} days` : '',
+    rx.followUpDays ? `Follow up in ${plural(rx.followUpDays, 'day')}` : '',
   ].filter(Boolean).join('\n');
 };
 

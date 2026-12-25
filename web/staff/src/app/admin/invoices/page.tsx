@@ -87,7 +87,7 @@ export default function InvoicesPage() {
                   <button type="button" className="cell-main" style={{ background: 'none', border: 0, padding: 0, textAlign: 'left', color: 'inherit', font: 'inherit', cursor: 'pointer' }} onClick={() => setOpen(i.id)}>
                     <strong>{i.organization.name}</strong>
                     <span className="cell-sub" style={{ whiteSpace: 'normal' }}>
-                      {monthName(i.month)} · {i.sessions} visit{i.sessions === 1 ? '' : 's'} · {i.status === 'PAID'
+                      {monthName(i.month)}, {i.sessions} visit{i.sessions === 1 ? '' : 's'}, {i.status === 'PAID'
                         ? `paid ${i.paidAt ? fmtDay(i.paidAt) : ''}${i.method ? ` by ${i.method}` : ''}${i.reference ? ` (${i.reference})` : ''}`
                         : <span style={late(i) ? { color: 'var(--danger)' } : undefined}>{late(i) ? 'was due' : 'due'} {fmtDay(i.dueAt)}</span>}
                     </span>
@@ -115,7 +115,7 @@ function Bill({ id }: { id: string }) {
   return (
     <div className="stack">
       <div className="row between">
-        <span><strong>{b.organization.name}</strong><span className="muted small" style={{ display: 'block' }}>{b.number} · {monthName(b.month)}</span></span>
+        <span><strong>{b.organization.name}</strong><span className="muted small" style={{ display: 'block' }}>{b.number}, {monthName(b.month)}</span></span>
         <strong className="mono">{formatTk(b.amountPoisha)}</strong>
       </div>
       {contactName || contactPhone || contactEmail ? (
@@ -126,7 +126,7 @@ function Bill({ id }: { id: string }) {
       <div className="group">
         {b.visits.map((v) => (
           <div key={v.id}>
-            <span className="cell-main"><strong>{v.patientName ?? 'Patient'}</strong><span className="cell-sub">{fmtDay(v.createdAt)} · {v.areaLabel}{v.doctor ? ` · ${v.doctor}` : ''} · {v.code}</span></span>
+            <span className="cell-main"><strong>{v.patientName ?? 'Patient'}</strong><span className="cell-sub">{fmtDay(v.createdAt)}, {v.areaLabel}{v.doctor ? `, ${v.doctor}` : ''}, {v.code}</span></span>
             <span className="cell-end mono">{formatTk(v.feePoisha)}</span>
           </div>
         ))}

@@ -62,5 +62,5 @@ export function announceRxAdded(added: number, total: number) {
     return;
   }
   haptic('success');
-  toast(added < total ? `Added ${added} of ${total} medicines · the rest are unavailable` : 'Prescription added to cart');
+  toast(added < total ? `Added ${added} of ${total} medicines. The rest are unavailable` : 'Prescription added to cart');
 }

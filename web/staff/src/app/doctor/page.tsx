@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtTime, initials, LargeTitle, Link, SkeletonList, StatTile } from '@albarakah/ui';
+import { EmptyState, fmtTime, initials, LargeTitle, Link, Rating, SkeletonList, StatTile, plural } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
 import { openCommand } from '@/components/DoctorCommand';
@@ -17,7 +17,7 @@ function countdown(ms: number) {
   const m = Math.ceil(ms / 60_000);
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h} h ${m % 60} min` : `${Math.round(h / 24)} days`;
+  return h < 24 ? `${h} h ${m % 60} min` : plural(Math.round(h / 24), 'day');
 }
 
 const dhakaDay = (d: string | number | Date) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
@@ -79,27 +79,27 @@ export default function DoctorToday() {
       {me ? <LiveBoard me={me} /> : null}
       {queue?.length ? (
         <>
-          <p className="group-label">Waiting for you · {queue.length}</p>
+          <p className="group-label">Waiting for you <b>{queue.length}</b></p>
           <QueueList items={queue} responseMinutes={pub?.instantResponseMinutes} />
         </>
       ) : null}
 
       {s && !s.hasAvailability && me?.tier !== 'INTERN' ? (
         <Link href="/doctor/availability" className="notice bad row" style={{ gap: 10 }}>
-          <Icon name="clock" size={18} /> <span className="grow">Patients cannot book you until you set your hours.</span> ›
+          <Icon name="clock" size={18} /> <span className="grow">Patients cannot book you until you set your hours.</span> <Icon name="next" size={16} />
         </Link>
       ) : null}
       {toClose.length ? (
         <button type="button" className="notice row press" style={{ gap: 10, width: '100%', marginTop: 10 }} onClick={() => setOpen(toClose[0]!)}>
           <Icon name="doc" size={18} />
-          <span className="grow" style={{ textAlign: 'left' }}>{toClose.length === 1 ? '1 visit needs closing' : `${toClose.length} visits need closing`} — write the ℞ or mark no-show</span> ›
+          <span className="grow" style={{ textAlign: 'left' }}>{toClose.length === 1 ? '1 visit needs closing' : `${toClose.length} visits need closing`}. Write the ℞ or mark a no-show.</span> <Icon name="next" size={16} />
         </button>
       ) : null}
 
       {followUps ? (
         <Link href="/doctor/patients?filter=followup" className="notice row press" style={{ gap: 10, marginTop: 10 }}>
           <Icon name="users" size={18} />
-          <span className="grow">{followUps === 1 ? '1 patient is' : `${followUps} patients are`} past the follow-up you asked for and have not booked</span> ›
+          <span className="grow">{followUps === 1 ? '1 patient is' : `${followUps} patients are`} past the follow-up you asked for and have not booked</span> <Icon name="next" size={16} />
         </Link>
       ) : null}
 
@@ -107,18 +107,18 @@ export default function DoctorToday() {
         <div className={`hero-card next-hero${inCall ? ' live' : ''}`} style={{ marginTop: 12 }}>
           <div className="row between" style={{ alignItems: 'flex-start' }}>
             <span>
-              <span className="muted small">{inCall ? 'In progress' : 'Next patient'} · {CHANNEL[next.channel]}</span>
+              <span className="muted small">{inCall ? 'In progress' : 'Next patient'}</span>
               <div className="big-num">{inCall ? 'Now' : countdown(toStart)}</div>
             </span>
             <span className="hero-avatar" aria-hidden="true">{initials(patientOf(next))}</span>
           </div>
           <strong>{patientOf(next)}</strong>
           <span className="muted small" style={{ display: 'block' }}>
-            {fmtTime(next.startsAt)} – {fmtTime(next.endsAt)}{next.reason ? ` · “${next.reason}”` : ''}
+            {fmtTime(next.startsAt)} – {fmtTime(next.endsAt)}{next.reason ? `, “${next.reason}”` : ''}
           </span>
           <ol className="hero-steps" aria-label="Steps">
             {['Review', 'Call', 'Write ℞'].map((t, i) => (
-              <li key={t} className={i < nextStep ? 'done' : i === nextStep ? 'now' : undefined}>{i < nextStep ? '✓ ' : ''}{t}</li>
+              <li key={t} className={i < nextStep ? 'done' : i === nextStep ? 'now' : undefined}>{i < nextStep ? <Icon name="check" size={14} /> : null}{t}</li>
             ))}
           </ol>
           <div className="actions" style={{ marginTop: 12 }}>
@@ -131,9 +131,9 @@ export default function DoctorToday() {
       {s ? (
         <div className="stats" style={{ marginTop: 14 }}>
           <StatTile label="Left today" value={leftToday} hint={`${s.today} booked`} />
-          <StatTile label="Seen this month" value={s.completedMonth} />
-          <StatTile label="Earned this month" value={formatTk(s.earnedMonthPoisha)} />
-          <StatTile label="No-show rate" value={closed ? pct(s.noShowMonth / closed) : '—'} tone={closed && s.noShowMonth / closed > 0.2 ? 'warn' : undefined} hint={`${s.patients} patients${s.ratings && s.rating ? ` · ★ ${s.rating.toFixed(1)} (${s.ratings})` : ''}`} />
+          <StatTile label="Seen this month" value={s.completedMonth} hint={s.ratings && s.rating ? <Rating value={s.rating} count={s.ratings} /> : undefined} />
+          <StatTile label="Earned this month" value={formatTk(s.earnedMonthPoisha)} hint="Your share" />
+          <StatTile label="No-show rate" value={closed ? pct(s.noShowMonth / closed) : '—'} tone={closed && s.noShowMonth / closed > 0.2 ? 'warn' : undefined} hint={`${s.patients} patient${s.patients === 1 ? '' : 's'} so far`} />
         </div>
       ) : null}
 
@@ -143,7 +143,7 @@ export default function DoctorToday() {
           <button key={w.key} type="button" role="tab" aria-selected={day === w.key} className={`week-day${day === w.key ? ' on' : ''}`} onClick={() => setDay(w.key)}>
             <span>{i === 0 ? 'Today' : weekday(w.at)}</span>
             <strong>{dateNum(w.at)}</strong>
-            <i className={w.count ? 'has' : undefined}>{w.count || '·'}</i>
+            <i className={w.count ? 'has' : undefined}>{w.count || ''}</i>
           </button>
         ))}
       </div>
@@ -169,7 +169,7 @@ export default function DoctorToday() {
                   <span className={`cell-icon${nowOn ? ' live' : ''}`}><Icon name="phone" size={18} /></span>
                   <span className="cell-main">
                     <strong>{patientOf(b)}</strong>
-                    <span className="cell-sub">{b.reason || CHANNEL[b.channel]} · until {fmtTime(b.endsAt)}</span>
+                    <span className="cell-sub">{b.reason || CHANNEL[b.channel]}, until {fmtTime(b.endsAt)}</span>
                   </span>
                   {nowOn ? <span className="chip live">Now</span> : past ? <span className="chip warn">To close</span> : null}
                 </button>

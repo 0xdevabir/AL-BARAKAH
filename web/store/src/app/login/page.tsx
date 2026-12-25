@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, Segmented } from '@albarakah/ui';
+import { ApiError, Segmented, Icon } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -393,7 +393,7 @@ export default function LoginPage() {
             </div>
             {mode !== 'login' && (
               <span className={`field-hint${password.length >= 8 ? ' ok' : ''}`}>
-                {password.length >= 8 ? '✓ ' : ''}At least 8 characters.
+                {password.length >= 8 ? <Icon name="check" size={14} /> : null}At least 8 characters.
               </span>
             )}
           </div>
@@ -404,7 +404,7 @@ export default function LoginPage() {
             <p>{error.message}</p>
             {redirect && redirect.mode !== mode && (
               <button type="button" className="link-btn" onClick={() => switchTo(redirect.mode)}>
-                {redirect.label} →
+                {redirect.label}
               </button>
             )}
           </div>
@@ -428,7 +428,7 @@ export default function LoginPage() {
         {mode === 'reset' && !sent && (
           <div className="login-links">
             <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('login')}>
-              ← Back to sign in
+              Back to sign in
             </button>
           </div>
         )}

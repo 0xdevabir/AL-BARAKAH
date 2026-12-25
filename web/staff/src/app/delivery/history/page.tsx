@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtDay, fmtTime, LargeTitle, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { EmptyState, fmtDay, fmtTime, LargeTitle, SkeletonList, statusLabel, statusTone, Stars } from '@albarakah/ui';
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import type { AddressSnap } from '@/lib/types';
@@ -39,9 +39,9 @@ export default function RiderHistory() {
                   <span className="cell-main">
                     <strong className="mono">{r.code}</strong>
                     <span className="cell-sub">
-                      {fmtTime(at)} · {r.addressSnapshot.zone ?? r.addressSnapshot.line}
-                      {r.status === 'DELIVERED' ? (onTime ? ' · on time' : ' · late') : ''}
-                      {r.rating ? ` · ${'★'.repeat(r.rating)}` : ''}
+                      {fmtTime(at)}, {r.addressSnapshot.zone ?? r.addressSnapshot.line}
+                      {r.status === 'DELIVERED' ? (onTime ? ', on time' : ', late') : ''}
+                      {r.rating ? <> <Stars n={r.rating} size={12} /></> : null}
                     </span>
                   </span>
                   <span className="cell-end">

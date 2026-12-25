@@ -61,7 +61,7 @@ export function QueueList({ items, responseMinutes = 10, readOnly }: { items: Qu
             <span className="cell-main">
               <strong>{q.customer.name || 'Patient'}</strong>
               <span className="cell-sub">
-                {q.kind === 'INSTANT' ? `${CHANNEL[q.channel]} · now` : `${fmtWhen(q.startsAt)} – ${fmtTime(q.endsAt)} · ${CHANNEL[q.channel]}`}
+                {q.kind === 'INSTANT' ? `${CHANNEL[q.channel]}, now` : `${fmtWhen(q.startsAt)} – ${fmtTime(q.endsAt)}, ${CHANNEL[q.channel]}`}
               </span>
               {q.reason ? <span className="cell-sub">“{q.reason}”</span> : null}
               <span className="queue-tags">
@@ -124,7 +124,7 @@ export function DutyCard({ me }: { me: DoctorMe }) {
     <div className={`duty-card${on ? ' on' : ''}`}>
       <span className="cell-icon"><Icon name="bolt" size={20} /></span>
       <span className="grow">
-        <strong>{on ? 'Live — patients can reach you now' : 'Offline for instant patients'}</strong>
+        <strong>{on ? 'You are live' : 'You are offline'}</strong>
         <span className="muted small" style={{ display: 'block' }}>
           {on
             ? 'Waiting patients ring here. Tap Pick up and the call starts in this portal.'
@@ -233,7 +233,7 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
   return (
     <>
       <p className="group-label row between">
-        <span>Patients waiting now{rows.length ? ` · ${rows.length}` : ''}</span>
+        <span>Patients waiting now{rows.length ? <> <b>{rows.length}</b></> : null}</span>
         {live ? <span className={`chip${connected ? ' live' : ' warn'}`}>{connected ? 'Live' : 'Reconnecting…'}</span> : null}
       </p>
       {!rows.length ? <p className="muted small" style={{ margin: '0 0 12px' }}>Nobody is waiting. New patients ring here the moment they ask.</p> : null}
@@ -245,15 +245,15 @@ export function LiveBoard({ me }: { me: DoctorMe }) {
             <li key={r.id} className={`queue-card instant${r.overdue ? ' overdue' : ''}`}>
               <span className="pt-avatar" aria-hidden="true">{initials(r.patient)}</span>
               <span className="cell-main">
-                <strong>{r.patient}{t ? <span className="muted small"> · {t.age} y, {t.sex.toLowerCase()}</span> : null}</strong>
-                <span className="cell-sub">{r.areaLabel}{t?.symptoms.length ? ` — ${t.symptoms.join(', ')}` : ''}</span>
-                {t ? <span className="cell-sub">{DURATION_LABEL[t.duration]} · {SEVERITY_LABEL[t.severity]}</span> : null}
+                <strong>{r.patient}{t ? <span className="muted small">, {t.age} y, {t.sex.toLowerCase()}</span> : null}</strong>
+                <span className="cell-sub">{r.areaLabel}{t?.symptoms.length ? `: ${t.symptoms.join(', ')}` : ''}</span>
+                {t ? <span className="cell-sub">{DURATION_LABEL[t.duration]}, {SEVERITY_LABEL[t.severity]}</span> : null}
                 {r.reason && r.reason !== `${r.areaLabel}: ${t?.symptoms.join(', ')}` ? <span className="cell-sub">“{r.reason}”</span> : null}
                 <span className="queue-tags">
                   <span className={`chip ${r.overdue ? 'bad' : 'live'}`}><Icon name="bolt" size={14} />Waiting {waited} min</span>
                   {r.organization ? <span className="chip"><Icon name="building" size={14} />{r.organization.name}</span> : null}
                   {t?.redFlags.length ? <span className="chip bad"><Icon name="warn" size={14} />{t.redFlags.join(', ')}</span> : null}
-                  {!r.suits ? <span className="chip warn">Outside your specialty — no one else free</span> : null}
+                  {!r.suits ? <span className="chip warn">Outside your specialty, no one else is free</span> : null}
                 </span>
               </span>
               <span className="queue-actions">

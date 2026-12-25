@@ -15,10 +15,10 @@ const sortW = (w: Window[]) => [...w].sort((a, b) => a.weekday - b.weekday || a.
 
 const WORK = [6, 0, 1, 2, 3, 4];
 const PRESETS: { name: string; days: number[]; windows: [number, number][] }[] = [
-  { name: 'Evenings · Sat–Thu 5–9 pm', days: WORK, windows: [[17, 21]] },
-  { name: 'Mornings · Sat–Thu 9 am–1 pm', days: WORK, windows: [[9, 13]] },
-  { name: 'Split · 10–1 & 5–9', days: WORK, windows: [[10, 13], [17, 21]] },
-  { name: 'Weekend · Fri & Sat 10–4', days: [5, 6], windows: [[10, 16]] },
+  { name: 'Evenings, 5 to 9', days: WORK, windows: [[17, 21]] },
+  { name: 'Mornings, 9 to 1', days: WORK, windows: [[9, 13]] },
+  { name: 'Split, 10 to 1 and 5 to 9', days: WORK, windows: [[10, 13], [17, 21]] },
+  { name: 'Weekend, 10 to 4', days: [5, 6], windows: [[10, 16]] },
 ];
 // The week grid shows 7 am to midnight.
 const pos = (min: number) => Math.min(100, Math.max(0, ((min - 7 * 60) / (17 * 60)) * 100));
@@ -143,7 +143,7 @@ export default function Availability() {
                         <select className="input select" aria-label="Slot length" value={x.slotMinutes} onChange={(e) => update(i, { slotMinutes: Number(e.target.value) })}>
                           {SLOTS.map((m) => <option key={m} value={m}>{m} min</option>)}
                         </select>
-                        <button className="bare-btn muted" aria-label="Remove window" onClick={() => setW(w.filter((_, n) => n !== i))}>✕</button>
+                        <button type="button" className="icon-btn" aria-label="Remove these hours" onClick={() => setW(w.filter((_, n) => n !== i))}><Icon name="trash" size={18} /></button>
                       </div>
                     ))}
                     <button className="btn small ghost" onClick={() => add(day)}><Icon name="plus" size={16} /> Add hours</button>
