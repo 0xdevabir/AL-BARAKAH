@@ -51,8 +51,8 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [ ] Android: safe areas, back button, haptics, push
 
 ## 6. Doctor portal
-- [ ] `/doctor`, bookings, visit panel, prescription writer, photo reading
-- [ ] Patients, availability, earnings, insights, inbox, profile
+- [x] `/doctor`, bookings, visit panel, prescription writer, photo reading
+- [x] Patients, availability, earnings, insights, inbox, profile
 - [ ] `/join`, `/onboarding`
 
 ## 7. Rider

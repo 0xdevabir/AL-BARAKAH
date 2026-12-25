@@ -1,8 +1,9 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtDay, LargeTitle, SkeletonList, StatTile } from '@albarakah/ui';
-import { useMemo, useState } from 'react';
+import { EmptyState, fmtDay, fmtTime, LargeTitle, plural, SkeletonList, StatTile } from '@albarakah/ui';
+import { useId, useMemo, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { useGet } from '@/lib/api';
 import { downloadCsv } from '@/lib/app';
 import type { Earnings } from '@/lib/doctor';
@@ -10,6 +11,59 @@ import type { Earnings } from '@/lib/doctor';
 const monthName = (m: string) => new Date(`${m}-01T00:00:00+06:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
 const monthOf = (d: string | Date) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
 const ENTRY: Record<string, string> = { EARNING: 'Session', ADJUSTMENT: 'Adjustment', PAYOUT: 'Paid out' };
+const signed = (poisha: number) => `${poisha < 0 ? '−' : '+'}${formatTk(Math.abs(poisha))}`;
+const sum = (rows: Earnings['entries']) => rows.reduce((a, e) => a + e.amountPoisha, 0);
+
+/** A day with several sessions is one line until it is opened. */
+function Day({ day, rows }: { day: string; rows: Earnings['entries'] }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const one = rows.length === 1 ? rows[0]! : null;
+  const inPayout = rows.every((e) => e.payoutId);
+  if (one) {
+    return (
+      <div>
+        <span className="cell-main">
+          <strong>{day}</strong>
+          <span className="cell-sub">{one.note || ENTRY[one.type] || one.type}{one.type !== 'PAYOUT' && inPayout ? ', in a payout' : ''}</span>
+        </span>
+        <strong className="mono" style={{ color: one.amountPoisha < 0 ? 'var(--danger)' : undefined }}>{signed(one.amountPoisha)}</strong>
+      </div>
+    );
+  }
+  return (
+    <div className={`earn-day${open ? ' open' : ''}`}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        <span className="cell-main">
+          <strong>{day}</strong>
+          <span className="cell-sub">{plural(rows.length, 'session')}{inPayout ? ', in a payout' : ''}</span>
+        </span>
+        <strong className="mono">{signed(sum(rows))}</strong>
+        <Icon name="down" size={16} />
+      </button>
+      <div className="fold" id={id} inert={!open}>
+        <ul>
+          {rows.map((e) => (
+            <li key={e.id}><span>{fmtTime(e.createdAt)}, {e.note || ENTRY[e.type] || e.type}</span><span className="mono">{signed(e.amountPoisha)}</span></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Sessions of one day together; payouts and adjustments stay on their own line. */
+function byDay(rows: Earnings['entries']) {
+  const days = new Map<string, [string, string, Earnings['entries']]>();
+  for (const e of rows) {
+    const day = fmtDay(e.createdAt);
+    const key = e.type === 'EARNING' ? day : e.id;
+    const at = days.get(key);
+    if (at) at[2].push(e);
+    else days.set(key, [key, day, [e]]);
+  }
+  return [...days.values()];
+}
 
 /**
  * Each completed session credits the doctor's share here. At month end the pharmacy drafts one payout per doctor
@@ -50,10 +104,10 @@ export default function DoctorEarnings() {
       {pending ? <SkeletonList rows={4} /> : null}
       {data ? (
         <>
-          <div className="stats three">
-            <StatTile label={`Earned in ${monthName(data.month).split(' ')[0]}`} value={formatTk(data.earnedMonthPoisha)} hint={`${data.sessionsMonth} session${data.sessionsMonth === 1 ? '' : 's'}`} />
+          <div className={`stats${data.pendingPayoutPoisha ? ' three' : ''}`}>
+            <StatTile label={`Earned in ${monthName(data.month).split(' ')[0]}`} value={formatTk(data.earnedMonthPoisha)} hint={plural(data.sessionsMonth, 'session')} />
             <StatTile label="Not yet in a payout" value={formatTk(data.unpaidPoisha)} hint="Paid after month end" />
-            <StatTile label="Payout on its way" value={formatTk(data.pendingPayoutPoisha)} tone={data.pendingPayoutPoisha ? 'warn' : undefined} />
+            {data.pendingPayoutPoisha ? <StatTile label="Payout on its way" value={formatTk(data.pendingPayoutPoisha)} tone="warn" hint="Being sent to you" /> : null}
           </div>
 
           <p className="group-label">Monthly payouts</p>
@@ -84,17 +138,7 @@ export default function DoctorEarnings() {
             <section key={month}>
             <p className="group-label">{month} <b>{formatTk(rows.reduce((a, e) => a + (e.type === 'PAYOUT' ? 0 : e.amountPoisha), 0))} earned</b></p>
             <div className="group cv">
-              {rows.map((e) => (
-                <div key={e.id}>
-                  <span className="cell-main">
-                    <strong>{ENTRY[e.type] ?? e.type}</strong>
-                    <span className="cell-sub">{fmtDay(e.createdAt)}{e.note ? `, ${e.note}` : ''}{e.type !== 'PAYOUT' && e.payoutId ? ', in a payout' : ''}</span>
-                  </span>
-                  <strong className="mono" style={{ color: e.amountPoisha < 0 ? 'var(--danger)' : undefined }}>
-                    {e.amountPoisha < 0 ? '−' : '+'}{formatTk(Math.abs(e.amountPoisha))}
-                  </strong>
-                </div>
-              ))}
+              {byDay(rows).map(([key, day, list]) => <Day key={key} day={day} rows={list} />)}
             </div>
             </section>
             ))

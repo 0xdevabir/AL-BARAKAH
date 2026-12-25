@@ -11,12 +11,16 @@ interface Entry<T = unknown> {
   error?: Error;
   at: number;
   inflight?: Promise<T>;
+  /** Something changed while the request was on its way, so its answer may already be old. */
+  again?: boolean;
   loading: boolean;
 }
 
 const store = new Map<string, Entry>();
 const listeners = new Map<string, Set<() => void>>();
-const EMPTY: Entry = { at: 0, loading: false };
+let EMPTY: Entry = { at: 0, loading: false };
+/** Each "stale" mark is a new number below zero, so a screen notices the second one as well as the first. */
+let stale = 0;
 
 function notify(key: string) {
   listeners.get(key)?.forEach((l) => l());
@@ -31,26 +35,40 @@ function set(key: string, patch: Partial<Entry>) {
   notify(key);
 }
 
-async function load<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+/** Shares a request already on its way. `fresh` asks once more after it, for callers who have just changed something. */
+export function load<T>(key: string, fetcher: () => Promise<T>, fresh = false): Promise<T> {
   const cur = entry(key);
-  if (cur.inflight) return cur.inflight as Promise<T>;
-  const p = fetcher();
-  set(key, { inflight: p, loading: true });
-  try {
-    const data = await p;
-    set(key, { data, error: undefined, at: Date.now(), inflight: undefined, loading: false });
-    return data;
-  } catch (err) {
-    set(key, { error: err as Error, inflight: undefined, loading: false });
-    throw err;
+  if (cur.inflight) {
+    if (fresh) cur.again = true;
+    return cur.inflight as Promise<T>;
   }
+  // After a sign-out the answer belongs to someone who has left, so it is not kept.
+  const mine = () => store.get(key)?.inflight === p;
+  const p: Promise<T> = (async () => {
+    // Lets `p` be stored before the first answer can arrive.
+    await null;
+    try {
+      let data: T;
+      do {
+        if (mine()) entry(key).again = false;
+        data = await fetcher();
+      } while (mine() && entry(key).again);
+      if (mine()) set(key, { data, error: undefined, at: Date.now(), inflight: undefined, loading: false });
+      return data;
+    } catch (err) {
+      if (mine()) set(key, { error: err as Error, inflight: undefined, loading: false });
+      throw err;
+    }
+  })();
+  set(key, { inflight: p, again: false, loading: true });
+  return p;
 }
 
 /** Marks matching keys stale and refetches any that are on screen. */
 export function invalidate(prefix: string) {
   for (const [key, e] of store) {
     if (key.startsWith(prefix)) {
-      store.set(key, { ...e, at: 0 });
+      store.set(key, { ...e, at: --stale, again: !!e.inflight });
       notify(key);
     }
   }
@@ -63,6 +81,7 @@ export function mutate<T>(key: string, update: (prev: T | undefined) => T) {
 
 export function clearQueries() {
   store.clear();
+  EMPTY = { at: --stale, loading: false };
   for (const key of listeners.keys()) notify(key);
 }
 
@@ -95,36 +114,37 @@ export function useQuery<T>(
   );
   const snap = useSyncExternalStore(subscribe, () => (key ? entry(key) : EMPTY), () => EMPTY);
 
-  const refetch = useCallback(async () => {
+  const get = useCallback(async (fresh: boolean) => {
     if (!key) return undefined;
     try {
-      return await load(key, () => fetchRef.current());
+      return await load(key, () => fetchRef.current(), fresh);
     } catch {
       return undefined;
     }
   }, [key]);
+  const refetch = useCallback(() => get(true), [get]);
 
   // Fetch when missing or stale, including after invalidate() drops `at` to 0.
   useEffect(() => {
     if (!key) return;
     const e = entry(key);
-    if (!e.inflight && Date.now() - e.at > staleMs) void refetch();
-  }, [key, snap.at, staleMs, refetch]);
+    if (!e.inflight && Date.now() - e.at > staleMs) void get(false);
+  }, [key, snap.at, staleMs, get]);
 
   useEffect(() => {
     if (!key) return;
     const onFocus = () => {
-      if (document.visibilityState === 'visible' && Date.now() - entry(key).at > staleMs) void refetch();
+      if (document.visibilityState === 'visible' && Date.now() - entry(key).at > staleMs) void get(false);
     };
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener('online', onFocus);
-    const t = pollMs ? setInterval(() => document.visibilityState === 'visible' && void refetch(), pollMs) : undefined;
+    const t = pollMs ? setInterval(() => document.visibilityState === 'visible' && void get(false), pollMs) : undefined;
     return () => {
       document.removeEventListener('visibilitychange', onFocus);
       window.removeEventListener('online', onFocus);
       if (t) clearInterval(t);
     };
-  }, [key, staleMs, pollMs, refetch]);
+  }, [key, staleMs, pollMs, get]);
 
   return {
     data: snap.data as T | undefined,

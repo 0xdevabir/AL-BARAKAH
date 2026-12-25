@@ -100,7 +100,7 @@ export default function RiderToday() {
     }
   }
 
-  const live = useLive('/delivery/events/ticket', (e) => {
+  const live = useLive('/delivery/events/ticket', '/delivery', (e) => {
     invalidate('/delivery');
     if (e.status === 'ASSIGNED') {
       haptic('success');

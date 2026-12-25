@@ -1,18 +1,20 @@
 'use client';
 
-import { CallPanel, ChatPanel, confirmAction, fmtTime, Icon, invalidate, useCall } from '@albarakah/ui';
+import { CallPanel, ChatPanel, confirmAction, fmtTime, Icon, move, useCall } from '@albarakah/ui';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { api, useGet } from '@/lib/api';
 import { type Booking, canClose, canRing, type DoctorMe, outsideCall, patientOf, type RxPhoto } from '@/lib/doctor';
 import { savedLabel, useVisitDraft } from '@/lib/draft';
 import { type CareContext, Composer, PatientContext, RxPhotos } from './Consult';
+import { type Sent, VisitSent } from './VisitSent';
 
 interface DockApi {
   openId: string | null;
-  open: (bookingId: string) => void;
+  /** `from` is the card that was tapped: the panel grows out of it. `also` changes the page in the same movement. */
+  open: (bookingId: string, from?: Element | null, also?: () => void) => void;
   /** Opens the visit and rings the patient. */
-  call: (bookingId: string) => void;
+  call: (bookingId: string, from?: Element | null, also?: () => void) => void;
   close: () => void;
 }
 
@@ -32,18 +34,33 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
       /* storage blocked */
     }
   }, []);
-  const open = useCallback((id: string) => {
-    setOpenId(id);
+  const [grown, setGrown] = useState(false);
+  const [raised, setRaised] = useState(0);
+  const show = useCallback((id: string, from: Element | null | undefined, change: () => void) => {
+    const update = () => {
+      change();
+      setOpenId(id);
+      setGrown(!!from);
+      setRaised((n) => n + 1);
+    };
+    if (from instanceof HTMLElement && from.isConnected) {
+      from.dataset.from = '';
+      move('dock', () => {
+        delete from.dataset.from;
+        flushSync(update);
+      });
+    } else update();
     try {
       sessionStorage.setItem(STORE, id);
     } catch {
       /* storage blocked */
     }
   }, []);
-  const call = useCallback((id: string) => {
-    open(id);
+  const open = useCallback<DockApi['open']>((id, from, also) => show(id, from, () => also?.()), [show]);
+  const call = useCallback<DockApi['call']>((id, from, also) => show(id, from, () => {
+    also?.();
     setDial((d) => ({ id, n: d.n + 1 }));
-  }, [open]);
+  }), [show]);
   const close = useCallback(() => {
     setOpenId(null);
     try {
@@ -55,28 +72,33 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
   return (
     <DockContext.Provider value={{ openId, open, call, close }}>
       {children}
-      {openId ? <VisitDock key={openId} id={openId} dial={dial.id === openId ? dial.n : 0} onClose={close} /> : null}
+      {openId ? <VisitDock key={openId} id={openId} dial={dial.id === openId ? dial.n : 0} grown={grown} raised={raised} onClose={close} /> : null}
     </DockContext.Provider>
   );
 }
 
-type Tab = 'notes' | 'rx' | 'files' | 'chat';
+const TABS = [['rx', 'Rx'], ['notes', 'Notes'], ['files', 'Patient'], ['chat', 'Chat']] as const;
+type Tab = (typeof TABS)[number][0];
 type DocPiP = { requestWindow: (o: { width: number; height: number }) => Promise<Window> };
 
 /**
  * The movable panel itself: the call, notes, prescription, patient and chat for one visit. It owns the call, so the
  * doctor keeps talking while they move around the portal. Pops out to an always-on-top window in Chrome and Edge.
  */
-function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: () => void }) {
+function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: number; grown: boolean; raised: number; onClose: () => void }) {
   const { data: b, error } = useGet<Booking>(`/doctor/bookings/${id}`, { staleMs: 15_000, pollMs: 60_000 });
   const { data: me } = useGet<DoctorMe>('/doctor/me', { staleMs: 300_000 });
   const { data: photos } = useGet<RxPhoto[]>(`/doctor/bookings/${id}/rx-photos`, { staleMs: 60_000 });
   const { data: unread } = useGet<{ byConsultation: Record<string, number> }>('/chat/unread', { staleMs: 20_000, pollMs: 60_000 });
   const { data: ctx } = useGet<CareContext>(`/doctor/bookings/${id}/context`, { staleMs: 30_000 });
   const ringable = !!b && canRing(b);
-  const call = useCall(api, ringable ? id : null);
+  const [sent, setSent] = useState<Sent | null>(null);
+  const call = useCall(api, ringable && !sent ? id : null);
   const [tab, setTab] = useState<Tab>('rx');
   const [min, setMin] = useState(false);
+  // Asking for a visit that is already here, but minimised, brings it back up.
+  useEffect(() => setMin(false), [raised]);
+  const shrink = (next: boolean) => move('dock', () => flushSync(() => setMin(next)));
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [pip, setPip] = useState<Window | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -92,6 +114,7 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
   }, [dial, ringable, start]);
 
   const talking = call.phase === 'outgoing' || call.phase === 'connecting' || call.phase === 'live';
+  const at = TABS.findIndex(([k]) => k === tab);
   async function shut() {
     if (talking && !(await confirmAction({ title: 'End the call?', message: 'Closing this panel hangs up. Minimise it to keep talking.', confirm: 'End call', destructive: true }))) return;
     onClose();
@@ -115,7 +138,7 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
   }
 
   function drag(e: React.PointerEvent) {
-    if ((e.target as HTMLElement).closest('button, a') || pip) return;
+    if ((e.target as HTMLElement).closest('button, a') || pip || min) return;
     const from = { px: e.clientX, py: e.clientY, x: pos?.x ?? 0, y: pos?.y ?? 0 };
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
@@ -175,22 +198,22 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
   const body = (
     <div
       ref={panel}
-      className={`vdock${min ? ' min' : ''}`}
+      className={`vdock${min ? ' min' : ''}${grown ? '' : ' drop'}`}
       style={pip ? { position: 'static', width: '100%', height: '100dvh', borderRadius: 0, boxShadow: 'none', animation: 'none' } : pos ? { left: pos.x, top: pos.y } : { right: 20, bottom: 20 }}
       role="dialog"
       aria-label="Visit panel"
     >
-      <div className="vdock-bar" onPointerDown={drag} onDoubleClick={() => !pip && setMin((m) => !m)}>
+      <div className="vdock-bar" onPointerDown={drag} onClick={(e) => min && !pip && !(e.target as HTMLElement).closest('button') && shrink(false)}>
         <span className="rec" aria-hidden="true" />
         <span className="grow" style={{ minWidth: 0 }}>
           <strong>{b ? patientOf(b) : error ? 'Visit' : 'Loading…'}</strong>
           <small>{b ? `${b.code}, ${b.status === 'CONFIRMED' ? `${fmtTime(b.startsAt)}–${fmtTime(b.endsAt)}` : b.status === 'COMPLETED' ? 'Completed' : 'Closed'}` : 'Notes and prescription'}</small>
         </span>
         {canPop && !pip ? <button type="button" className="vdock-btn" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}><Icon name="open" size={16} /></button> : null}
-        {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => setMin((m) => !m)}><Icon name={min ? 'up' : 'minus'} size={16} /></button> : null}
+        {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => shrink(!min)}><Icon name={min ? 'up' : 'minus'} size={16} /></button> : null}
         <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}><Icon name="close" size={16} /></button>
       </div>
-      {ringable ? (
+      {ringable && !sent && (!min || call.phase !== 'idle') ? (
         <CallPanel
           call={call}
           consultationId={id}
@@ -198,13 +221,15 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
           peerPhoto={ctx?.photoUrl}
           canCall
           size="bar"
-          idleText={b?.organization ? `Rings the kiosk at ${b.organization.name}` : 'Rings the patient’s phone'}
+          idleText={b?.organization ? `Rings ${b.organization.name}` : 'Rings their phone'}
         />
       ) : null}
-      {min ? null : (
+      {min ? null : sent ? (
+        <div className="vdock-body"><VisitSent sent={sent} onClose={onClose} /></div>
+      ) : (
         <>
-          <div className="vdock-tabs" role="tablist">
-            {([['rx', 'Rx'], ['notes', 'Notes'], ['files', 'Patient'], ['chat', 'Chat']] as const).map(([k, label]) => (
+          <div className="vdock-tabs" role="tablist" style={{ '--at': at } as React.CSSProperties}>
+            {TABS.map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {label}
                 {k === 'chat' && chatUnread ? <span className="badge">{chatUnread}</span> : null}
@@ -218,9 +243,9 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
             </div>
           ) : null}
           {tab === 'chat' ? (
-            <div className="vdock-body flush"><ChatPanel api={api} consultationId={id} compact /></div>
+            <div key="chat" className="vdock-body flush"><ChatPanel api={api} consultationId={id} compact /></div>
           ) : (
-            <div className="vdock-body">
+            <div key={tab} className="vdock-body">
               {!b ? (
                 error ? <p className="error">{error.message}</p> : <span className="skel" style={{ height: 200 }} />
               ) : tab === 'notes' ? (
@@ -235,8 +260,9 @@ function VisitDock({ id, dial, onClose }: { id: string; dial: number; onClose: (
                       lastRx={null}
                       photos={photos?.length ?? 0}
                       showNotes={false}
-                      onDone={() => {
-                        invalidate('/doctor');
+                      onDone={(s) => {
+                        if (talking) call.hangup();
+                        if (s) return setSent(s);
                         pip?.close();
                         onClose();
                       }}

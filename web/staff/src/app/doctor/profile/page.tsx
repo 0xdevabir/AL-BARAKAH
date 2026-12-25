@@ -19,9 +19,11 @@ export default function DoctorProfile() {
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [view, setView] = useState<'card' | 'profile'>('card');
+  // Only a profile that really changed replaces the form; a quiet refresh must not wipe what is being typed.
+  const saved = me ? JSON.stringify(formFrom(me)) : '';
   useEffect(() => {
-    if (me) setF(formFrom(me));
-  }, [me]);
+    if (saved) setF(JSON.parse(saved) as ProfileForm);
+  }, [saved]);
 
   const set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => setF((prev) => (prev ? { ...prev, [k]: v } : prev));
   const dirty = !!me && !!f && !sameForm(f, formFrom(me));

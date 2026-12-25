@@ -12,15 +12,14 @@ const monthLong = (m: string) => new Date(`${m}-01T00:00:00+06:00`).toLocaleDate
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
 
-/** Change from the previous month, or nothing when there is no base to compare with. */
-const delta = (now: number, before: number) => (before ? (now - before) / before : null);
-
 export default function DoctorInsights() {
   const [months, setMonths] = useState<'3' | '6' | '12'>('6');
   const { data, pending, error } = useGet<Insights>(`/doctor/insights?months=${months}`, { staleMs: 300_000 });
 
   const cur = data?.series.at(-1);
   const prev = data?.series.at(-2);
+  // This month is not over, so it stands beside the whole of the last one rather than claiming a rise or a fall.
+  const before = (was?: string) => (prev && was ? `${was} in all of ${monthLong(prev.month).split(' ')[0]}` : null);
   const closed = data ? data.total.completed + data.total.noShows : 0;
   // The busiest stretch of the day, from the visits actually held.
   const busiest = data ? data.hours.reduce((best, n, h) => (n > data.hours[best]! ? h : best), 0) : 0;
@@ -51,8 +50,8 @@ export default function DoctorInsights() {
       {data && (data.total.completed || data.total.noShows) ? (
         <>
           <div className="stats" style={{ marginTop: 14 }}>
-            <StatTile label="Visits this month" value={cur?.completed ?? 0} delta={cur && prev ? delta(cur.completed, prev.completed) : null} hint={`${data.total.completed} in ${data.months} months`} />
-            <StatTile label="Earned this month" value={formatTk(cur?.earnedPoisha ?? 0)} delta={cur && prev ? delta(cur.earnedPoisha, prev.earnedPoisha) : null} hint={formatTk(data.total.earnedPoisha)} />
+            <StatTile label="Visits this month" value={cur?.completed ?? 0} hint={before(prev && String(prev.completed)) ?? `${data.total.completed} in ${data.months} months`} />
+            <StatTile label="Earned this month" value={formatTk(cur?.earnedPoisha ?? 0)} hint={before(prev && formatTk(prev.earnedPoisha)) ?? `${formatTk(data.total.earnedPoisha)} in ${data.months} months`} />
             <StatTile label="Returning patients" value={data.total.newPatients + data.total.returning ? pct(data.total.returning / (data.total.newPatients + data.total.returning)) : '—'} hint={`${data.total.newPatients} new`} tone="ok" />
             <StatTile label="No-show rate" value={closed ? pct(data.total.noShows / closed) : '—'} tone={closed && data.total.noShows / closed > 0.15 ? 'warn' : undefined} hint={`${data.total.cancelled} cancelled`} />
           </div>
@@ -137,9 +136,9 @@ export default function DoctorInsights() {
             </div>
             <div className="panel">
               <div className="panel-title"><strong>How patients reach you</strong></div>
-              <BarList items={[...data.channels.map((c) => ({ label: CHANNEL[c.channel] ?? c.channel, value: c.count })), ...(data.instant ? [{ label: 'Asked for a doctor now', value: data.instant }] : [])]} />
+              <BarList items={data.channels.map((c) => ({ label: CHANNEL[c.channel] ?? c.channel, value: c.count }))} />
               <p className="muted small" style={{ marginTop: 10 }}>
-                {Math.round(data.series.reduce((s, m) => s + m.minutes, 0) / 60)} hours with patients in {data.months} months.
+                {data.instant ? `${plural(data.instant, 'patient')} asked for a doctor straight away. ` : ''}You spent {Math.round(data.series.reduce((s, m) => s + m.minutes, 0) / 60)} hours with patients in {data.months} months.
               </p>
             </div>
           </div>

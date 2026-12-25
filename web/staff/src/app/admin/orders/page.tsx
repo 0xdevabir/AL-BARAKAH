@@ -66,7 +66,7 @@ function OrdersBoard() {
     setSelected(new Set());
   }, [filter, dq, emergency]);
 
-  const live = useLive('/admin/orders/events/ticket', (e) => {
+  const live = useLive('/admin/orders/events/ticket', '/admin/orders', (e) => {
     invalidate('/admin/orders');
     invalidate('/admin/dashboard');
     if (e.status === 'PLACED') {

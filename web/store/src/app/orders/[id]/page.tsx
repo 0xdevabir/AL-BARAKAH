@@ -59,9 +59,8 @@ function OrderInner() {
   const [now, setNow] = useState(() => Date.now());
 
   const active = !!order && !ENDED.includes(order.status);
-  useLive(user && active ? `/orders/${id}/events/ticket` : null, (e) => {
+  useLive(user && active ? `/orders/${id}/events/ticket` : null, `/orders/${id}`, (e) => {
     invalidate(`/orders/${id}`);
-    invalidate(`/orders/${id}/track`);
     invalidate('/orders?');
     if (e.status === 'CANCELLED' && cancelling.current) return;
     haptic(e.status === 'DELIVERED' ? 'success' : 'light');

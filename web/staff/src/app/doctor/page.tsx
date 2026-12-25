@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtTime, initials, LargeTitle, Link, Rating, SkeletonList, StatTile, plural } from '@albarakah/ui';
+import { EmptyState, fmtTime, initials, LargeTitle, Link, Rating, SkeletonList, StatTile, plural, useFlip } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
 import { openCommand } from '@/components/DoctorCommand';
@@ -36,6 +36,8 @@ export default function DoctorToday() {
   const [open, setOpen] = useState<Booking | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [day, setDay] = useState(() => dhakaDay(Date.now()));
+  const [way, setWay] = useState(1);
+  const list = useFlip<HTMLOListElement>();
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15_000);
     return () => clearInterval(t);
@@ -57,7 +59,8 @@ export default function DoctorToday() {
   const toClose = (upcoming ?? []).filter((b) => new Date(b.endsAt).getTime() < now);
   const next = upcoming?.find((b) => new Date(b.endsAt).getTime() >= now) ?? null;
   const toStart = next ? new Date(next.startsAt).getTime() - now : 0;
-  const inCall = next && toStart <= 0;
+  // An instant visit is on from the moment it is picked up; the page's clock may still be a few seconds behind.
+  const inCall = next && (toStart <= 0 || next.kind === 'INSTANT');
   const dock = useVisitDock();
   const hour = Number(new Date(now).toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Dhaka' }));
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -122,25 +125,26 @@ export default function DoctorToday() {
             ))}
           </ol>
           <div className="actions" style={{ marginTop: 12 }}>
-            <button className="btn" onClick={() => (nextStep === 2 ? dock.open(next.id) : setOpen(next))}>{nextStep === 2 ? 'Write ℞' : 'Open'}</button>
-            {canRing(next) ? <button type="button" className="btn primary" onClick={() => dock.call(next.id)}><Icon name="phone" size={18} /> Call</button> : null}
+            <button className="btn" onClick={(e) => (nextStep === 2 ? dock.open(next.id, e.currentTarget.closest('.hero-card')) : setOpen(next))}>{nextStep === 2 ? 'Write ℞' : 'Open'}</button>
+            {canRing(next) ? <button type="button" className="btn primary" onClick={(e) => dock.call(next.id, e.currentTarget.closest('.hero-card'))}><Icon name="phone" size={18} /> Call</button> : null}
           </div>
         </div>
       ) : null}
 
-      {s ? (
-        <div className="stats" style={{ marginTop: 14 }}>
-          <StatTile label="Left today" value={leftToday} hint={`${s.today} booked`} />
-          <StatTile label="Seen this month" value={s.completedMonth} hint={s.ratings && s.rating ? <Rating value={s.rating} count={s.ratings} /> : undefined} />
-          <StatTile label="Earned this month" value={formatTk(s.earnedMonthPoisha)} hint="Your share" />
-          <StatTile label="No-show rate" value={closed ? pct(s.noShowMonth / closed) : '—'} tone={closed && s.noShowMonth / closed > 0.2 ? 'warn' : undefined} hint={`${s.patients} patient${s.patients === 1 ? '' : 's'} so far`} />
-        </div>
-      ) : null}
-
       <p className="group-label">Schedule</p>
-      <div className="week-strip" role="tablist" aria-label="Day">
+      <div className="week-strip" role="tablist" aria-label="Day" style={{ '--at': Math.max(0, week.findIndex((w) => w.key === day)) } as React.CSSProperties}>
         {week.map((w, i) => (
-          <button key={w.key} type="button" role="tab" aria-selected={day === w.key} className={`week-day${day === w.key ? ' on' : ''}`} onClick={() => setDay(w.key)}>
+          <button
+            key={w.key}
+            type="button"
+            role="tab"
+            aria-selected={day === w.key}
+            className={`week-day${day === w.key ? ' on' : ''}`}
+            onClick={() => {
+              setWay(w.key < day ? -1 : 1);
+              setDay(w.key);
+            }}
+          >
             <span>{i === 0 ? 'Today' : weekday(w.at)}</span>
             <strong>{dateNum(w.at)}</strong>
             <i className={w.count ? 'has' : undefined}>{w.count || ''}</i>
@@ -149,21 +153,22 @@ export default function DoctorToday() {
       </div>
 
       {pending ? <SkeletonList rows={4} /> : null}
+      <div key={day} className="day-pane" style={{ '--way': way } as React.CSSProperties}>
       {upcoming && !agenda.length ? (
         <EmptyState icon="stetho" title={day === todayKey ? 'Nothing booked today' : 'Nothing booked this day'}>
           {upcoming.length ? 'Pick another day above to see your bookings.' : 'New bookings show up here.'}
         </EmptyState>
       ) : null}
       {agenda.length ? (
-        <ol className="agenda stagger">
-          {agenda.map((b, i) => {
+        <ol className="agenda" ref={list}>
+          {agenda.flatMap((b, i) => {
             const past = new Date(b.endsAt).getTime() < now;
             const nowOn = !past && new Date(b.startsAt).getTime() <= now;
             // Draw the "now" line before the first visit that has not started yet.
             const nowLine = day === todayKey && !nowOn && !past && (i === 0 || new Date(agenda[i - 1]!.endsAt).getTime() < now);
-            return (
-              <li key={b.id} className={`${past ? 'past' : ''}${nowOn ? ' on' : ''}`}>
-                {nowLine ? <span className="agenda-now" aria-label="Now"><b>{fmtTime(new Date(now))}</b></span> : null}
+            return [
+              nowLine ? <li key="now" data-k="now" className="agenda-now" aria-label="Now"><b>{fmtTime(new Date(now))}</b></li> : null,
+              <li key={b.id} data-k={b.id} className={`${past ? 'past' : ''}${nowOn ? ' on' : ''}`}>
                 <span className="agenda-time">{fmtTime(b.startsAt)}</span>
                 <button type="button" className="agenda-card press" onClick={() => setOpen(b)}>
                   <span className={`cell-icon${nowOn ? ' live' : ''}`}><Icon name="phone" size={18} /></span>
@@ -173,10 +178,20 @@ export default function DoctorToday() {
                   </span>
                   {nowOn ? <span className="chip live">Now</span> : past ? <span className="chip warn">To close</span> : null}
                 </button>
-              </li>
-            );
+              </li>,
+            ];
           })}
         </ol>
+      ) : null}
+      </div>
+
+      {s ? (
+        <div className="stats" style={{ marginTop: 24 }}>
+          <StatTile label="Left today" value={leftToday} hint={`${s.today} booked`} />
+          <StatTile label="Seen this month" value={s.completedMonth} hint={s.ratings && s.rating ? <Rating value={s.rating} count={s.ratings} /> : undefined} />
+          <StatTile label="Earned this month" value={formatTk(s.earnedMonthPoisha)} hint="Your share" />
+          <StatTile label="No-show rate" value={closed ? pct(s.noShowMonth / closed) : '—'} tone={closed && s.noShowMonth / closed > 0.2 ? 'warn' : undefined} hint={`${s.patients} patient${s.patients === 1 ? '' : 's'} so far`} />
+        </div>
       ) : null}
 
       <BookingSheet booking={open} onClose={() => setOpen(null)} />

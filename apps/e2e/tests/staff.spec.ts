@@ -100,6 +100,58 @@ test('an order is run from the screens: packed, given to a rider, delivered, cas
   await expect.poll(held).toBe(before - 1000);
 });
 
+test('a doctor picks a patient up, writes the prescription and sends it', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const doctor = await as(page, 'DOCTOR');
+  const kiosk = await as(page, 'KIOSK');
+  for (const b of await doctor.call('GET', '/doctor/bookings')) {
+    if (b.status === 'CONFIRMED' && b.kind === 'INSTANT') await doctor.call('PATCH', `/doctor/bookings/${b.id}`, { status: 'COMPLETED' });
+  }
+  await doctor.call('PUT', '/doctor/duty', { onDuty: true });
+  const name = `Shirin ${Date.now().toString(36).slice(-5)}`;
+  await kiosk.call('POST', '/partner/sessions', {
+    patientName: name,
+    reason: 'Fever since yesterday',
+    triage: { forWhom: 'SELF', age: 34, sex: 'FEMALE', area: 'general', symptoms: ['Fever'], duration: 'DAYS', severity: 'MILD', redFlags: [] },
+  });
+
+  const screen = await signedIn(browser, 'Doctor');
+  await screen.locator('.queue-card', { hasText: name }).getByRole('button', { name: 'Pick up' }).click();
+  const panel = screen.getByRole('dialog', { name: 'Visit panel' });
+  await expect(panel).toContainText(name);
+  await expect(screen.locator('.queue-card', { hasText: name })).toHaveCount(0);
+
+  await panel.getByLabel('Diagnosis').fill('Viral fever');
+  const card = panel.locator('.rx-item.open');
+  await card.getByLabel('Medicine name').fill('Nameless syrup');
+  await card.getByRole('button', { name: '7 days', exact: true }).click();
+  await panel.getByRole('button', { name: 'Add medicine' }).click();
+  // Only the new, empty one is open; the first is folded to one line.
+  await expect(card).toHaveCount(1);
+  await expect(card.getByLabel('Medicine name')).toBeFocused();
+  await card.getByLabel('Medicine name').fill('Oral saline');
+  await card.getByRole('button', { name: 'Move up' }).click();
+  await expect(panel.locator('.rx-sum').first()).toContainText('Oral saline');
+  await expect(panel.locator('.rx-sum').last()).toContainText('7 days');
+
+  // Minimised, it is a small bar; the writing is still there when it comes back.
+  await panel.getByRole('button', { name: 'Minimise' }).click();
+  await expect(panel.getByLabel('Diagnosis')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Expand' }).click();
+  await expect(panel.getByLabel('Diagnosis')).toHaveValue('Viral fever');
+
+  await panel.getByRole('button', { name: 'Send and complete' }).click();
+  await expect(panel.getByRole('heading', { name: `Prescription sent to ${name}` })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Done' })).toBeInViewport();
+  await panel.getByRole('button', { name: 'Done' }).click();
+  await expect(panel).toHaveCount(0);
+
+  const past = (await doctor.call('GET', '/doctor/bookings?scope=past')) as { patientName: string | null; status: string; prescription: { diagnosis: string; items: { medicine: string; days: number }[] } | null }[];
+  const visit = past.find((b) => JSON.stringify(b).includes(name));
+  expect(visit?.status).toBe('COMPLETED');
+  expect(visit?.prescription?.items.map((i) => i.medicine)).toEqual(['Oral saline', 'Nameless syrup']);
+});
+
 test('each role stays in its own part', async ({ browser }) => {
   const rider = await signedIn(browser, 'Rider');
   await rider.goto(`${STAFF}/admin/orders`);

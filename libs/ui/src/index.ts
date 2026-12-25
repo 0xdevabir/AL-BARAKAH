@@ -26,5 +26,6 @@ export { NavPill } from './NavPill.js';
 export { Back, Link, usePageMotion, useRouter } from './nav.js';
 export { KioskCode, type KioskIssued } from './KioskCode.js';
 export { Count } from './Count.js';
+export { useFlip } from './useFlip.js';
 export { CodeBoxes } from './CodeBoxes.js';
 export { type Note, NoteDays } from './Notes.js';

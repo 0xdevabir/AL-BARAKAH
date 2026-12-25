@@ -14,7 +14,8 @@ import { chime, startRing } from './ring.js';
 
 /**
  * A server-sent event stream behind a one-use ticket (POST ticketPath → { ticket }). Reconnects with backoff, so
- * alerts keep arriving on flaky mobile networks. Messages are JSON; pings are ignored.
+ * alerts keep arriving on flaky mobile networks. What was missed while the line was down is caught up on by asking
+ * again for everything on screen. Messages are JSON; pings are ignored.
  */
 export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onEvent: (e: T) => void, onTicket?: (t: { ticket: string }) => void) {
   const cb = useRef(onEvent);
@@ -26,6 +27,7 @@ export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onE
     if (!ticketPath || typeof EventSource === 'undefined') return;
     let es: EventSource | null = null;
     let stopped = false;
+    let dropped = false;
     let retry = 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
@@ -43,6 +45,8 @@ export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onE
         es.onopen = () => {
           retry = 1000;
           setConnected(true);
+          if (dropped) invalidate('');
+          dropped = false;
         };
         es.onmessage = (e) => {
           try {
@@ -53,6 +57,7 @@ export function useEventStream<T>(api: ApiClient, ticketPath: string | null, onE
         };
         es.onerror = () => {
           es?.close();
+          dropped = true;
           setConnected(false);
           schedule();
         };

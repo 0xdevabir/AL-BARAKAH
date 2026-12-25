@@ -1,7 +1,7 @@
 'use client';
 
 import { careArea, DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast, plural } from '@albarakah/ui';
+import { ChatPanel, confirmAction, fmtDay, fmtRelative, fmtTime, fmtWhen, haptic, initials, invalidate, promptText, QrCard, Segmented, Sheet, SkeletonList, statusLabel, statusTone, toast, plural, useFlip } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { api, useGet } from '@/lib/api';
@@ -15,6 +15,7 @@ import type { Rx, RxItem } from '@/lib/types';
 import { BookingCalls } from './Calls';
 import { ScanSheet } from './Scanner';
 import { useVisitDock } from './VisitDock';
+import { type Sent, VisitSent } from './VisitSent';
 
 const INSTR = ['After meal', 'Before meal', 'With water', 'At bedtime', 'Empty stomach'];
 const DAYS = [3, 5, 7, 14, 30];
@@ -55,6 +56,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
   const photosOpen = b.status === 'CONFIRMED' ? writable : b.status === 'COMPLETED' && now - new Date(b.endsAt).getTime() < 48 * 3_600_000;
   const { data: photos } = useGet<RxPhoto[]>(`/doctor/bookings/${b.id}/rx-photos`, { staleMs: 60_000 });
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<Sent | null>(null);
 
   /** Hands an instant call back to the board, e.g. the patient needs a different kind of doctor. */
   async function release() {
@@ -79,6 +81,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
     }
   }
 
+  if (sent) return <VisitSent sent={sent} onClose={onDone} />;
   return (
     <div className="stack">
       <div className="patient-card">
@@ -104,42 +107,24 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
         </span>
         <span className={`chip ${live ? 'live' : statusTone(b.status)}`}>{live ? 'Live' : statusLabel(b.status)}</span>
       </div>
-      {b.reason ? <div className="notice"><span className="muted small" style={{ display: 'block' }}>Patient says</span>“{b.reason}”</div> : null}
-      <PatientContext id={b.id} />
-
+      {b.status !== 'NO_SHOW' ? (
+        <div className="visit-do">
+          {canRing(b) ? <button type="button" className="btn primary" onClick={ring}><Icon name="phone" size={18} /> Call</button> : null}
+          {outside ? <a className="btn" href={outside.href} target="_blank" rel="noreferrer" onClick={() => dock.open(b.id)}>{outside.label}</a> : null}
+          <button type="button" className="btn" onClick={() => { dock.open(b.id); onDone(); }}>
+            <Icon name="list" size={18} /> Visit panel
+          </button>
+        </div>
+      ) : null}
       {b.status === 'CONFIRMED' ? (
-        <ol className="guide" aria-label="Steps">
-          <li className="now">
-            <b>1</b>
-            <span className="grow">
-              <strong>Call the patient</strong>
-              <span className="muted small">{kiosk ? `Rings the kiosk at ${b.organization!.name}` : 'Rings their phone in the app, with notes and prescription beside it'}</span>
-            </span>
-            {outside ? <a className="btn small ghost" href={outside.href} target="_blank" rel="noreferrer" onClick={() => dock.open(b.id)}>{outside.label}</a> : null}
-            {canRing(b) ? <button type="button" className={`btn small${live ? ' care' : ''}`} onClick={ring}><Icon name="phone" size={16} /> Call</button> : null}
-          </li>
-          <li>
-            <b>2</b>
-            <span className="grow">
-              <strong>Write the prescription</strong>
-              <span className="muted small">{writable ? 'Type it below, or photograph your handwritten one' : `Opens at ${fmtTime(new Date(new Date(b.startsAt).getTime() - 15 * 60_000))}`}</span>
-            </span>
-          </li>
-          <li>
-            <b>3</b>
-            <span className="grow">
-              <strong>Complete the visit</strong>
-              <span className="muted small">The patient gets the ℞ in their app instantly, and the session is added to your earnings</span>
-            </span>
-          </li>
+        <ol className="hero-steps on-light" aria-label="Steps">
+          <li className={writable ? 'done' : 'now'}>Call</li>
+          <li className={writable ? 'now' : undefined}>{writable ? 'Prescription' : `Prescription, from ${fmtTime(new Date(new Date(b.startsAt).getTime() - 15 * 60_000))}`}</li>
+          <li>Complete</li>
         </ol>
       ) : null}
-
-      {b.status !== 'NO_SHOW' ? (
-        <button type="button" className="btn" disabled={docked} onClick={() => dock.open(b.id)}>
-          <Icon name="list" size={18} /> {docked ? 'The visit panel is open' : 'Open the visit panel'}
-        </button>
-      ) : null}
+      {b.reason ? <div className="notice"><span className="muted small" style={{ display: 'block' }}>Patient says</span>“{b.reason}”</div> : null}
+      <PatientContext id={b.id} />
       <BookingCalls b={b} />
       {b.kind === 'INSTANT' && b.status === 'CONFIRMED' && !b.prescription ? (
         <button type="button" className="btn small ghost" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => void release()}>
@@ -169,7 +154,7 @@ function BookingBody({ b, onDone }: { b: Booking; onDone: () => void }) {
           {b.status === 'CONFIRMED' ? (
             !writable ? <p className="muted">You can write the prescription from 15 minutes before the start time.</p>
             : docked ? <p className="notice">You are writing this prescription in the visit panel. Finish and send it from there.</p>
-            : <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={onDone} />
+            : <Composer b={b} me={me} lastRx={lastRx} photos={photos?.length ?? 0} onDone={(s) => (s ? setSent(s) : onDone())} />
           ) : (
             <Outcome b={b} me={me} photos={photos?.length ?? 0} />
           )}
@@ -232,10 +217,13 @@ export function History({ customerId, exclude, me }: { customerId: string; exclu
   const visits = data.visits.filter((v) => v.id !== exclude);
   return (
     <div className="stack">
-      <p className="muted small">
-        {data.patient.name}, {data.patient.phone}
-        {data.patient.since ? `, with us since ${fmtDay(data.patient.since)}` : ''}
-      </p>
+      {/* The patient's own page already says this at the top. */}
+      {exclude ? (
+        <p className="muted small">
+          {data.patient.name}, {data.patient.phone}
+          {data.patient.since ? `, with us since ${fmtDay(data.patient.since)}` : ''}
+        </p>
+      ) : null}
       {visits.length ? (
         <ol className="visit-rail">
           {visits.map((v) => (
@@ -261,10 +249,22 @@ export function History({ customerId, exclude, me }: { customerId: string; exclu
 interface Med { id: string; name: string; genericName?: string | null; strength?: string | null; form?: string | null }
 
 /** Medicine name field that suggests matches from the pharmacy catalogue, so the patient can order exactly what was written. */
-function MedicineInput({ value, index, onPick, onChange }: { value: string; index: number; onPick: (m: Med) => void; onChange: (v: string) => void }) {
+function MedicineInput({ value, fresh, onPick, onChange }: { value: string; fresh: boolean; onPick: (m: Med) => void; onChange: (v: string) => void }) {
   const [hits, setHits] = useState<Med[]>([]);
   const [open, setOpen] = useState(false);
   const typed = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  // A card just added is ready to type in, and brings itself into view.
+  useEffect(() => {
+    if (!fresh) return;
+    input.current?.focus({ preventScroll: true });
+    input.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [fresh]);
+  // Never leave the matches behind the Send bar or the keyboard.
+  useEffect(() => {
+    if (open && hits.length) list.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [open, hits]);
   useEffect(() => {
     const q = value.trim();
     if (!typed.current || q.length < 2) {
@@ -287,13 +287,16 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
   return (
     <div className="med-input span">
       <input
+        ref={input}
         className="input"
-        placeholder={`Medicine ${index + 1} — type to search the pharmacy`}
+        placeholder="Medicine name"
+        aria-label="Medicine name"
         maxLength={160}
         value={value}
         autoComplete="off"
         onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onBlur={() => setTimeout(() => setOpen(false), 250)}
+        onKeyDown={(e) => e.key === 'Enter' && setOpen(false)}
         onChange={(e) => {
           typed.current = true;
           setOpen(true);
@@ -301,7 +304,7 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
         }}
       />
       {open && hits.length ? (
-        <ul className="med-hits" role="listbox">
+        <ul ref={list} className="med-hits" aria-label="In our pharmacy">
           {hits.map((m) => (
             <li key={m.id}>
               <button
@@ -325,7 +328,9 @@ function MedicineInput({ value, index, onPick, onChange }: { value: string; inde
   );
 }
 
-export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: () => void; showNotes?: boolean }) {
+let nextKey = 1;
+
+export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: (sent?: Sent) => void; showNotes?: boolean }) {
   // Shared with the floating note taker and saved to the server as the doctor types, so nothing is lost.
   const draft = useVisitDraft(b.id);
   const { rx, notes, setRx, setNotes } = draft;
@@ -339,18 +344,53 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
   // Same query as the patient panel above, so it comes from cache.
   const { data: ctx } = useGet<CareContext>(`/doctor/bookings/${b.id}/context`, { staleMs: 30_000 });
   const warnings = rxWarnings(rx.items, ctx?.health.allergies ?? '');
-  const setItem = (n: number, patch: Partial<RxItem>) => setRx((r) => ({ ...r, items: r.items.map((it, i) => (i === n ? { ...it, ...patch } : it)) }));
-  const removeItem = (n: number) => setRx((r) => ({ ...r, items: r.items.length > 1 ? r.items.filter((_, i) => i !== n) : [{ ...EMPTY_ITEM }] }));
-  const move = (n: number, by: number) =>
-    setRx((r) => {
-      const items = [...r.items];
-      const [it] = items.splice(n, 1);
-      items.splice(Math.max(0, Math.min(items.length, n + by)), 0, it!);
-      return { ...r, items };
-    });
+  // Each medicine keeps its own key, so its card slides when the order changes and stays open while others go.
+  const keys = useRef<number[]>([]);
+  while (keys.current.length < rx.items.length) keys.current.push(nextKey++);
+  keys.current.length = rx.items.length;
+  const [openKey, setOpenKey] = useState<number | null>();
+  const [fresh, setFresh] = useState(0);
+  const cards = useFlip<HTMLOListElement>();
+  // Until one is touched, only the empty one is open; what is already written reads as a list.
+  const isOpen = (n: number) => (openKey === undefined ? !rx.items[n]!.medicine.trim() : openKey === keys.current[n]);
+
+  const setItem = (n: number, patch: Partial<RxItem>) => {
+    setOpenKey(keys.current[n]);
+    setRx((r) => ({ ...r, items: r.items.map((it, i) => (i === n ? { ...it, ...patch } : it)) }));
+  };
+  const removeItem = (n: number) => {
+    haptic('light');
+    keys.current.splice(n, 1);
+    setRx((r) => ({ ...r, items: r.items.length > 1 ? r.items.filter((_, i) => i !== n) : [{ ...EMPTY_ITEM }] }));
+    if (rx.items.length === 1) setOpenKey(undefined);
+  };
+  const moveItem = (n: number, by: number) => {
+    haptic('light');
+    const swap = <T,>(list: T[]) => {
+      const next = [...list];
+      [next[n], next[n + by]] = [next[n + by]!, next[n]!];
+      return next;
+    };
+    keys.current = swap(keys.current);
+    setRx((r) => ({ ...r, items: swap(r.items) }));
+  };
+  function addItem() {
+    haptic('light');
+    // An empty card is already waiting: open that one instead of stacking another.
+    const empty = rx.items.findIndex((i) => !i.medicine.trim());
+    const key = empty >= 0 ? keys.current[empty]! : nextKey++;
+    if (empty < 0) {
+      keys.current.push(key);
+      setRx((r) => ({ ...r, items: [...r.items, { ...EMPTY_ITEM }] }));
+    }
+    setOpenKey(key);
+    setFresh(key);
+  }
 
   async function apply(src: Rx, what: string) {
     if (!blank && !(await confirmAction({ title: `Replace with ${what}?`, message: 'What you have written so far will be replaced.', confirm: 'Replace' }))) return;
+    keys.current = [];
+    setOpenKey(src.items.length ? null : undefined);
     setRx({ ...src, items: src.items.length ? src.items.map((i) => ({ ...i })) : [{ ...EMPTY_ITEM }] });
     haptic('light');
   }
@@ -385,9 +425,9 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
       });
       clearDraft(b.id);
       haptic('success');
-      toast(status === 'COMPLETED' ? 'Visit completed — prescription sent' : 'Marked as no-show');
+      if (status === 'NO_SHOW') toast('Marked as no-show');
       invalidate('/doctor');
-      onDone();
+      onDone(status === 'COMPLETED' ? { id: b.id, name: patientOf(b), kiosk: b.organization?.name ?? null, medicines: filled.map((i) => i.medicine), pages: photos, advice: !blank, followUpDays: rx.followUpDays } : undefined);
     } catch (err) {
       toast(message(err), 'bad');
     } finally {
@@ -400,7 +440,7 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
       {lastRx || templates.length ? (
         <div className="hscroll chips-row" aria-label="Start from">
           {lastRx ? (
-            <button type="button" className="chip live" onClick={() => void apply(lastRx, 'the last prescription')}>Repeat last ℞</button>
+            <button type="button" className="chip" onClick={() => void apply(lastRx, 'the last prescription')}>Repeat last ℞</button>
           ) : null}
           {templates.map((t) => (
             <button key={t.name} type="button" className="chip" onClick={() => void apply(t.rx, `“${t.name}”`)}>{t.name}</button>
@@ -417,50 +457,71 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
         <strong>Medicines</strong>
         <span className="muted small">{filled.length} of 20</span>
       </div>
-      <p className="muted small" style={{ margin: 0 }}>Our pharmacy sells over-the-counter medicines only. Prescription-only medicines print on the ℞ for the patient to buy at a licensed pharmacy.</p>
-      {rx.items.map((it, n) => (
-        <div key={n} className="rx-item">
-          <div className="rx-item-head span">
-            <span className="rx-n">{n + 1}</span>
-            <span className="grow" />
-            {it.medicineId ? <span className="chip ok small" title="The patient can order this exact medicine in one tap">In pharmacy</span> : null}
-            {n > 0 ? <button type="button" className="icon-btn" aria-label="Move up" onClick={() => move(n, -1)}><Icon name="up" size={18} /></button> : null}
-            {n < rx.items.length - 1 ? <button type="button" className="icon-btn" aria-label="Move down" onClick={() => move(n, 1)}><Icon name="down" size={18} /></button> : null}
-            <button type="button" className="icon-btn" aria-label="Remove medicine" onClick={() => removeItem(n)}><Icon name="trash" size={18} /></button>
-          </div>
-          <MedicineInput
-            value={it.medicine}
-            index={n}
-            onChange={(v) => setItem(n, { medicine: v, medicineId: undefined })}
-            onPick={(m) => setItem(n, { medicine: m.name, medicineId: m.id, dose: it.dose || (m.strength ?? '') })}
-          />
-          <input className="input" placeholder="Dose (20 mg)" maxLength={60} value={it.dose} onChange={(e) => setItem(n, { dose: e.target.value })} />
-          <input className="input" inputMode="numeric" placeholder="Days" aria-label="Days" value={it.days || ''} onChange={(e) => setItem(n, { days: Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0) })} />
-          <div className="span hscroll chips-row" aria-label="How often">
-            {FREQ.map((f) => (
-              <button key={f.code} type="button" className={`chip freq${it.frequency === f.code ? ' live' : ''}`} onClick={() => setItem(n, { frequency: f.code })}>
-                <b>{f.code}</b>
-                <small>{f.label}</small>
-              </button>
-            ))}
-          </div>
-          <div className="span hscroll chips-row" aria-label="For how long">
-            {DAYS.map((d) => (
-              <button key={d} type="button" className={`chip${it.days === d ? ' live' : ''}`} onClick={() => setItem(n, { days: d })}>{plural(d, 'day')}</button>
-            ))}
-          </div>
-          <div className="span hscroll chips-row" aria-label="Instructions">
-            {INSTR.map((f) => (
-              <button key={f} type="button" className={`chip${it.instructions === f ? ' live' : ''}`} onClick={() => setItem(n, { instructions: it.instructions === f ? '' : f })}>{f}</button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <ol className="rx-cards" ref={cards}>
+        {rx.items.map((it, n) => {
+          const key = keys.current[n]!;
+          const open = isOpen(n);
+          const how = [it.frequency, it.days ? plural(it.days, 'day') : '', it.instructions].filter(Boolean).join(', ');
+          return (
+            <li key={key} data-k={key} className={`rx-item${open ? ' open' : ''}`}>
+              <div className="rx-item-head">
+                <button type="button" className="rx-sum" aria-expanded={open} onClick={() => setOpenKey(open ? null : key)}>
+                  <span className="rx-n">{n + 1}</span>
+                  <span className="grow">
+                    <strong>{it.medicine.trim() ? `${it.medicine} ${it.dose}` : 'New medicine'}</strong>
+                    <small>{it.medicine.trim() ? how : 'Search our pharmacy, or type any name'}</small>
+                  </span>
+                  {it.medicineId ? <span className="chip ok" title="The patient can order this exact medicine in one tap">In pharmacy</span> : null}
+                  <Icon name="down" size={18} />
+                </button>
+              </div>
+              <div className="rx-fold" inert={!open}>
+                <div>
+                  <div className="rx-fields">
+                    <MedicineInput
+                      value={it.medicine}
+                      fresh={fresh === key}
+                      onChange={(v) => setItem(n, { medicine: v, medicineId: undefined })}
+                      onPick={(m) => setItem(n, { medicine: m.name, medicineId: m.id, dose: it.dose || (m.strength ?? '') })}
+                    />
+                    <input className="input" placeholder="Dose, e.g. 20 mg" aria-label="Dose" maxLength={60} value={it.dose} onChange={(e) => setItem(n, { dose: e.target.value })} />
+                    <input className="input" inputMode="numeric" placeholder="Days" aria-label="Days" value={it.days || ''} onChange={(e) => setItem(n, { days: Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0) })} />
+                    <div className="span hscroll chips-row" role="group" aria-label="How often">
+                      {FREQ.map((f) => (
+                        <button key={f.code} type="button" aria-pressed={it.frequency === f.code} className={`chip freq${it.frequency === f.code ? ' live' : ''}`} onClick={() => setItem(n, { frequency: f.code })}>
+                          <b>{f.code}</b>
+                          <small>{f.label}</small>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="span hscroll chips-row" role="group" aria-label="For how long">
+                      {DAYS.map((d) => (
+                        <button key={d} type="button" aria-pressed={it.days === d} className={`chip${it.days === d ? ' live' : ''}`} onClick={() => setItem(n, { days: d })}>{plural(d, 'day')}</button>
+                      ))}
+                    </div>
+                    <div className="span hscroll chips-row" role="group" aria-label="Instructions">
+                      {INSTR.map((f) => (
+                        <button key={f} type="button" aria-pressed={it.instructions === f} className={`chip${it.instructions === f ? ' live' : ''}`} onClick={() => setItem(n, { instructions: it.instructions === f ? '' : f })}>{f}</button>
+                      ))}
+                    </div>
+                    <div className="span rx-tools">
+                      <button type="button" className="icon-btn" aria-label="Remove medicine" onClick={() => removeItem(n)}><Icon name="trash" size={18} /></button>
+                      <span className="grow" />
+                      {n > 0 ? <button type="button" className="icon-btn" aria-label="Move up" onClick={() => moveItem(n, -1)}><Icon name="up" size={18} /></button> : null}
+                      {n < rx.items.length - 1 ? <button type="button" className="icon-btn" aria-label="Move down" onClick={() => moveItem(n, 1)}><Icon name="down" size={18} /></button> : null}
+                      <button type="button" className="btn small" onClick={() => setOpenKey(null)}>Done</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
       {rx.items.length < 20 ? (
-        <button type="button" className="btn ghost" onClick={() => setRx((r) => ({ ...r, items: [...r.items, { ...EMPTY_ITEM }] }))}>
-          <Icon name="plus" size={18} /> Add medicine
-        </button>
+        <button type="button" className="btn ghost" onClick={addItem}><Icon name="plus" size={18} /> Add medicine</button>
       ) : null}
+      <p className="muted small" style={{ margin: 0 }}>Our pharmacy sells over-the-counter medicines only. Prescription-only medicines print on the ℞ for the patient to buy at a licensed pharmacy.</p>
 
       <label className="field">
         <span>Advice</span>
@@ -502,7 +563,7 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
       <div className="actions sticky-actions">
         <button className="btn danger" disabled={busy} onClick={() => void close('NO_SHOW')}>No-show</button>
         <button className="btn primary" disabled={busy} onClick={() => void close('COMPLETED')}>
-          {busy ? 'Saving…' : blank ? (photos ? 'Send ℞ photo & complete' : 'Complete visit') : `Send ℞ & complete${filled.length ? ` (${filled.length})` : ''}`}
+          {busy ? 'Sending…' : blank && !photos ? 'Complete visit' : 'Send and complete'}
         </button>
       </div>
     </div>
@@ -582,7 +643,7 @@ export function RxPhotos({ id, photos, editable, readable = false }: { id: strin
         <span className="small"><strong>Handwritten ℞</strong> <span className="muted">{photos.length ? `${photos.length} page${photos.length === 1 ? '' : 's'}` : 'optional'}</span></span>
         {editable && photos.length < 6 ? (
           <span className="row" style={{ gap: 6 }}>
-            <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>{readable ? 'Photograph & read' : 'Scan to PDF'}</button>
+            <button type="button" className="btn small primary" disabled={busy} onClick={() => setScanning(true)}>{readable ? 'Photograph' : 'Scan to PDF'}</button>
             <label className={`btn small${busy ? ' disabled' : ''}`}>
               {busy ? 'Uploading…' : 'Upload'}
               <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden disabled={busy} onChange={(e) => void add(e.target.files)} />

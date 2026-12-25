@@ -1,6 +1,6 @@
 'use client';
 
-import { CallCard, EmptyState, fmtDay, fmtTime, LargeTitle, type Meeting, SearchField, Segmented, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { CallCard, EmptyState, fmtDay, fmtTime, LargeTitle, Link, type Meeting, SearchField, Segmented, SkeletonList, statusLabel, statusTone, useFlip } from '@albarakah/ui';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
@@ -17,6 +17,11 @@ export default function DoctorBookingsPage() {
       <DoctorBookings />
     </Suspense>
   );
+}
+
+/** One day's rows. They close ranks when a filter or a finished visit takes one away. */
+function DayRows({ children }: { children: React.ReactNode }) {
+  return <div className="group cv flip" ref={useFlip<HTMLDivElement>()}>{children}</div>;
 }
 
 function DoctorBookings() {
@@ -102,7 +107,7 @@ function DoctorBookings() {
           }}
           options={[{ value: 'upcoming', label: 'Upcoming', badge: toClose || undefined }, { value: 'past', label: 'Past' }]}
         />
-        <SearchField value={q} onChange={setQ} placeholder="Patient, phone, code, diagnosis" />
+        {data?.length ? <SearchField value={q} onChange={setQ} placeholder="Patient, phone, code, diagnosis" /> : null}
         {data?.length ? <div className="hscroll chips-row" role="tablist" aria-label="Show">
           {shows.filter((s) => s.value === 'all' || s.n).map((s) => (
             <button key={s.value} type="button" role="tab" aria-selected={show === s.value} className={`chip${show === s.value ? ' live' : ''}`} onClick={() => setShow(s.value)}>
@@ -118,15 +123,28 @@ function DoctorBookings() {
         </button>
       ) : null}
       {pending ? <SkeletonList rows={5} /> : null}
-      {data && !groups.length ? <EmptyState icon="calendar" title={query || show !== 'all' ? 'No matches' : scope === 'upcoming' ? 'No upcoming bookings' : 'No past visits yet'} /> : null}
+      <div key={scope} className="day-pane" style={{ '--way': scope === 'past' ? 1 : -1 } as React.CSSProperties}>
+      {data && !groups.length ? (
+        query || show !== 'all' ? (
+          <EmptyState icon="search" title="No matches" action={<button type="button" className="btn small" onClick={() => { setQ(''); setShow('all'); }}>Show all bookings</button>}>
+            {query ? 'Try part of the name, phone number or booking code.' : 'No booking fits this filter.'}
+          </EmptyState>
+        ) : scope === 'upcoming' ? (
+          <EmptyState icon="calendar" title="No upcoming bookings" action={<Link href="/doctor/availability" className="btn small">Check your hours</Link>}>
+            Patients can book any free time in your weekly hours.
+          </EmptyState>
+        ) : (
+          <EmptyState icon="calendar" title="No past visits yet">Visits you complete are kept here with their prescriptions.</EmptyState>
+        )
+      ) : null}
       {groups.map(([day, rows]) => (
         <section key={day}>
           <p className="group-label">{day} <b>{rows.length}</b></p>
-          <div className="group cv">
+          <DayRows>
             {rows.map((b) => {
               const msgs = unread?.byConsultation[b.id] ?? 0;
               return (
-                <button key={b.id} className="press" onClick={() => setOpen(b)}>
+                <button key={b.id} data-k={b.id} className="press" onClick={() => setOpen(b)}>
                   <span className="cell-time">{fmtTime(b.startsAt)}</span>
                   <span className="cell-main">
                     <strong>{patientOf(b)}</strong>
@@ -145,9 +163,10 @@ function DoctorBookings() {
                 </button>
               );
             })}
-          </div>
+          </DayRows>
         </section>
       ))}
+      </div>
       <BookingSheet
         booking={open}
         onClose={() => {

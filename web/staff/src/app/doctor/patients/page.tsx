@@ -1,8 +1,9 @@
 'use client';
 
-import { BarList, EmptyState, fmtDay, fmtRelative, initials, LargeTitle, SearchField, Segmented, SkeletonList, StatTile, useRouter, Stars, Rating } from '@albarakah/ui';
+import { BarList, EmptyState, fmtDay, fmtRelative, goTo, initials, LargeTitle, SearchField, Segmented, pageShown, plural, SkeletonList, StatTile, useFlip, useRouter, Stars, Rating } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { History } from '@/components/Consult';
 import { Icon } from '@/components/Icon';
 import { useGet } from '@/lib/api';
@@ -45,6 +46,18 @@ function DoctorPatients() {
     if (asked && FILTERS.some((f) => f.value === asked)) setFilter(asked as Filter);
   }, [asked]);
   const now = Date.now();
+  // Whose name and picture travel between the list and the chart.
+  const [at, setAt] = useState(id);
+  const came = useRef(false);
+  useEffect(pageShown, [id]);
+  const list = useFlip<HTMLDivElement>();
+  const openChart = (p: PatientRow, row: Element) => {
+    flushSync(() => setAt(p.id));
+    came.current = true;
+    goTo('patient', () => router.push(`/doctor/patients?id=${p.id}`), row);
+  };
+  // Back through history when the list is there, so it returns where it was scrolled to.
+  const closeChart = () => goTo('patient-back', () => (came.current ? router.back() : router.push('/doctor/patients')));
 
   const counts = useMemo(() => {
     const rows = data ?? [];
@@ -74,7 +87,7 @@ function DoctorPatients() {
       : at(b) - at(a));
   }, [data, query, sort, filter]);
 
-  if (id) return <PatientChartView id={id} row={data?.find((p) => p.id === id)} onBack={() => router.push('/doctor/patients')} />;
+  if (id) return <PatientChartView id={id} row={data?.find((p) => p.id === id)} onBack={closeChart} />;
 
   function exportCsv() {
     downloadCsv('patients', [
@@ -90,7 +103,7 @@ function DoctorPatients() {
   return (
     <>
       <LargeTitle
-        sub={data ? `${data.length} patient${data.length === 1 ? '' : 's'}, ${counts.returning} returning` : undefined}
+        sub={data ? `${plural(data.length, 'patient')}, ${counts.returning} returning` : undefined}
         action={data?.length ? <button type="button" className="btn small ghost" onClick={exportCsv}>Export CSV</button> : undefined}
       >
         Patients
@@ -115,16 +128,16 @@ function DoctorPatients() {
         </EmptyState>
       ) : null}
       {rows.length ? (
-        <div className="group cv" style={{ marginTop: 14 }}>
+        <div className="group flip" ref={list} style={{ marginTop: 14 }}>
           {rows.map((p) => {
             const overdue = p.followUpDue && new Date(p.followUpDue).getTime() < now;
             return (
-              <button key={p.id} type="button" className="press" onClick={() => router.push(`/doctor/patients?id=${p.id}`)}>
+              <button key={p.id} data-k={p.id} data-from={p.id === at ? '' : undefined} type="button" className="press" onClick={(e) => openChart(p, e.currentTarget)}>
                 <span className="avatar" aria-hidden="true">{initials(p.name)}</span>
                 <span className="cell-main">
-                  <strong>{p.name}{facts(p) ? <span className="muted small">, {facts(p)}</span> : null}</strong>
+                  <strong><span className="p-name">{p.name}</span>{facts(p) ? <span className="muted small">, {facts(p)}</span> : null}</strong>
                   <span className="cell-sub">
-                    {p.lastDiagnosis || 'No diagnosis recorded'}, {p.visits} visit{p.visits === 1 ? '' : 's'}
+                    {p.lastDiagnosis || 'No diagnosis recorded'}, {plural(p.visits, 'visit')}
                     {p.lastVisit ? `, last ${fmtRelative(p.lastVisit)}` : ''}
                   </span>
                 </span>
@@ -155,29 +168,32 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
     ? [h.dateOfBirth ? `${ageOf(h.dateOfBirth)} years` : '', h.sex ? h.sex[0] + h.sex.slice(1).toLowerCase() : '', h.weightKg ? `${h.weightKg} kg` : '', h.bloodGroup ? `Blood ${h.bloodGroup}` : ''].filter(Boolean)
     : [];
   const phone = row?.phone;
+  const name = data?.patient.name ?? row?.name;
 
   return (
     <>
-      <button type="button" className="btn small ghost" onClick={onBack} style={{ marginBottom: 8 }}><Icon name="back" size={18} /> All patients</button>
+      <button type="button" className="btn small ghost chart-back" onClick={onBack}><Icon name="back" size={18} /> All patients</button>
       {error ? <p className="error">{message(error)}</p> : null}
-      {pending ? <SkeletonList rows={5} /> : null}
-      {data ? (
-        <>
+      {name !== undefined ? (
           <header className="patient-head">
-            <span className="hero-avatar" aria-hidden="true">{initials(data.patient.name)}</span>
+            <span className="avatar big" aria-hidden="true">{initials(name)}</span>
             <span className="grow">
-              <h1>{data.patient.name || 'Patient'}</h1>
+              <h1><span className="p-name">{name || 'Patient'}</span></h1>
               <span className="muted small">
-                {[...profile, data.patient.since ? `with BarakaBari since ${fmtDay(data.patient.since)}` : ''].filter(Boolean).join(', ')}
+                {data ? [...profile, data.patient.since ? `with BarakaBari since ${fmtDay(data.patient.since)}` : ''].filter(Boolean).join(', ') : row ? facts(row) : ''}&nbsp;
               </span>
             </span>
             {phone ? (
-              <span className="row" style={{ gap: 6 }}>
+              <span className="row patient-reach">
                 <a className="btn small" href={telLink(phone)}><Icon name="phone" size={16} /> Call</a>
                 <a className="btn small" href={`https://wa.me/${phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp</a>
               </span>
             ) : null}
           </header>
+      ) : null}
+      {pending ? <SkeletonList rows={5} /> : null}
+      {data ? (
+        <div className="chart-body">
 
           {h?.allergies.trim() ? <div className="error small" role="alert" style={{ marginTop: 12 }}><strong>Allergies:</strong> {h.allergies}</div> : null}
           {h && (h.conditions || h.medications) ? (
@@ -200,6 +216,7 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
             <Segmented label="Chart" value={tab} onChange={setTab} options={[{ value: 'visits', label: 'Visits' }, { value: 'medicines', label: 'Medicines' }, { value: 'overview', label: 'Overview' }]} />
           </div>
 
+          <div key={tab} className="tab-in">
           {tab === 'visits' ? <History customerId={id} exclude="" me={me} /> : null}
 
           {tab === 'medicines' ? (
@@ -238,7 +255,8 @@ function PatientChartView({ id, row, onBack }: { id: string; row?: PatientRow; o
               </div>
             </div>
           ) : null}
-        </>
+          </div>
+        </div>
       ) : null}
     </>
   );
