@@ -147,9 +147,6 @@
 .doc-list { display: grid; gap: 14px; animation: screen-in 0.35s var(--ease) both; }
 
 /* A doctor's page */
-.doctor-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 8px -8px; padding: 0 12px 0 4px; border-radius: 14px; color: var(--accent-ink); font-weight: 600; }
-.doctor-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s var(--ease); }
-.doctor-back:hover svg { transform: translateX(-3px); }
 .dp-book { display: grid; gap: 14px; padding: 18px; border-radius: 26px; background: var(--raised); box-shadow: 0 0 0 1px rgb(15 34 54 / 0.05), 0 20px 40px -32px rgb(15 34 54 / 0.45); }
 .dp-book > .muted { margin: 0; line-height: 1.5; }
 .dp-book > .muted a { color: var(--accent-ink); font-weight: 600; }
@@ -224,9 +221,10 @@
 
 /* Card to profile and back: the portrait itself travels, the rest fades around it. */
 html[data-move^='doctor'] .dc-card.here .dr-portrait, html[data-move^='doctor'] .dp-portrait { view-transition-name: portrait; }
-html[data-move='doctor'] .dp-main { view-transition-name: details; }
-html[data-move^='doctor']::view-transition-old(root) { animation: vt-fade-out 0.3s var(--ease) both; }
-html[data-move^='doctor']::view-transition-new(root) { animation: vt-fade-in 0.3s var(--ease) both; }
+html[data-move='doctor'] .dp-main, html[data-move='visit'] .visit-main { view-transition-name: details; }
+html[data-move^='visit'] :is(.visits .here :is(.dc-photo, .dr-portrait), .visit-who .dr-portrait) { view-transition-name: portrait; }
+html:is([data-move^='doctor'], [data-move^='visit'])::view-transition-old(root) { animation: vt-fade-out 0.3s var(--ease) both; }
+html:is([data-move^='doctor'], [data-move^='visit'])::view-transition-new(root) { animation: vt-fade-in 0.3s var(--ease) both; }
 ::view-transition-group(portrait) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.3, 1.12, 0.4, 1); z-index: 2; }
 ::view-transition-old(portrait), ::view-transition-new(portrait) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 28px; }
 ::view-transition-new(details) { animation: vt-details 0.5s 0.12s var(--ease) both; }

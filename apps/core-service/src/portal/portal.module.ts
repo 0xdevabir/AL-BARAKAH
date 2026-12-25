@@ -62,7 +62,7 @@ export class PortalController {
     if (open) return open;
     const r = await this.prisma.medicineRequest.create({ data: { ...body, userId: u.id } });
     const admins = await activeAdminIds(this.prisma);
-    await notify(this.prisma, admins.map((a) => ({ userId: a.id, kind: 'medicine.request', title: `Medicine requested: ${body.name}`, body: `Qty ${body.qty}${body.note ? ` · ${body.note}` : ''}`, link: '/admin/medicines?tab=requests' })));
+    await notify(this.prisma, admins.map((a) => ({ userId: a.id, kind: 'medicine.request', title: `Medicine requested: ${body.name}`, body: `${body.qty} pack${body.qty === 1 ? '' : 's'}${body.note ? `. ${body.note}` : ''}`, link: '/admin/medicines?tab=requests' })));
     return r;
   }
 

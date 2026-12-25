@@ -15,7 +15,11 @@ test('a health profile fills its card, warns until saved, and is still there aft
   await page.getByRole('button', { name: 'Penicillin' }).click();
   await expect(allergies).toHaveValue('Penicillin');
   await expect(card).toContainText('Penicillin');
-  await page.getByRole('group', { name: 'Blood group' }).getByRole('button', { name: 'AB+' }).click();
+  // Tapping the chosen one clears it, so start from another.
+  const blood = page.getByRole('group', { name: 'Blood group' });
+  await blood.getByRole('button', { name: 'O−' }).click();
+  await expect(card).toContainText('O−');
+  await blood.getByRole('button', { name: 'AB+' }).click();
   await expect(card).toContainText('AB+');
 
   await page.getByRole('button', { name: 'Save' }).click();
@@ -58,4 +62,24 @@ test('signing up takes the code in six boxes and says when it is wrong', async (
   await expect(page.locator('.login-error')).toBeVisible();
   await page.getByRole('button', { name: 'Change number' }).click();
   await expect(page.getByLabel('Mobile number')).toBeVisible();
+});
+
+test('a past visit opens on its doctor and goes back to the list; a wrong link has a way on', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${STORE}/login?next=/doctors/bookings`);
+  await page.getByRole('button', { name: 'Demo Customer', exact: true }).click();
+  await page.getByText('Past visits', { exact: true }).click();
+  const row = page.locator('.visit-list a').first();
+  const name = await row.locator('strong').innerText();
+  await row.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  await page.getByRole('link', { name: 'Your visits' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your visits');
+
+  await page.goto(`${STORE}/doctors/bookings/not-a-visit`);
+  await expect(page.getByText('We could not open this visit')).toBeVisible();
+  await page.getByRole('link', { name: 'See your visits' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your visits');
+  expect(errors).toEqual([]);
 });

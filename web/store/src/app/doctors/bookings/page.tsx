@@ -1,11 +1,13 @@
 'use client';
 
-import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, Link, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, glide, Link, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Glyph } from '@/components/Glyph';
 import { useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { CHANNEL, type Channel, countdown, dayName } from '@/lib/doctors';
+import { openedVisit, openVisit } from '@/lib/opened';
 
 interface Row {
   id: string;
@@ -87,13 +89,26 @@ export default function BookingsPage() {
   );
 }
 
+/** Opening a visit, the doctor's picture travels into the page and back. */
+function useOpen(r: Row) {
+  const router = useRouter();
+  const [here] = useState(() => openedVisit()?.id === r.id);
+  const href = `/doctors/bookings/${r.id}`;
+  const doctor = r.doctor;
+  const onClick = doctor
+    ? glide('visit', () => router.push(href), (el) => openVisit({ id: r.id, doctor: { ...who(r), specialty: doctor.specialty } }, el))
+    : undefined;
+  return { href, onClick, here: here ? ' here' : '' };
+}
+
 /** The one that matters most: the doctor's face, when it is, and the way in. */
 function NextVisit({ r, now }: { r: Row; now: number }) {
   const ms = new Date(r.startsAt).getTime() - now;
+  const { href, onClick, here } = useOpen(r);
   const instant = r.kind === 'INSTANT';
   const ready = r.status === 'CONFIRMED' && (instant ? !!r.acceptedAt : ms < 10 * 60_000);
   return (
-    <Link href={`/doctors/bookings/${r.id}`} className={`visit-next${ready ? ' ready' : ''}`}>
+    <Link href={href} onClick={onClick} className={`visit-next${ready ? ' ready' : ''}${here}`}>
       {r.doctor ? <DoctorPortrait d={who(r)} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}
       <span>
         <strong>{who(r).name}</strong>
@@ -109,9 +124,10 @@ function NextVisit({ r, now }: { r: Row; now: number }) {
 }
 
 function VisitRow({ r, now }: { r: Row; now: number }) {
+  const { href, onClick, here } = useOpen(r);
   return (
     <li>
-      <Link href={`/doctors/bookings/${r.id}`}>
+      <Link href={href} onClick={onClick} className={here.trim()}>
         <DoctorPhoto d={who(r)} size={52} />
         <span className="grow">
           <strong>{who(r).name}</strong>

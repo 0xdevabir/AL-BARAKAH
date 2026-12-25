@@ -574,7 +574,7 @@ input[type='search'].input::-webkit-search-cancel-button { -webkit-appearance: n
 .dp-view { container-type: inline-size; }
 .dp-grid { display: grid; gap: 22px; }
 .dp-side { position: relative; }
-.dp-portrait { width: 100%; aspect-ratio: 1 / 1.06; border-radius: 30px; }
+.dp-portrait { width: 100%; aspect-ratio: 1; border-radius: 30px; }
 .dp-share { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.86); color: var(--ink); cursor: pointer; box-shadow: 0 6px 18px -8px rgb(15 34 54 / 0.5); transition: transform 0.35s var(--spring); }
 .dp-share:active { transform: scale(0.9); }
 .dp-share svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

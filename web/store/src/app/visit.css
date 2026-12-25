@@ -49,6 +49,7 @@
 .visit-facts dt { color: var(--muted); }
 .visit-facts dd { display: inline-flex; align-items: center; gap: 6px; margin: 0; overflow-wrap: anywhere; }
 .visit-side .qr-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+.visit-side .qr-card .row { justify-content: center; }
 @media (min-width: 960px) {
   .page.visit { max-width: 1080px; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 24px 48px; }
   .visit > .back { grid-column: 1 / -1; }

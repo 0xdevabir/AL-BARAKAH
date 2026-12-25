@@ -114,7 +114,7 @@ export class MeetingsService {
       // A kiosk's account belongs to the centre, so the student is not invited by email; they scan the QR instead.
       const attendees = !c.organizationId && c.customer.email ? [c.customer.email] : [];
       const ev = await this.google.createEvent(doctorId, {
-        summary: `${title} · BarakaBari ${c.code}`,
+        summary: `${title}, BarakaBari ${c.code}`,
         description: [input.agenda, `Booking ${c.code}. Join from the BarakaBari app or with this Meet link.`].filter(Boolean).join('\n\n'),
         startsAt, endsAt, attendees,
       });

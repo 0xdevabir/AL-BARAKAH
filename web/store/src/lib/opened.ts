@@ -25,6 +25,17 @@ export const openedMedicine = () => med?.medicine ?? null;
 /** True when the page before this one is the one the card was on. */
 export const cardIsBehind = () => !!med && history.length === med.depth + 1;
 
+/** The visit last opened from the list, so its page can show the doctor at once. */
+export interface OpenedVisit { id: string; doctor: { id: string; name: string; photoUrl?: string | null; specialty: string } }
+let visit: (OpenedVisit & { depth: number }) | null = null;
+export function openVisit(v: OpenedVisit, el: HTMLElement) {
+  visit = { ...v, depth: history.length };
+  document.querySelector('.visits .here')?.classList.remove('here');
+  el.classList.add('here');
+}
+export const openedVisit = () => visit;
+export const visitsAreBehind = () => !!visit && history.length === visit.depth + 1;
+
 /** What the patient typed before signing in. Kept in memory only: health details never go into an address. */
 let note: { doctorId: string; text: string } | null = null;
 export const keepNote = (doctorId: string, text: string) => { note = { doctorId, text }; };

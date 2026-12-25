@@ -86,7 +86,7 @@ export class LiveDesk {
     }
     const area = careArea(c.specialty);
     const t = triageSchema.safeParse(c.triage);
-    const title = `Patient waiting: ${area.label}${c.organization ? ` · ${c.organization.name}` : ''}`;
+    const title = `Patient waiting: ${area.label}${c.organization ? ` at ${c.organization.name}` : ''}`;
     const link = `/doctor?request=${c.id}`;
     await notify(this.prisma, targets.map((d) => ({
       userId: d.userId, kind: 'consult.request', title, body: t.success ? triageSummary(t.data) : (c.reason ?? ''), link,

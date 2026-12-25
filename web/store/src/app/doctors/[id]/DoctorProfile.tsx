@@ -1,7 +1,7 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { DoctorProfileView, fmtTime, glide, haptic, Link, Sheet, Skeleton, toast } from '@albarakah/ui';
+import { Back, DoctorProfileView, fmtTime, glide, haptic, Link, Sheet, Skeleton, toast } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookDoctor } from '@/components/BookDoctor';
@@ -56,10 +56,7 @@ export function DoctorProfile({ doctor: d, fee }: { doctor: Doctor; fee: number 
   const free = days.length > 0;
   return (
     <div className="page doctor-page">
-      <Link href="/doctors" className="doctor-back" onClick={glide('doctor-back', () => (listIsBehind() ? router.back() : router.push('/doctors')))}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
-        Doctors
-      </Link>
+      <Back href="/doctors" onClick={glide('doctor-back', () => (listIsBehind() ? router.back() : router.push('/doctors')))}>Doctors</Back>
       <DoctorProfileView
         d={d}
         heading="h1"

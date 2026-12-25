@@ -605,7 +605,7 @@ export class ConsultationsController {
     const title = `Prescription ${c.code}`;
     // At a kiosk the account belongs to the medical centre; the student seen is named on the booking.
     const patient = c.patientName || c.customer.name || 'Patient';
-    const body = `${d.user.name} → ${patient} · ${rx.items.length} medicine${rx.items.length === 1 ? '' : 's'}`;
+    const body = `From ${d.user.name} for ${patient}, ${rx.items.length} medicine${rx.items.length === 1 ? '' : 's'}`;
     await notify(this.prisma, [
       { userId: c.customerId, kind: 'rx.issued', title: 'Your prescription is ready', body: `From ${d.user.name}. You can order the medicines straight from it.`, link: `/doctors/bookings/${id}` },
       { userId: d.userId, kind: 'rx.copy', title, body, link: `/doctor/bookings?id=${id}` },

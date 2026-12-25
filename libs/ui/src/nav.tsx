@@ -83,9 +83,9 @@ export function usePageMotion() {
 }
 
 /** The capsule at the top of a deeper page: to a named page, or whatever `onClick` steps back to. */
-export function Back({ href, onClick, children }: { href?: string; onClick?: () => void; children: React.ReactNode }) {
+export function Back({ href, onClick, children }: { href?: string; onClick?: (e: React.MouseEvent<HTMLElement>) => void; children: React.ReactNode }) {
   const inside = <><Icon name="back" size={18} />{children}</>;
   return href
-    ? <Link className="btn small back glass" href={href}>{inside}</Link>
+    ? <Link className="btn small back glass" href={href} onClick={onClick}>{inside}</Link>
     : <button type="button" className="btn small back glass" onClick={onClick}>{inside}</button>;
 }

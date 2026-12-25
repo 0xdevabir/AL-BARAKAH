@@ -121,7 +121,7 @@ export function triageSummary(t: Triage): string {
   const who = `${t.forWhom === 'SELF' ? 'Self' : 'For someone else'}, ${t.age} y, ${t.sex.toLowerCase()}`;
   const parts = [
     `${careArea(t.area).label}: ${t.symptoms.length ? t.symptoms.join(', ') : 'no symptoms picked'}`,
-    `${DURATION_LABEL[t.duration]} · ${SEVERITY_LABEL[t.severity]}`,
+    `${DURATION_LABEL[t.duration]}, ${SEVERITY_LABEL[t.severity]}`,
     who,
   ];
   if (t.redFlags.length) parts.push(`RED FLAGS: ${t.redFlags.join(', ')}`);

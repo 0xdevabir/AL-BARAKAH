@@ -1,13 +1,14 @@
 'use client';
 
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, fmtDay, fmtTime, haptic, invalidate, Link, type Meeting, move, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { calendarLink, CHANNEL, countdown, dayName } from '@/lib/doctors';
+import { openedVisit, visitsAreBehind } from '@/lib/opened';
 import { addRxToCart, announceRxAdded, type RxCartItem, rxLinePrice } from '@/lib/rxcart';
 import { BookingCare } from '@/components/BookingCare';
 import { Glyph } from '@/components/Glyph';
@@ -107,11 +108,23 @@ export default function BookingDetailPage() {
   }, [loaded]);
   const { data: unread } = useGet<{ byConsultation: Record<string, number> }>(user ? '/chat/unread' : null, { staleMs: 20_000, pollMs: 60_000 });
 
-  if (error) return <div className="page"><p className="error">{error.message}</p></div>;
+  const back = <Back href="/doctors/bookings" onClick={glide('visit-back', () => (visitsAreBehind() ? router.back() : router.push('/doctors/bookings')))}>Your visits</Back>;
+  if (error && !b) {
+    return (
+      <div className="page stack">
+        {back}
+        <EmptyState icon={<Glyph name="calendar" size={26} />} title="We could not open this visit" action={<Link className="btn primary" href="/doctors/bookings">See your visits</Link>}>{error.message}</EmptyState>
+      </div>
+    );
+  }
   if (!b) {
+    const from = openedVisit()?.id === id ? openedVisit()!.doctor : null;
     return (
       <div className="page visit" aria-busy="true">
-        <div className="visit-who"><Skeleton h={132} r={26} /></div>
+        {back}
+        {from ? (
+          <header className="visit-who"><DoctorPortrait d={from} eager /><div><h1>{from.name}</h1><p>{from.specialty}</p></div></header>
+        ) : <div className="visit-who"><Skeleton h={132} r={26} /></div>}
         <div className="visit-main"><Skeleton h={220} r={26} /><Skeleton h={320} r={26} /></div>
       </div>
     );
@@ -177,7 +190,7 @@ export default function BookingDetailPage() {
   const who = { id: b.doctorId ?? b.id, name: doc?.name ?? 'Doctor on call', photoUrl: doc?.photoUrl };
   return (
     <div className={`page visit screen${inVisit ? ' in-visit' : ''}`}>
-      <Back href="/doctors/bookings">Consultations</Back>
+      {back}
 
       <header className={`visit-who${live ? ' live' : ''}`}>
         {doc ? <DoctorPortrait d={who} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}
@@ -307,7 +320,7 @@ export default function BookingDetailPage() {
                 <button type="button" className="btn primary block" onClick={orderRx}>
                   Order {buyable.length === rxLines.length ? 'all of them' : `${buyable.length} of ${rxLines.length}`} for {formatTk(rxTotal)}
                 </button>
-                <p className="muted small">{rxValid ? `The full course, delivered. Prescription valid until ${fmtDay(b.rxValidUntil!)}.` : 'Over-the-counter medicines from your prescription, delivered.'}</p>
+                <p className="muted small">{rxValid ? `Enough for the full course, delivered. Prescription valid until ${fmtDay(b.rxValidUntil!)}.` : 'Over-the-counter medicines from your prescription, delivered.'}</p>
               </>
             ) : null}
             {b.orders.length ? (

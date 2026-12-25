@@ -25,15 +25,15 @@ export async function activeAdminIds(prisma: PrismaClient) {
 export function rxText(rx: EPrescription, meta: { code: string; patient: string; doctor: string; bmdcNo: string; at: Date }) {
   const date = meta.at.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric' });
   const lines = [
-    `Prescription ${meta.code} — ${date}`,
+    `Prescription ${meta.code}, ${date}`,
     `Doctor: ${meta.doctor} (BMDC ${meta.bmdcNo})`,
     `Patient: ${meta.patient}`,
     '',
     ...(rx.diagnosis ? [`Diagnosis: ${rx.diagnosis}`, ''] : []),
     'Rx',
     ...rx.items.map((i, n) => {
-      const parts = [i.dose, i.frequency, i.days ? `${i.days} days` : '', i.instructions].filter(Boolean).join(' · ');
-      return `${n + 1}. ${i.medicine}${parts ? ` — ${parts}` : ''}`;
+      const parts = [i.dose, i.frequency, i.days ? `${i.days} days` : '', i.instructions].filter(Boolean).join(', ');
+      return `${n + 1}. ${i.medicine}${parts ? `: ${parts}` : ''}`;
     }),
     ...(rx.advice ? ['', `Advice: ${rx.advice}`] : []),
     ...(rx.followUpDays ? [`Follow up in ${rx.followUpDays} days`] : []),
