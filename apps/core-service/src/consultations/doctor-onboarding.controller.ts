@@ -164,10 +164,18 @@ export class DoctorOnboardingController {
         ...(body.feePoisha !== undefined ? { feePoisha: body.feePoisha } : {}),
         ...(body.channels ? { channels: body.channels } : {}),
         ...(body.tier ? { tier: body.tier } : {}),
+        ...(body.photoUrl !== undefined ? { photoUrl: body.photoUrl } : {}),
       },
     });
     await this.prisma.auditLog.create({ data: { actorId: actor.id, action: 'doctor.update', entity: 'Doctor', entityId: id, data: body } });
     return { ok: true };
+  }
+
+  /** For doctors who send their picture to the team instead of adding it themselves. */
+  @RequirePermission('staff:manage')
+  @Post('admin/doctors/photo-upload')
+  adminPhotoUpload(@Body(new ZodPipe(productImageUploadSchema)) body: z.output<typeof productImageUploadSchema>) {
+    return this.storage.productImageUploadUrl(body.contentType, 'doctors');
   }
 
   // ---- doctor: finishing the profile ----

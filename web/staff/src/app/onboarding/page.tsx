@@ -139,7 +139,7 @@ export default function DoctorOnboarding() {
               <h1 className="ob-title">Welcome, {firstName} 👋</h1>
               <p className="muted">Let’s set up the profile patients see when they choose a doctor. About five minutes.</p>
             </div>
-            <PhotoPicker me={me} f={f} set={set} />
+            <PhotoPicker id={me.id} name={f.name || me.user.name} photoUrl={f.photoUrl} onChange={(url) => set('photoUrl', url)} />
             <AboutFields f={f} set={set} />
           </section>
         ) : null}

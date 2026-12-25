@@ -2,6 +2,7 @@
 // dev-mode OTP codes only appear in the auth log. Development data and queues are never touched.
 import { execSync, spawn } from 'node:child_process';
 import { mkdirSync, openSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { createPrisma } from '@albarakah/database';
 import { Redis } from 'ioredis';
@@ -41,6 +42,17 @@ const env = {
   AUTH_SERVICE_URL: 'http://127.0.0.1:4010',
   CORE_SERVICE_URL: 'http://127.0.0.1:4020',
 };
+
+// Doctor and medicine photos are linked directly, so their bucket is readable by anyone, as it is in production.
+const { CreateBucketCommand, PutBucketPolicyCommand, S3Client } = createRequire(resolve(root, 'apps/core-service/package.json'))('@aws-sdk/client-s3');
+const s3 = new S3Client({
+  region: env.S3_REGION, endpoint: env.S3_URL, forcePathStyle: true,
+  credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },
+});
+const Bucket = env.S3_IMAGES_BUCKET;
+await s3.send(new CreateBucketCommand({ Bucket })).catch(() => undefined); // already there on a second run
+const readable = { Effect: 'Allow', Principal: '*', Action: 's3:GetObject', Resource: `arn:aws:s3:::${Bucket}/*` };
+await s3.send(new PutBucketPolicyCommand({ Bucket, Policy: JSON.stringify({ Version: '2012-10-17', Statement: [readable] }) }));
 
 const run = (cmd, cwd) => execSync(cmd, { cwd: resolve(root, cwd), env, stdio: 'inherit' });
 run('pnpm exec prisma migrate deploy', 'libs/database');

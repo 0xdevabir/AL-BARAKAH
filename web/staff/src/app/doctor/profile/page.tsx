@@ -59,7 +59,7 @@ export default function DoctorProfile() {
             <button type="button" className="btn small" onClick={() => setPreview(true)}>Preview</button>
           </div>
 
-          <PhotoPicker me={me} f={f} set={set} />
+          <PhotoPicker id={me.id} name={f.name || me.user.name} photoUrl={f.photoUrl} onChange={(url) => set('photoUrl', url)} />
 
           <p className="group-label">About you</p>
           <AboutFields f={f} set={set} />

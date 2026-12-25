@@ -275,13 +275,14 @@ export const consultationStatusSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
   prescription: ePrescriptionSchema.optional(),
 });
+const doctorPhotoSchema = z.union([z.literal(''), z.url().startsWith('https://'), z.url().startsWith('http://localhost')]);
 /** What the doctor controls about their public profile. BMDC, specialty, fee and call types stay with admins. */
 export const doctorProfileSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   bio: z.string().trim().max(1000).default(''),
   meetLink: z.union([z.literal(''), z.url().startsWith('https://')]).default(''),
   whatsapp: z.union([z.literal(''), phoneSchema]).default(''),
-  photoUrl: z.union([z.literal(''), z.url().startsWith('https://'), z.url().startsWith('http://localhost')]).optional(),
+  photoUrl: doctorPhotoSchema.optional(),
   qualifications: z.string().trim().max(160).optional(),
   experienceYears: z.number().int().min(0).max(70).optional(),
   workplace: z.string().trim().max(120).optional(),
@@ -306,6 +307,7 @@ export const doctorAdminUpdateSchema = z.object({
   feePoisha: z.number().int().min(0).max(10_000_000).nullable().optional(),
   channels: z.array(consultationChannelSchema).min(1).optional(),
   tier: doctorTierSchema.optional(),
+  photoUrl: doctorPhotoSchema.optional(),
 });
 export const paymentStartSchema = z.object({
   purpose: z.enum(['ORDER', 'CONSULTATION']),

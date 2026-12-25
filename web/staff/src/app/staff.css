@@ -349,10 +349,33 @@ button.job-addr:active { background: color-mix(in srgb, var(--surface) 80%, var(
 .ob-steps span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .ob-steps li.on button { border-color: var(--accent); color: var(--ink); }
 .ob-steps li.done button { border-color: var(--sage); color: var(--accent-ink); }
-.ob-photo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.ob-photo-btn { position: relative; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-.ob-photo-btn:active { transform: scale(0.97); }
-.ob-photo-badge { position: absolute; right: 0; bottom: 2px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--raised); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); font-size: 1rem; }
+.ob-photo { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px 18px; align-items: center; }
+.ob-photo-btn { position: relative; padding: 0; border: 0; border-radius: 22px; background: none; cursor: pointer; transition: transform 0.3s var(--spring-soft); }
+.ob-photo-btn:active { transform: scale(0.96); }
+.ob-photo-btn .dr-portrait { border-radius: inherit; box-shadow: var(--shadow); animation: photo-in 0.5s var(--spring-soft); }
+.ob-photo-badge { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--accent-ink); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); }
+.ob-photo-side { display: flex; flex-direction: column; gap: 6px; }
+.ob-photo-side p { margin: 0; }
+.ob-photo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.ob-photo-link { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+@keyframes photo-in { from { opacity: 0; transform: scale(0.94); } }
+
+.crop { display: flex; flex-direction: column; gap: 14px; }
+.crop-frame { position: relative; container-type: inline-size; overflow: hidden; width: min(100%, 300px, calc((100dvh - 380px) * 0.75)); min-width: 180px; aspect-ratio: 3 / 4; margin: 0 auto; border-radius: 26px; background: var(--sage-soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.crop.held .crop-frame { cursor: grabbing; }
+.crop img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; pointer-events: none; transition: transform 0.38s var(--spring-soft); }
+.crop.held img { transition: none; }
+.crop.ready .crop-frame img { animation: crop-in 0.4s ease-out; }
+.crop-grid { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.25s; background: linear-gradient(#fff9, #fff9) 33.3% 0 / 1px 100% no-repeat, linear-gradient(#fff9, #fff9) 66.6% 0 / 1px 100% no-repeat, linear-gradient(#fff9, #fff9) 0 33.3% / 100% 1px no-repeat, linear-gradient(#fff9, #fff9) 0 66.6% / 100% 1px no-repeat; }
+.crop.held .crop-grid { opacity: 1; }
+.crop-zoom { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; align-items: center; }
+.crop-round { position: relative; container-type: inline-size; overflow: hidden; width: 56px; height: 56px; border-radius: 50%; background: var(--sage-soft); box-shadow: 0 0 0 3px var(--raised), 0 0 0 4px var(--line); }
+.crop-zoom label { display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; font-weight: 600; }
+.crop-zoom input { width: 100%; height: 28px; margin: 0; accent-color: var(--accent); }
+.crop-tip { margin: 0; }
+.crop-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+@keyframes crop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .crop img, .crop.ready .crop-frame img, .ob-photo-btn, .ob-photo-btn .dr-portrait { transition: none; animation: none; } }
 .ob-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
 @media (max-width: 420px) { .ob-two { grid-template-columns: 1fr; } }
 .ob-langs { display: flex; flex-wrap: wrap; gap: 8px; }

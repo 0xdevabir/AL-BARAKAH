@@ -28,7 +28,7 @@ Pushing to `main` does not update the live site; that is a separate deploy.
 - [ ] Written reviews on the site (needs patients to agree first; star counts are shown until then)
 - [x] `/doctors` portrait cards, search, filters, sorting, instant consult
 - [x] `/doctors/[id]` shareable profile with next free times and a sticky Book button
-- [ ] Doctor photo tool: crop, resize, admin upload
+- [x] Doctor photo tool: crop, resize, admin upload
 - [x] Page titles, share previews, sitemap
 
 ## 3. Consultation

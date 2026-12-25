@@ -6,6 +6,7 @@ import {
 } from '@albarakah/ui';
 import Link from 'next/link';
 import { useDeferredValue, useState } from 'react';
+import { PhotoPicker } from '@/components/DoctorProfileFields';
 import { Icon } from '@/components/Icon';
 import { api, useApi, useGet } from '@/lib/api';
 import { message, poishaToTk, telLink, tkToPoisha } from '@/lib/app';
@@ -430,6 +431,7 @@ function DoctorDetail({ d, onToggle }: { d: DoctorRow; onToggle: (v: boolean) =>
   const [f, setF] = useState(init);
   const [channels, setChannels] = useState<Channel[]>(d.channels);
   const [tier, setTier] = useState<Tier>(d.tier);
+  const [photoUrl, setPhotoUrl] = useState(d.photoUrl ?? '');
   const [busy, setBusy] = useState(false);
   const stage = stageOf(d);
   const dirty = f.specialty !== init.specialty || f.fee !== init.fee || channels.join() !== d.channels.join() || tier !== d.tier;
@@ -451,16 +453,23 @@ function DoctorDetail({ d, onToggle }: { d: DoctorRow; onToggle: (v: boolean) =>
     }
   }
 
+  async function setPhoto(photoUrl: string) {
+    await api.patch(`/admin/doctors/${d.id}`, { photoUrl });
+    setPhotoUrl(photoUrl);
+    toast(photoUrl ? 'Photo saved' : 'Photo removed');
+    invalidate('/admin/doctors');
+  }
+
   return (
     <div className="stack">
       <div className="inv-row">
-        <DoctorPhoto d={{ id: d.id, name: d.user.name, photoUrl: d.photoUrl }} size={64} ring />
         <span className="cell-main">
-          <strong>{d.user.name}</strong>
-          <span className="cell-sub">{d.qualifications || 'No qualifications yet'}</span>
+          <strong>{d.qualifications || 'No qualifications yet'}</strong>
+          <span className="cell-sub">{d.specialty}</span>
         </span>
         <span className={`inv-badge ${stage}`}>{STAGE_LABEL[stage]}</span>
       </div>
+      <PhotoPicker id={d.id} name={d.user.name} photoUrl={photoUrl} endpoint="/admin/doctors/photo-upload" onChange={setPhoto} />
       <div className="group">
         <div className="cell"><span className="cell-main"><span>Sign-in number</span></span><a className="mono" href={telLink(d.user.phone)}>{d.user.phone}</a></div>
         {d.user.email ? <div className="cell"><span className="cell-main"><span>Email</span></span><span className="small">{d.user.email}</span></div> : null}

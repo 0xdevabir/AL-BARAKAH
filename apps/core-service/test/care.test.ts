@@ -19,9 +19,9 @@ let seq = 0;
 const phone = () => `+88019${String(Date.now() % 100_000).padStart(5, '0')}${String(seq++ % 1000).padStart(3, '0')}`;
 interface Actor { id: string; auth: string }
 
-async function actor(role: 'CUSTOMER' | 'DOCTOR', email?: string): Promise<Actor> {
+async function actor(role: 'CUSTOMER' | 'DOCTOR' | 'ADMIN', email?: string): Promise<Actor> {
   const u = await prisma.user.create({ data: { phone: phone(), name: `${role} ${uniq()}`, role, email } });
-  return { id: u.id, auth: `Bearer ${await tokens.sign({ id: u.id, role, mfa: false })}` };
+  return { id: u.id, auth: `Bearer ${await tokens.sign({ id: u.id, role, mfa: role === 'ADMIN' })}` };
 }
 async function call(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE', url: string, who?: Actor, body?: object) {
   const res = await app.inject({ method, url, headers: who ? { authorization: who.auth } : {}, ...(body ? { payload: body } : {}) });
@@ -239,5 +239,18 @@ describe('live updates', () => {
     await new Promise((r) => setTimeout(r, 200));
     process.off('unhandledRejection', note);
     expect(failures).toEqual([]);
+  });
+});
+
+describe('a doctor photo added by the team', () => {
+  it('lets only admins set it, and patients see it', async () => {
+    const { doc, d } = await visit();
+    const admin = await actor('ADMIN');
+    const photoUrl = 'https://images.example.com/doctors/a.jpg';
+    expect((await call('PATCH', `/admin/doctors/${d.id}`, doc, { photoUrl })).status).toBe(403);
+    expect((await call('POST', '/admin/doctors/photo-upload', doc, { contentType: 'image/jpeg' })).status).toBe(403);
+    expect((await call('PATCH', `/admin/doctors/${d.id}`, admin, { photoUrl: 'javascript:alert(1)' })).status).toBe(400);
+    expect((await call('PATCH', `/admin/doctors/${d.id}`, admin, { photoUrl })).status).toBe(200);
+    expect((await call('GET', `/doctors/${d.id}`)).json.photoUrl).toBe(photoUrl);
   });
 });

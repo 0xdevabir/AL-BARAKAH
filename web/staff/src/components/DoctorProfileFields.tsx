@@ -1,10 +1,11 @@
 'use client';
 
-import { ApiError, DoctorPhoto, type DoctorPublic, toast } from '@albarakah/ui';
+import { ApiError, DoctorPortrait, type DoctorPublic, toast } from '@albarakah/ui';
 import { useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import { message } from '@/lib/app';
 import type { DoctorMe } from '@/lib/doctor';
+import { PhotoCropper } from './PhotoCropper';
 
 export const LANGUAGES = ['Bangla', 'English', 'Hindi', 'Urdu', 'Arabic', 'Sylheti', 'Chittagonian'];
 
@@ -40,51 +41,68 @@ export const phoneBad = (v: string) => !!v && !/^(\+?88)?01[3-9]\d{8}$/.test(v.r
 
 type Set = <K extends keyof ProfileForm>(k: K, v: ProfileForm[K]) => void;
 
-/** A round photo with a camera badge. Uploads straight to storage; falls back to a pasted link when uploads are off. */
-export function PhotoPicker({ me, f, set }: { me: DoctorMe; f: ProfileForm; set: Set }) {
+/**
+ * The doctor's portrait, as patients see it. A chosen photo is positioned, shrunk to a small JPEG in the browser and sent
+ * straight to storage; when uploads are off it asks for a link. `endpoint` signs the upload, `onChange` keeps the address.
+ */
+export function PhotoPicker({ id, name, photoUrl, endpoint = '/doctor/photo-upload', onChange }: {
+  id: string; name: string; photoUrl: string; endpoint?: string; onChange: (url: string) => void | Promise<void>;
+}) {
   const input = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-  const [linkMode, setLinkMode] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [link, setLink] = useState<string | null>(null);
 
-  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const el = e.target;
-    const file = el.files?.[0];
-    el.value = '';
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return toast('Choose a JPG, PNG or WebP photo', 'bad');
-    if (file.size > 5 * 1024 * 1024) return toast('Choose a photo under 5 MB', 'bad');
-    setUploading(true);
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!f.type.startsWith('image/')) return toast('Choose a photo', 'bad');
+    if (f.size > 30 * 1024 * 1024) return toast('Choose a photo under 30 MB', 'bad');
+    setFile(f);
+  }
+
+  async function upload(photo: Blob) {
     try {
-      const { url, publicUrl } = await api.post<{ url: string; publicUrl: string }>('/doctor/photo-upload', { contentType: file.type });
-      const put = await fetch(url, { method: 'PUT', headers: { 'content-type': file.type }, body: file });
-      if (!put.ok) throw new Error('The upload failed. Please try again.');
-      set('photoUrl', publicUrl);
+      const { url, publicUrl } = await api.post<{ url: string; publicUrl: string }>(endpoint, { contentType: 'image/jpeg' });
+      const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: photo }).catch(() => null);
+      if (!put?.ok) throw new Error('The upload failed. Check the connection and try again.');
+      await onChange(publicUrl);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'IMAGES_NOT_CONFIGURED') {
-        setLinkMode(true);
-        toast('Photo uploads are not set up yet. Paste a link to your photo instead.');
-      } else toast(message(err), 'bad');
-    } finally {
-      setUploading(false);
+        setLink('');
+        throw new Error('Photo uploads are not set up yet. Paste a link to the photo instead.');
+      }
+      throw new Error(message(err));
     }
   }
 
+  const keep = (url: string) => void Promise.resolve(onChange(url)).then(() => setLink(null), (err) => toast(message(err), 'bad'));
+
   return (
     <div className="ob-photo">
-      <button type="button" className="ob-photo-btn" onClick={() => input.current?.click()} disabled={uploading} aria-label="Change photo">
-        <DoctorPhoto d={{ id: me.id, name: f.name || me.user.name, photoUrl: f.photoUrl }} size={104} ring />
-        <span className="ob-photo-badge" aria-hidden="true">{uploading ? <span className="spin" /> : '📷'}</span>
+      <button type="button" className="ob-photo-btn" onClick={() => input.current?.click()} aria-label={photoUrl ? 'Change photo' : 'Add a photo'}>
+        <DoctorPortrait key={photoUrl} d={{ id, name, photoUrl }} eager />
+        <span className="ob-photo-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5Z" /><circle cx="12" cy="12.3" r="3.3" /></svg>
+        </span>
       </button>
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => void pick(e)} />
-      <span className="muted small" style={{ textAlign: 'center' }}>
-        A clear, friendly headshot helps patients trust you.
-        {' '}
-        {f.photoUrl ? <button type="button" className="linkish" onClick={() => set('photoUrl', '')}>Remove</button> : null}
-        {!linkMode ? <> · <button type="button" className="linkish" onClick={() => setLinkMode(true)}>Use a link</button></> : null}
-      </span>
-      {linkMode ? (
-        <input className="input" inputMode="url" placeholder="https://…/photo.jpg" value={f.photoUrl} onChange={(e) => set('photoUrl', e.target.value)} />
+      <input ref={input} type="file" accept="image/*" hidden onChange={pick} />
+      <div className="ob-photo-side">
+        <strong>{photoUrl ? 'Patients see this photo first' : 'Add a photo'}</strong>
+        <p className="muted small">A clear face, plain background and good light. Patients are more likely to choose a doctor they can see.</p>
+        <div className="ob-photo-acts">
+          <button type="button" className="btn small" onClick={() => input.current?.click()}>{photoUrl ? 'Change' : 'Choose photo'}</button>
+          {photoUrl ? <button type="button" className="btn small" onClick={() => keep('')}>Remove</button> : null}
+          {link === null ? <button type="button" className="linkish" onClick={() => setLink('')}>Use a link</button> : null}
+        </div>
+      </div>
+      {link !== null ? (
+        <div className="ob-photo-link">
+          <input className="input" inputMode="url" placeholder="https://…/photo.jpg" aria-label="Photo link" value={link} onChange={(e) => setLink(e.target.value)} />
+          <button type="button" className="btn" disabled={!/^https:\/\/\S+\.\S+/.test(link.trim())} onClick={() => keep(link.trim())}>Use link</button>
+        </div>
       ) : null}
+      <PhotoCropper file={file} onDone={upload} onClose={() => setFile(null)} />
     </div>
   );
 }
