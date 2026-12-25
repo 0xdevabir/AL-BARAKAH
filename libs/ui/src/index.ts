@@ -1,5 +1,5 @@
 export { ApiClient, ApiError, type SessionUser, type TokenVault } from './api.js';
-export { fmtDay, fmtRelative, fmtShortDay, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
+export { fmtDay, fmtRelative, fmtShortDay, fmtSpan, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
 export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';

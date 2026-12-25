@@ -1,13 +1,13 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtWhen, Link, Segmented, SkeletonList, statusLabel, statusTone, useRouter } from '@albarakah/ui';
+import { EmptyState, fmtDay, fmtSpan, fmtWhen, Link, ORDER_STEPS, Segmented, SkeletonList, statusLabel, statusTone, useRouter } from '@albarakah/ui';
 import { useState } from 'react';
 import { useApi, useGet } from '@/lib/api';
 import { reorder } from '@/lib/reorder';
 
 interface Row {
-  id: string; code: string; status: string; type: string; totalPoisha: number; promisedBy: string; createdAt: string;
+  id: string; code: string; status: string; type: string; totalPoisha: number; promisedBy: string; createdAt: string; slotStart?: string | null; slotEnd?: string | null;
   rating: number | null; addressSnapshot: { label?: string; line?: string } | null; items: { nameSnapshot: string; qty: number }[];
 }
 
@@ -55,10 +55,15 @@ export default function OrdersPage() {
               <span className={`chip ${statusTone(o.status)}`}>{statusLabel(o.status)}</span>
               <span className="price">{formatTk(o.totalPoisha)}</span>
             </span>
+            {scope === 'active' && ORDER_STEPS.includes(o.status as 'PLACED') ? (
+              <span className="order-steps" aria-hidden="true">
+                {ORDER_STEPS.map((st, i) => <i key={st} className={i <= ORDER_STEPS.indexOf(o.status as 'PLACED') ? 'on' : undefined} />)}
+              </span>
+            ) : null}
             <strong className="order-items">{o.items.map((i) => `${i.nameSnapshot} × ${i.qty}`).join(', ') || o.code}</strong>
             {o.addressSnapshot?.line ? <span className="muted small">{o.addressSnapshot.label}, {o.addressSnapshot.line}</span> : null}
             <span className="row between">
-              <span className="muted small">{fmtWhen(o.createdAt ?? o.promisedBy)}{o.type === 'EMERGENCY' ? ', emergency' : ''}</span>
+              <span className="muted small">{scope === 'past' ? fmtWhen(o.createdAt) : `Arriving ${o.slotStart && o.slotEnd ? `${fmtDay(o.slotStart)}, ${fmtSpan(o.slotStart, o.slotEnd)}` : `by ${fmtWhen(o.promisedBy)}`}`}</span>
               {scope === 'past' && o.status !== 'PLACED' ? (
                 <button
                   type="button"

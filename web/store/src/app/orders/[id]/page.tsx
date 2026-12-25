@@ -1,14 +1,16 @@
 'use client';
 
 import { formatTk } from '@albarakah/domain';
-import { Back, confirmAction, fmtTime, fmtWhen, fmtWindow, haptic, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter, StarIcon } from '@albarakah/ui';
+import { Back, confirmAction, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, Icon, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter, StarIcon } from '@albarakah/ui';
 import { useParams, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { useSignedIn } from '@/lib/auth';
 import { useLive } from '@/lib/live';
 import { reorder } from '@/lib/reorder';
 import { LiveTrack } from '@/components/LiveTrack';
+import { OrderRoad } from '@/components/OrderRoad';
+import { OrderSlip } from '@/components/OrderSlip';
 
 interface Order {
   id: string; code: string; status: string; type: string; promisedBy: string; slotStart: string | null; slotEnd: string | null;
@@ -33,6 +35,17 @@ const STEP_COPY: Record<string, string> = {
   DELIVERED: 'Delivered',
 };
 
+const HEADS: Record<string, string> = {
+  PLACED: 'We have your order',
+  CONFIRMED: 'Your medicines are being packed',
+  PACKED: 'Packed and ready to go',
+  ASSIGNED: 'Your rider is collecting it',
+  OUT_FOR_DELIVERY: 'On the way to you',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Order cancelled',
+  FAILED: 'We could not deliver this',
+};
+
 function OrderInner() {
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
@@ -41,6 +54,8 @@ function OrderInner() {
   const path = user ? `/orders/${id}` : null;
   const { data: order, error } = useGet<Order>(path);
   const [busy, setBusy] = useState(false);
+  const cancelling = useRef(false);
+  const [fresh, setFresh] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const active = !!order && !ENDED.includes(order.status);
@@ -48,8 +63,8 @@ function OrderInner() {
     invalidate(`/orders/${id}`);
     invalidate(`/orders/${id}/track`);
     invalidate('/orders?');
+    if (e.status === 'CANCELLED' && cancelling.current) return;
     haptic(e.status === 'DELIVERED' ? 'success' : 'light');
-    toast(statusLabel(e.status), e.status === 'FAILED' || e.status === 'CANCELLED' ? 'bad' : 'info');
   });
 
   useEffect(() => {
@@ -65,7 +80,7 @@ function OrderInner() {
     if (p === 'failed') toast('Payment failed. You can try again.', 'bad');
     if (search.has('placed')) {
       haptic('success');
-      toast('Order placed');
+      setFresh(true);
     }
     if (p || search.has('placed')) router.replace(`/orders/${id}`, { scroll: false });
   }, [search, router, id]);
@@ -73,6 +88,7 @@ function OrderInner() {
   async function cancel() {
     if (!(await confirmAction({ title: 'Cancel this order?', message: 'You can only cancel before the pharmacist confirms it.', confirm: 'Cancel order', destructive: true }))) return;
     setBusy(true);
+    cancelling.current = true;
     try {
       await api.post(`/orders/${id}/cancel`);
       toast('Order cancelled');
@@ -97,9 +113,8 @@ function OrderInner() {
 
   if (error) {
     return (
-      <div className="page empty stack">
-        <p>{error.message}</p>
-        <Link className="btn" href="/orders">Back to orders</Link>
+      <div className="page">
+        <EmptyState icon="box" title="We could not open this order" action={<Link className="btn primary" href="/orders">Your orders</Link>}>{error.message}</EmptyState>
       </div>
     );
   }
@@ -112,127 +127,118 @@ function OrderInner() {
   const at = (st: string) => [...order.events].reverse().find((e) => e.toStatus === st)?.createdAt;
   const lastNote = [...order.events].reverse().find((e) => e.note)?.note;
 
+  const ridden = order.status === 'ASSIGNED' || order.status === 'OUT_FOR_DELIVERY';
+  const heading = order.status === 'ASSIGNED' && !order.riderAccepted ? 'Finding your rider' : HEADS[order.status] ?? statusLabel(order.status);
+
   return (
-    <div className="page stack screen">
-      <Back href="/orders">Orders</Back>
+    <div className="page co order-page">
+      <div className="co-head"><Back href="/orders">Orders</Back></div>
 
-      <div>
-        <span className={`chip ${statusTone(order.status)}`}>{statusLabel(order.status)}</span>
-        <h1 className="title" style={{ marginTop: 8 }}>
-          {order.status === 'ASSIGNED' && !order.riderAccepted ? 'Finding your rider' : order.status === 'DELIVERED' ? 'Delivered' : order.status === 'CANCELLED' ? 'Cancelled' : order.status === 'FAILED' ? 'We could not deliver' : (STEP_COPY[order.status] ?? statusLabel(order.status))}
-        </h1>
-        <p className="mono small muted">{order.code}{order.type === 'EMERGENCY' ? ', emergency' : ''}</p>
-      </div>
+      <div className="co-main stack">
+        <section className={`order-hero${fresh ? ' fresh' : ''}${active || order.status === 'DELIVERED' ? '' : ' ended'}`}>
+          <div aria-live="polite"><h1 key={heading}>{heading}</h1></div>
+          {active ? (
+            order.type === 'EMERGENCY' ? (
+              <p className="order-eta">{left > 0 ? <>Arriving in <strong className="mono">{countdown}</strong></> : <strong>Arriving any minute</strong>}</p>
+            ) : (
+              <p className="order-eta">Arriving <strong>{order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : fmtWhen(order.promisedBy)}</strong></p>
+            )
+          ) : order.deliveredAt ? (
+            <p className="order-eta">{fmtWhen(order.deliveredAt)}</p>
+          ) : null}
+          {active || order.status === 'DELIVERED' ? <OrderRoad status={order.status} /> : null}
+          <p className="order-code">Order <span className="mono">{order.code}</span></p>
+        </section>
 
-      {order.status === 'PLACED' && !order.items.length ? (
-        <p className="notice">Our pharmacist is reading your prescription and will call you to confirm the medicines and price before packing.</p>
-      ) : null}
+        {order.status === 'PLACED' && !order.items.length ? (
+          <p className="notice">Our pharmacist is reading your prescription and will call you to confirm the medicines and price before packing.</p>
+        ) : null}
+        {order.status === 'FAILED' && lastNote ? <p className="notice bad">{lastNote}</p> : null}
 
-      {order.status === 'FAILED' && lastNote ? <p className="notice bad">{lastNote}</p> : null}
-
-      {active ? (
-        <div className="card">
-          {order.type === 'EMERGENCY' ? (
-            <>
-              <span className="muted small">{left > 0 ? 'Arriving in' : 'Arriving any minute'}</span>
-              <strong className="mono" style={{ fontSize: '2.2rem' }}>{left > 0 ? countdown : '00:00'}</strong>
-            </>
-          ) : (
-            <>
-              <span className="muted small">Arriving</span>
-              <strong>{order.slotStart && order.slotEnd ? fmtWindow(order.slotStart, order.slotEnd) : fmtWhen(order.promisedBy)}</strong>
-            </>
-          )}
-        </div>
-      ) : null}
-
-      {['ASSIGNED', 'OUT_FOR_DELIVERY'].includes(order.status) ? <LiveTrack orderId={order.id} status={order.status} /> : null}
-
-      {order.handoverCode ? (
-        <div className="card stack" style={{ alignItems: 'center', textAlign: 'center' }}>
-          <span className="muted small">Give this code to the rider</span>
-          <div className="codebox" aria-label={`Handover code ${order.handoverCode.split('').join(' ')}`}>
-            {order.handoverCode.split('').map((c, i) => <span key={i}>{c}</span>)}
+        {order.handoverCode ? (
+          <div className="card order-hand">
+            <strong>Give this code to the rider</strong>
+            <div className="codebox" aria-label={`Handover code ${order.handoverCode.split('').join(' ')}`}>
+              {order.handoverCode.split('').map((c, i) => <span key={i}>{c}</span>)}
+            </div>
+            <span className="muted small">Only share it once the medicines are in your hand.</span>
           </div>
-          <span className="muted small">Only share it once the medicines are in your hand.</span>
-        </div>
-      ) : null}
+        ) : null}
 
-      {order.rider ? (
-        <div className="card row between">
-          <span>
-            <span className="muted small">Your rider</span>
-            <strong style={{ display: 'block' }}>{order.rider.name}</strong>
-          </span>
-          <a className="btn primary small" href={`tel:${order.rider.phone}`}>Call</a>
-        </div>
-      ) : null}
+        {ridden ? <LiveTrack orderId={order.id} status={order.status} /> : null}
 
-      {order.status !== 'CANCELLED' ? (
-        <div className="card">
-          <div className="track">
-            {ORDER_STEPS.map((st, i) => {
-              const done = stepIndex > i || order.status === 'DELIVERED';
-              const now = stepIndex === i && active;
-              const when = at(st);
-              return (
-                <div key={st} className={`track-step${done ? ' done' : ''}${now ? ' now' : ''}`}>
-                  <span className="track-dot" />
-                  <span className="track-text">
-                    <strong>{STEP_COPY[st]}</strong>
-                    {when ? <span className="muted small">{fmtTime(when)}</span> : null}
-                  </span>
-                </div>
-              );
-            })}
+        {order.rider ? (
+          <div className="card row between">
+            <span>
+              <span className="muted small" style={{ display: 'block' }}>Your rider</span>
+              <strong>{order.rider.name}</strong>
+            </span>
+            <a className="btn primary small" href={`tel:${order.rider.phone}`}><Icon name="phone" size={16} /> Call</a>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {order.status === 'DELIVERED' ? <Rate order={order} /> : null}
+        {order.status === 'DELIVERED' ? <Rate order={order} /> : null}
 
-      <div className="group">
-        {order.items.map((i) => (
-          <Link key={i.id} href={i.medicine ? `/medicine/${i.medicine.slug}` : '#'} className="row between">
-            <span>{i.nameSnapshot} × {i.qty}</span>
-            <span className="price">{formatTk(i.unitPricePoisha * i.qty)}</span>
-          </Link>
-        ))}
-        <div className="row between"><span className="muted">Subtotal</span><span className="price">{formatTk(order.subtotalPoisha)}</span></div>
-        <div className="row between"><span className="muted">Delivery</span><span className="price">{formatTk(order.deliveryFeePoisha)}</span></div>
-        {order.emergencyFeePoisha ? <div className="row between"><span className="muted">Emergency</span><span className="price">{formatTk(order.emergencyFeePoisha)}</span></div> : null}
-        <div className="row between"><strong>Total</strong><strong className="price">{formatTk(order.totalPoisha)}</strong></div>
-        <div className="row between">
-          <span className="muted">Payment</span>
-          <span>{order.paymentMethod === 'COD' ? 'Cash on delivery' : 'bKash'}, {statusLabel(order.paymentStatus).toLowerCase()}</span>
-        </div>
+        {order.status !== 'CANCELLED' ? (
+          <div className="card">
+            <div className="track">
+              {ORDER_STEPS.map((st, i) => {
+                const done = stepIndex > i || order.status === 'DELIVERED';
+                const isNow = stepIndex === i && active;
+                const when = at(st);
+                return (
+                  <div key={st} className={`track-step${done ? ' done' : ''}${isNow ? ' now' : ''}`} aria-current={isNow ? 'step' : undefined}>
+                    <span className="track-dot" />
+                    <span className="track-text">
+                      <strong>{STEP_COPY[st]}</strong>
+                      {when ? <span className="muted small">{fmtTime(when)}</span> : null}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      <div className="card">
-        <strong>{order.addressSnapshot.label}</strong>
-        <p className="muted">{order.addressSnapshot.line}</p>
-      </div>
-
-      {active && order.paymentMethod === 'BKASH' && order.paymentStatus !== 'PAID' ? (
-        <button className="btn primary block" type="button" disabled={busy} onClick={() => void pay()}>Pay {formatTk(order.totalPoisha)} with bKash</button>
-      ) : null}
-      {!active ? (
-        <button
-          className="btn primary block"
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            if (await reorder(order.id)) router.push('/cart');
-            setBusy(false);
-          }}
+      <aside className="co-side due">
+        <OrderSlip
+          title="What you ordered"
+          lines={order.items.map((i) => ({ key: i.id, name: i.nameSnapshot, qty: i.qty, poisha: i.unitPricePoisha * i.qty, ...(i.medicine ? { href: `/medicine/${i.medicine.slug}` } : {}) }))}
+          fees={order.items.length ? [
+            { label: 'Medicines', poisha: order.subtotalPoisha },
+            { label: 'Delivery', poisha: order.deliveryFeePoisha },
+            ...(order.emergencyFeePoisha ? [{ label: 'Urgent delivery', poisha: order.emergencyFeePoisha }] : []),
+          ] : []}
+          totalPoisha={order.totalPoisha}
+          totalLabel={order.items.length ? 'Total' : 'Delivery so far'}
         >
-          Order again
-        </button>
-      ) : null}
-      {order.status === 'PLACED' ? (
-        <button className="btn danger block" type="button" disabled={busy} onClick={() => void cancel()}>Cancel order</button>
-      ) : null}
+          <p className="slip-foot"><Icon name="wallet" size={18} /><span>{order.paymentMethod === 'BKASH' ? `bKash, ${statusLabel(order.paymentStatus).toLowerCase()}` : order.paymentStatus === 'PAID' ? 'Paid in cash' : 'Cash on delivery'}</span></p>
+          <p className="slip-foot"><Icon name="map" size={18} /><span><strong>{order.addressSnapshot.label}</strong> {order.addressSnapshot.line}</span></p>
+          {order.notes ? <p className="slip-foot"><Icon name="chat" size={18} /><span>{order.notes}</span></p> : null}
+        </OrderSlip>
+
+        {active && order.paymentMethod === 'BKASH' && order.paymentStatus !== 'PAID' ? (
+          <button className="btn primary block" type="button" disabled={busy} onClick={() => void pay()}>Pay {formatTk(order.totalPoisha)} with bKash</button>
+        ) : null}
+        {!active && order.items.length ? (
+          <button
+            className="btn primary block"
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              if (await reorder(order.id)) router.push('/cart');
+              setBusy(false);
+            }}
+          >
+            Order again
+          </button>
+        ) : null}
+        {order.status === 'PLACED' ? (
+          <button className="btn danger block" type="button" disabled={busy} onClick={() => void cancel()}>Cancel order</button>
+        ) : null}
+      </aside>
     </div>
   );
 }
@@ -294,9 +300,8 @@ function Rate({ order }: { order: Order }) {
 function OrderSkeleton() {
   return (
     <div className="page stack" aria-busy="true">
-      <Skeleton h={22} w={90} />
-      <Skeleton h={40} w="70%" />
-      <Skeleton h={90} r={18} />
+      <Skeleton h={40} w={110} r={20} />
+      <Skeleton h={250} r={28} />
       <Skeleton h={220} r={18} />
     </div>
   );

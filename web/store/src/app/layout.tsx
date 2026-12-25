@@ -5,6 +5,7 @@ import '@albarakah/ui/styles.css';
 import './store.css';
 import './front.css';
 import './visit.css';
+import './order.css';
 import { Shell } from '@/components/Shell';
 import { SITE } from '@/lib/server';
 

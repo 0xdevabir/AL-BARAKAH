@@ -111,7 +111,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   // /r is the prescription a kiosk patient opens from a QR code: just the page, no app chrome.
   const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout') || pathname === '/r' || pathname === '/c';
-  const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart');
+  const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart') && !pathname.startsWith('/orders/');
   const activeIndex = tabFor(pathname);
   // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
   const showMedSearch = pathname !== '/' && !pathname.startsWith('/doctors') && !pathname.startsWith('/search');

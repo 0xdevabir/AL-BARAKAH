@@ -146,7 +146,7 @@ class CartStore {
     this.ensure();
     const unit = unitOf(m);
     const line = this.lines.find((l) => same(l, m.id, unit));
-    if (line) line.qty = Math.min(line.qty + qty, 50);
+    if (line) this.lines = this.lines.map((l) => (l === line ? { ...l, qty: Math.min(l.qty + qty, 50) } : l));
     else this.lines = [...this.lines, { ...m, unit, qty: Math.min(qty, 50) }];
     this.save();
   }
@@ -157,6 +157,14 @@ class CartStore {
     else {
       this.lines = this.lines.map((l) => (same(l, id, unit) ? { ...l, qty: Math.min(qty, 50) } : l));
     }
+    this.save();
+  }
+
+  /** Puts a removed line back where it was. */
+  putBack(line: CartLine, at: number) {
+    this.ensure();
+    this.lines = this.lines.filter((l) => lineKey(l) !== lineKey(line));
+    this.lines.splice(at, 0, line);
     this.save();
   }
 

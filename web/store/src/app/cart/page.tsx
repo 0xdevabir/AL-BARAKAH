@@ -1,79 +1,121 @@
 'use client';
 
-import { EmptyState, Icon, Link, useRouter } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { useState } from 'react';
+import { Count, EmptyState, haptic, Icon, Link, plural, toast, useRouter } from '@albarakah/ui';
+import { useEffect, useRef, useState } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
 import { QuickOrder } from '@/components/QuickOrder';
 import { Stepper } from '@/components/Stepper';
-import { lineKey } from '@/lib/cart';
+import { type CartLine, lineKey } from '@/lib/cart';
 import { useCart } from '@/lib/useCart';
 
 export default function CartPage() {
-  const { cart, lines, subtotal, rx } = useCart();
+  const { cart, lines: live, rx } = useCart();
   const router = useRouter();
-  const [going, setGoing] = useState(false);
   const [quick, setQuick] = useState(false);
+  // A quick order empties the cart; keep showing it until the order page is there.
+  const [ordered, setOrdered] = useState<CartLine[]>();
+  const lines = ordered ?? live;
+  const [leaving, setLeaving] = useState<string[]>([]);
+  // A saved cart is only known in the browser: do not flash "empty" before it is read.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Leaving the page before a row has folded away must still remove it.
+  const pending = useRef(new Map<string, () => void>());
+  useEffect(() => () => pending.current.forEach((run) => run()), []);
 
-  async function checkout() {
-    if (going || lines.length === 0) return;
-    setGoing(true);
-    try {
-      router.push('/checkout');
-    } finally {
-      setGoing(false);
-    }
+  function remove(l: CartLine) {
+    const key = lineKey(l);
+    if (pending.current.has(key)) return;
+    const at = lines.indexOf(l);
+    const run = () => {
+      clearTimeout(timer);
+      pending.current.delete(key);
+      cart.setQty(l.id, 0, l.unit);
+      setLeaving((x) => x.filter((k) => k !== key));
+    };
+    const timer = setTimeout(run, 280);
+    pending.current.set(key, run);
+    haptic('light');
+    setLeaving((x) => [...x, key]);
+    toast(`${l.name} removed`, 'info', {
+      label: 'Undo',
+      run: () => {
+        pending.current.get(key)?.();
+        cart.putBack(l, at);
+      },
+    });
+  }
+
+  const staying = lines.filter((l) => !leaving.includes(lineKey(l)));
+  const subtotal = staying.reduce((n, l) => n + l.qty * l.pricePoisha, 0);
+  // Not sold online any more, but an old saved cart can still hold one.
+  const restricted = staying.some((l) => l.isRx);
+
+  if (!mounted) return <div className="page"><h1 className="title">Cart</h1></div>;
+  if (!lines.length) {
+    return (
+      <div className="page">
+        <h1 className="title">Cart</h1>
+        <EmptyState icon="bag" title="Your cart is empty" action={<><Link className="btn primary" href="/search">Browse medicines</Link><Link className="btn" href="/prescription">Send a prescription</Link></>}>
+          Add medicines yourself, or send a photo of your prescription and we fill it for you.
+        </EmptyState>
+      </div>
+    );
   }
 
   return (
-    <div className="page">
-      <h1 className="title">Cart</h1>
-      {lines.length === 0 ? (
-        <EmptyState icon="bag" title="Your cart is empty" action={<Link className="btn primary" href="/search">Browse medicines</Link>}>
-          Add medicines yourself, or send a photo of your prescription and we fill it for you.
-        </EmptyState>
-      ) : (
-        <>
-          {rx ? (
-            <div className="notice row between" style={{ gap: 10, marginBottom: 12 }}>
-              <span>℞ From {rx.doctor}&rsquo;s prescription, <span className="mono">{rx.code}</span></span>
-              <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}>Unlink</button>
-            </div>
-          ) : null}
-          <div className="group">
-            {lines.map((l) => (
-              <div key={lineKey(l)}>
-                <FormGlyph form={l.form} />
-                <div className="grow">
-                  <strong>{l.name}</strong>
-                  {l.strength || l.unit === 'PIECE' ? (
-                    <span className="muted small" style={{ display: 'block' }}>
-                      {[l.strength, l.unit === 'PIECE' ? `loose ${pieceNoun(l.form, 2)} at ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(', ')}
-                    </span>
-                  ) : null}
-                  <span className="price">{formatTk(l.pricePoisha * l.qty)}</span>
+    <div className="page co cart-page">
+      <h1 className="title co-head">Cart</h1>
+      <div className="co-main stack">
+        {rx ? (
+          <div className="notice row between" style={{ gap: 10 }}>
+            <span>From {rx.doctor}&rsquo;s prescription <span className="mono">{rx.code}</span></span>
+            <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}>Unlink</button>
+          </div>
+        ) : null}
+        <div className="group cart-rows">
+          {lines.map((l) => (
+            <div key={lineKey(l)} className={`cart-fold${leaving.includes(lineKey(l)) ? ' gone' : ''}`} inert={leaving.includes(lineKey(l))}>
+              <div>
+                <div className="cart-row">
+                  <Link href={`/medicine/${l.slug}`} aria-label={l.name}><FormGlyph form={l.form} /></Link>
+                  <div className="grow">
+                    <Link href={`/medicine/${l.slug}`}><strong>{l.name}</strong></Link>
+                    {l.strength || l.unit === 'PIECE' ? (
+                      <span className="muted small">
+                        {[l.strength, l.unit === 'PIECE' ? `loose ${pieceNoun(l.form, 2)} at ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(', ')}
+                      </span>
+                    ) : null}
+                    <span className="price"><Count still to={l.pricePoisha * l.qty} format={formatTk} /></span>
+                    {l.isRx ? <span className="error small">Needs a prescription, so it can’t be bought from the cart. <Link href="/prescription">Send a prescription</Link></span> : null}
+                  </div>
+                  <Stepper qty={l.qty} label={l.name} onChange={(q) => (q ? cart.setQty(l.id, q, l.unit) : remove(l))} />
                 </div>
-                <Stepper qty={l.qty} label={l.name} onChange={(q) => cart.setQty(l.id, q, l.unit)} />
               </div>
-            ))}
-          </div>
-          <div className="dock">
-            <span className="grow">
-              <span className="muted small">Subtotal</span>
-              <strong className="mono" style={{ display: 'block', fontSize: '1.45rem' }}>
-                {formatTk(subtotal)}
-              </strong>
-            </span>
-            <button type="button" className="btn" onClick={() => setQuick(true)}>
-              <Icon name="bolt" size={17} /> Quick order
-            </button>
-            <button type="button" className="btn primary" disabled={going} onClick={() => void checkout()}>
-              Checkout
-            </button>
-          </div>
-          <QuickOrder open={quick} onClose={() => setQuick(false)} />
-        </>
-      )}
+            </div>
+          ))}
+        </div>
+        <Link className="btn ghost cart-more" href="/search"><Icon name="plus" size={18} /> Add more medicines</Link>
+        <button type="button" className="quick-row" disabled={restricted} onClick={() => setQuick(true)}>
+          <span className="pick-icon" aria-hidden="true"><Icon name="bolt" size={22} /></span>
+          <span className="grow">
+            <strong>Quick order</strong>
+            <span className="muted small">Your usual address, the next free time, cash on delivery</span>
+          </span>
+          <Icon name="next" size={18} />
+        </button>
+      </div>
+      <aside className="co-side">
+        <div className="dock">
+          <span className="grow dock-say">
+            <span className="muted small">{plural(staying.length, 'item')}, before delivery</span>
+            <strong><Count still to={subtotal} format={formatTk} /></strong>
+          </span>
+          <button type="button" className="btn primary" disabled={restricted || !staying.length} onClick={() => router.push('/checkout')}>Checkout</button>
+        </div>
+      </aside>
+      <QuickOrder open={quick} onClose={() => setQuick(false)} onPlaced={() => setOrdered(live)} />
     </div>
   );
 }

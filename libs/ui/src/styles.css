@@ -321,7 +321,7 @@ dialog.call-banner:not([open]) { display: none; }
 .track-step::before { content: ''; position: absolute; left: 10px; top: 22px; bottom: 0; width: 2px; background: var(--line); }
 .track-step:last-child::before { display: none; }
 .track-step.done .track-dot { border-color: var(--accent); background: var(--accent); }
-.track-step.done .track-dot::after { content: ''; position: absolute; inset: 4px 6px 7px 5px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.track-step.done .track-dot::after { content: ''; position: absolute; left: 4px; top: 5px; width: 10px; height: 6px; border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
 .track-step.done::before { background: var(--accent); }
 .track-step.now .track-dot { border-color: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 20%, transparent); animation: pulse-ring 1.8s ease-in-out infinite; }
 @keyframes pulse-ring { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 6%, transparent); } }
@@ -335,7 +335,7 @@ dialog.call-banner:not([open]) { display: none; }
 
 /* Stars */
 .stars { display: flex; gap: 6px; }
-.stars button { padding: 2px; border: 0; background: none; font-size: 2rem; line-height: 1; color: var(--line); cursor: pointer; transition: transform 0.25s var(--spring), color 0.2s; }
+.stars button { padding: 2px; border: 0; background: none; font-size: 2rem; line-height: 1; color: var(--line-strong); cursor: pointer; transition: transform 0.25s var(--spring), color 0.2s; }
 .stars button.on { color: #d9a400; }
 .stars button:active { transform: scale(1.25); }
 
@@ -564,6 +564,7 @@ input[type='search'].input::-webkit-search-cancel-button { -webkit-appearance: n
 .dc-rating { display: inline-flex; align-items: center; gap: 5px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dc-rating small { color: var(--muted); font-size: 0.92em; font-weight: 500; }
 .star-icon { color: #e0920c; }
+.stars button .star-icon { color: inherit; }
 .dc-verified { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--accent-ink); font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dc-verified svg { flex: none; color: var(--accent); }
 .dc-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 12px 4px 4px 6px; border-top: 1px solid rgb(15 34 54 / 0.07); }

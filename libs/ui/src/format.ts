@@ -4,6 +4,7 @@ const dhaka = (opts: Intl.DateTimeFormatOptions) =>
 const timeFmt = dhaka({ hour: 'numeric', minute: '2-digit', hour12: true });
 const dayFmt = dhaka({ weekday: 'short', day: 'numeric', month: 'short' });
 const shortDayFmt = dhaka({ day: 'numeric', month: 'short' });
+const spanFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit', hour12: true });
 const weekdayFmt = dhaka({ weekday: 'short' });
 
 /** Always Bangladesh time, whatever timezone the device is set to. */
@@ -13,6 +14,15 @@ export const fmtShortDay = (d: string | Date) => shortDayFmt.format(new Date(d))
 export const fmtWeekday = (d: string | Date) => weekdayFmt.format(new Date(d));
 export const fmtWhen = (d: string | Date) => `${fmtDay(d)}, ${fmtTime(d)}`;
 export const fmtWindow = (a: string | Date, b: string | Date) => `${fmtDay(a)}, ${fmtTime(a)} – ${fmtTime(b)}`;
+
+/** "8 – 9 am", "11 am – 12 pm": a window as people say it. */
+export function fmtSpan(a: string | Date, b: string | Date) {
+  const [from, to] = [a, b].map((d) => {
+    const p = Object.fromEntries(spanFmt.formatToParts(new Date(d)).map((x) => [x.type, x.value]));
+    return { at: p.minute === '00' ? p.hour : `${p.hour}:${p.minute}`, half: p.dayPeriod!.toLowerCase() };
+  });
+  return `${from!.at}${from!.half === to!.half ? '' : ` ${from!.half}`} – ${to!.at} ${to!.half}`;
+}
 
 /** "in 12 min", "3 h ago": for countdowns and live lists. */
 export function fmtRelative(d: string | Date, now = Date.now()) {
