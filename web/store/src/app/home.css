@@ -66,6 +66,9 @@
 .tl-keys svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tl-keys .end svg { fill: currentColor; stroke: none; }
 
+/* With a price beside them, the words need the camera's room on a phone to stay on one line each. */
+@media (max-width: 899px) { .ht-main:has(b) svg { display: none; } .ht-main .bi { white-space: nowrap; } }
+@media (max-width: 389px) { .ht-main { padding-inline: 16px; gap: 10px; } .ht-main .bi { font-size: 1.15rem; } .ht-main b { font-size: 1.1rem; } }
 @media (max-width: 359px) { .ht-down { display: none; } .ht-main { padding-inline: 14px; } .ht-main .bi { font-size: 1.15rem; } }
 @media (hover: hover) {
   .ht-main:hover { background: #094f9c; }
