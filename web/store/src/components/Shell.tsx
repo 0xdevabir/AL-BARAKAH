@@ -1,6 +1,6 @@
 'use client';
 
-import { CallAlerts, haptic, Link, NavPill, useRouter, usePageMotion, useScrollChrome } from '@albarakah/ui';
+import { Bi, bnNum, CallAlerts, haptic, Link, NavPill, usePageMotion, useRouter, useScrollChrome } from '@albarakah/ui';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -15,6 +15,7 @@ const tabs = [
   {
     href: '/',
     label: 'Home',
+    bn: 'হোম',
     match: ['/'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -25,6 +26,7 @@ const tabs = [
   {
     href: '/doctors',
     label: 'Doctors',
+    bn: 'ডাক্তার',
     match: ['/doctors'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -36,7 +38,8 @@ const tabs = [
   },
   {
     href: '/doctors/bookings',
-    label: 'Consults',
+    label: 'Visits',
+    bn: 'ভিজিট',
     match: ['/doctors/bookings'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -47,6 +50,7 @@ const tabs = [
   {
     href: '/search',
     label: 'Pharmacy',
+    bn: 'ওষুধ',
     match: ['/search', '/medicine', '/prescription', '/cart', '/orders', '/requests'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -58,6 +62,7 @@ const tabs = [
   {
     href: '/account',
     label: 'Account',
+    bn: 'আমার',
     match: ['/account', '/notifications'],
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -155,7 +160,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 .map((tab) => (
                   <Link key={tab.href} href={tab.href} aria-current={tabs[activeIndex] === tab ? 'page' : undefined}>
                     {tab.icon}
-                    <span>{tab.label}</span>
+                    <Bi bn={tab.bn} en={tab.label} />
                   </Link>
                 ))}
               <Link href="/cart" className="topbar-cart" aria-current={pathname.startsWith('/cart') ? 'page' : undefined}>
@@ -163,7 +168,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <path d="M5 8h14l-1.2 11.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z" />
                   <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
                 </svg>
-                <span>Cart</span>
+                <Bi bn="ব্যাগ" en="Cart" />
                 {count > 0 && (
                   <span className="topbar-count mono" key={count}>
                     {count}
@@ -223,12 +228,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </span>
               </span>
               <span className="grow">
-                <strong>Cart</strong>
+                <strong><Bi line bn="ব্যাগ" en="Cart" /></strong>
                 <span className="muted small">
-                  {count} item{count === 1 ? '' : 's'}
+                  <span lang="bn">{bnNum(count)}টি ওষুধ</span>
                 </span>
               </span>
-              <span className="cart-dock-go">View</span>
+              <span className="cart-dock-go"><Bi line bn="দেখুন" en="View" /></span>
             </Link>
           )}
           <nav
@@ -251,7 +256,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   {tab.icon}
-                  <span className="tab-label">{tab.label}</span>
+                  <span className="tab-label" lang="bn">{tab.bn}</span><span className="sr-only">{tab.label}</span>
                 </Link>
               );
             })}

@@ -1,6 +1,7 @@
 import { ActionSheetHost, NativeShell, Toaster } from '@albarakah/ui';
 import type { Metadata, Viewport } from 'next';
 import '@albarakah/ui/styles.css';
+import '@albarakah/ui/bangla.css';
 import './partner.css';
 import './kiosk.css';
 import './centre.css';

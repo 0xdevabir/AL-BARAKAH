@@ -15,12 +15,15 @@ export function Sheet({
   open,
   onClose,
   title,
+  heading,
   dismissible = true,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Shown in place of the title, when it is more than plain text. */
+  heading?: React.ReactNode;
   dismissible?: boolean;
   children: React.ReactNode;
 }) {
@@ -127,7 +130,7 @@ export function Sheet({
       <div className="sheet-body" ref={body}>
         {dismissible ? <div className="grab" aria-hidden="true" /> : null}
         <div className="sheet-head">
-          <h2>{title}</h2>
+          <h2>{heading ?? title}</h2>
           {dismissible ? (
             <button type="button" className="sheet-x" aria-label="Close" onClick={onClose}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>

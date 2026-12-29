@@ -1,12 +1,14 @@
 'use client';
 
+import { DURATION_LABEL, SEVERITY_LABEL } from '@albarakah/domain';
 import { CallPanel, ChatPanel, confirmAction, fmtTime, Icon, move, useCall } from '@albarakah/ui';
+import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { api, useGet } from '@/lib/api';
 import { type Booking, canClose, canRing, type DoctorMe, outsideCall, patientOf, type RxPhoto } from '@/lib/doctor';
 import { savedLabel, useVisitDraft } from '@/lib/draft';
-import { type CareContext, Composer, PatientContext, RxPhotos } from './Consult';
+import { ageOf, type CareContext, Composer, PatientContext, RxPhotos } from './Consult';
 import { type Sent, VisitSent } from './VisitSent';
 
 interface DockApi {
@@ -23,8 +25,11 @@ export const useVisitDock = () => useContext(DockContext);
 
 const STORE = 'visit-dock';
 
-/** Keeps one visit's note taker open across every screen of the doctor portal, and across reloads. */
-export function VisitDockProvider({ children }: { children: React.ReactNode }) {
+/**
+ * Keeps one visit open across every screen of the doctor portal, and across reloads. It has to sit outside the screens:
+ * anything inside them is rebuilt on every page change, which would hang up the call.
+ */
+export function VisitDockProvider({ enabled, children }: { enabled: boolean; children: React.ReactNode }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [dial, setDial] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   useEffect(() => {
@@ -72,7 +77,7 @@ export function VisitDockProvider({ children }: { children: React.ReactNode }) {
   return (
     <DockContext.Provider value={{ openId, open, call, close }}>
       {children}
-      {openId ? <VisitDock key={openId} id={openId} dial={dial.id === openId ? dial.n : 0} grown={grown} raised={raised} onClose={close} /> : null}
+      {enabled && openId ? <VisitDock key={openId} id={openId} dial={dial.id === openId ? dial.n : 0} grown={grown} raised={raised} onClose={close} /> : null}
     </DockContext.Provider>
   );
 }
@@ -82,8 +87,8 @@ type Tab = (typeof TABS)[number][0];
 type DocPiP = { requestWindow: (o: { width: number; height: number }) => Promise<Window> };
 
 /**
- * The movable panel itself: the call, notes, prescription, patient and chat for one visit. It owns the call, so the
- * doctor keeps talking while they move around the portal. Pops out to an always-on-top window in Chrome and Edge.
+ * The visit itself, as a full page: the call on one side; prescription, notes, patient and chat on the other. Made small
+ * it becomes a tile in the corner and the call goes on. Pops out to an always-on-top window in Chrome and Edge.
  */
 function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: number; grown: boolean; raised: number; onClose: () => void }) {
   const { data: b, error } = useGet<Booking>(`/doctor/bookings/${id}`, { staleMs: 15_000, pollMs: 60_000 });
@@ -95,11 +100,26 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
   const [sent, setSent] = useState<Sent | null>(null);
   const call = useCall(api, ringable && !sent ? id : null);
   const [tab, setTab] = useState<Tab>('rx');
-  const [min, setMin] = useState(false);
+  // After a reload (`raised` is 0) it comes back at the size it was.
+  const [min, setMin] = useState(() => {
+    try {
+      return !raised && sessionStorage.getItem(`${STORE}:min`) === '1';
+    } catch {
+      return false;
+    }
+  });
   // Asking for a visit that is already here, but minimised, brings it back up.
-  useEffect(() => setMin(false), [raised]);
+  useEffect(() => {
+    if (raised) setMin(false);
+  }, [raised]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(`${STORE}:min`, min ? '1' : '0');
+    } catch {
+      /* storage blocked */
+    }
+  }, [min]);
   const shrink = (next: boolean) => move('dock', () => flushSync(() => setMin(next)));
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [pip, setPip] = useState<Window | null>(null);
   const panel = useRef<HTMLDivElement>(null);
 
@@ -116,54 +136,68 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
   const talking = call.phase === 'outgoing' || call.phase === 'connecting' || call.phase === 'live';
   const at = TABS.findIndex(([k]) => k === tab);
   async function shut() {
-    if (talking && !(await confirmAction({ title: 'End the call?', message: 'Closing this panel hangs up. Minimise it to keep talking.', confirm: 'End call', destructive: true }))) return;
+    if (talking && !(await confirmAction({ title: 'End the call?', message: 'Closing the visit hangs up. Minimise it to keep talking.', confirm: 'End call', destructive: true }))) return;
     onClose();
   }
 
-  // Start bottom-right, or where the doctor last left it.
+  // The page stands alone: what is behind it neither scrolls nor takes the keyboard.
+  const page = !min && !pip;
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(`${STORE}:pos`) ?? 'null') as { x: number; y: number } | null;
-      if (saved) return setPos(clamp(saved));
-    } catch {
-      /* ignore */
-    }
-    setPos(clamp({ x: window.innerWidth - 460, y: window.innerHeight - 680 }));
-  }, []);
-
-  function clamp(p: { x: number; y: number }) {
-    const w = panel.current?.offsetWidth ?? 440;
-    const h = panel.current?.offsetHeight ?? 120;
-    return { x: Math.max(8, Math.min(window.innerWidth - w - 8, p.x)), y: Math.max(8, Math.min(window.innerHeight - Math.min(h, 120) - 8, p.y)) };
-  }
-
-  function drag(e: React.PointerEvent) {
-    if ((e.target as HTMLElement).closest('button, a') || pip || min) return;
-    const from = { px: e.clientX, py: e.clientY, x: pos?.x ?? 0, y: pos?.y ?? 0 };
-    const el = e.currentTarget as HTMLElement;
-    el.setPointerCapture(e.pointerId);
-    let last = pos;
-    const move = (ev: PointerEvent) => {
-      last = clamp({ x: from.x + ev.clientX - from.px, y: from.y + ev.clientY - from.py });
-      setPos(last);
+    if (!page) return;
+    const portal = document.querySelector<HTMLElement>('.portal');
+    const before = document.activeElement;
+    document.documentElement.classList.add('visit-open');
+    if (portal) portal.inert = true;
+    panel.current?.focus({ preventScroll: true });
+    return () => {
+      document.documentElement.classList.remove('visit-open');
+      if (portal) portal.inert = false;
+      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
     };
-    const up = () => {
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      try {
-        localStorage.setItem(`${STORE}:pos`, JSON.stringify(last));
-      } catch {
-        /* ignore */
-      }
+  }, [page]);
+
+  // Going to another screen makes the call small, never ends it.
+  const pathname = usePathname();
+  const cameFrom = useRef(pathname);
+  useEffect(() => {
+    if (cameFrom.current === pathname) return;
+    cameFrom.current = pathname;
+    setMin(true);
+  }, [pathname]);
+
+  // With the keyboard up on a phone, the page fits the space left above it and the picture makes room for the writing.
+  useEffect(() => {
+    const el = panel.current;
+    const view = window.visualViewport;
+    if (!page || !el || !view || !matchMedia('(pointer: coarse)').matches) return;
+    let { width, height: full } = view;
+    const fit = () => {
+      if (view.scale > 1.01) return;
+      if (view.width !== width) [width, full] = [view.width, 0];
+      full = Math.max(full, view.height);
+      const keys = full - view.height > 140;
+      el.style.setProperty('--page-h', `${view.height}px`);
+      el.style.setProperty('--page-y', `${view.offsetTop}px`);
+      if (keys === 'keys' in el.dataset) return;
+      if (keys) el.dataset.keys = '';
+      else delete el.dataset.keys;
+      if (keys) requestAnimationFrame(() => document.activeElement?.scrollIntoView({ block: 'nearest' }));
     };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-  }
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      el.style.removeProperty('--page-h');
+      el.style.removeProperty('--page-y');
+      delete el.dataset.keys;
+    };
+  }, [page]);
 
   const canPop = typeof window !== 'undefined' && 'documentPictureInPicture' in window;
   async function popOut() {
     try {
-      const w = await (window as unknown as { documentPictureInPicture: DocPiP }).documentPictureInPicture.requestWindow({ width: 420, height: 680 });
+      const w = await (window as unknown as { documentPictureInPicture: DocPiP }).documentPictureInPicture.requestWindow({ width: 440, height: 760 });
       // The pop-out is a blank document: give it the portal's styles.
       for (const sheet of Array.from(document.styleSheets)) {
         try {
@@ -195,40 +229,56 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
   const outside = b?.status === 'CONFIRMED' ? outsideCall(b) : null;
   const photosOpen = writable || (b?.status === 'COMPLETED' && Date.now() - new Date(b.endsAt).getTime() < 48 * 3_600_000);
 
+  const rxPhotos = photosOpen || photos?.length ? <RxPhotos id={id} photos={photos ?? []} editable={photosOpen} readable={writable} /> : null;
+  const name = b ? patientOf(b) : error ? 'Visit' : 'Loading…';
   const body = (
     <div
       ref={panel}
-      className={`vdock${min ? ' min' : ''}${grown ? '' : ' drop'}`}
-      style={pip ? { position: 'static', width: '100%', height: '100dvh', borderRadius: 0, boxShadow: 'none', animation: 'none' } : pos ? { left: pos.x, top: pos.y } : { right: 20, bottom: 20 }}
+      className={`vdock ${min ? 'min' : 'spread'}${sent ? ' done' : ''}${grown ? '' : ' drop'}`}
       role="dialog"
+      aria-modal={page || undefined}
       aria-label="Visit panel"
+      tabIndex={-1}
     >
-      <div className="vdock-bar" onPointerDown={drag} onClick={(e) => min && !pip && !(e.target as HTMLElement).closest('button') && shrink(false)}>
-        <span className="rec" aria-hidden="true" />
-        <span className="grow" style={{ minWidth: 0 }}>
-          <strong>{b ? patientOf(b) : error ? 'Visit' : 'Loading…'}</strong>
+      <header className="vdock-bar" onClick={(e) => min && !(e.target as HTMLElement).closest('button') && shrink(false)}>
+        {page ? <button type="button" className="vdock-btn" data-back aria-label="Minimise" title="Make this small and use the rest of the portal" onClick={() => shrink(true)}><Icon name="down" size={20} /></button> : null}
+        <span className="grow vdock-who">
+          <strong>{name}</strong>
           <small>{b ? `${b.code}, ${b.status === 'CONFIRMED' ? `${fmtTime(b.startsAt)}–${fmtTime(b.endsAt)}` : b.status === 'COMPLETED' ? 'Completed' : 'Closed'}` : 'Notes and prescription'}</small>
         </span>
-        {canPop && !pip ? <button type="button" className="vdock-btn" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}><Icon name="open" size={16} /></button> : null}
-        {!pip ? <button type="button" className="vdock-btn" aria-label={min ? 'Expand' : 'Minimise'} onClick={() => shrink(!min)}><Icon name={min ? 'up' : 'minus'} size={16} /></button> : null}
-        <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}><Icon name="close" size={16} /></button>
-      </div>
-      {ringable && !sent && (!min || call.phase !== 'idle') ? (
-        <CallPanel
-          call={call}
-          consultationId={id}
-          peerName={b ? patientOf(b) : ''}
-          peerPhoto={ctx?.photoUrl}
-          canCall
-          size="bar"
-          idleText={b?.organization ? `Rings ${b.organization.name}` : 'Rings their phone'}
-        />
-      ) : null}
+        {canPop && page && !sent ? <button type="button" className="vdock-btn vdock-pop" title="Keep on top of other windows" aria-label="Pop out" onClick={() => void popOut()}><Icon name="open" size={18} /></button> : null}
+        {min ? <button type="button" className="vdock-btn" aria-label="Expand" onClick={() => shrink(false)}><Icon name="up" size={18} /></button> : null}
+        <button type="button" className="vdock-btn" aria-label="Close the visit panel" onClick={() => (pip ? pip.close() : void shut())}><Icon name="close" size={18} /></button>
+      </header>
+      {sent || (min && call.phase === 'idle') ? null : (
+        <div className="vdock-side">
+          {ringable ? (
+            <CallPanel
+              call={call}
+              consultationId={id}
+              peerName={b ? patientOf(b) : ''}
+              peerPhoto={ctx?.photoUrl}
+              canCall
+              size="bar"
+              idleText={b?.organization ? `Rings ${b.organization.name}` : 'Rings their phone'}
+            />
+          ) : b ? (
+            <p className="vdock-nocall">{b.status === 'CONFIRMED' ? 'You can call once you have accepted this visit.' : 'This visit is closed.'}</p>
+          ) : null}
+          {outside && !min ? (
+            <div className="vdock-call">
+              <span className="grow">{outside.label}{b?.nextCall ? `, ${fmtTime(b.nextCall.startsAt)}` : ''}</span>
+              <a className="btn small" href={outside.href} target="_blank" rel="noreferrer">Open</a>
+            </div>
+          ) : null}
+          {b && ctx && !min ? <Glance b={b} ctx={ctx} /> : null}
+        </div>
+      )}
       {min ? null : sent ? (
-        <div className="vdock-body"><VisitSent sent={sent} onClose={onClose} /></div>
+        <div className="vdock-work"><div className="vdock-body"><VisitSent sent={sent} onClose={onClose} /></div></div>
       ) : (
-        <>
-          <div className="vdock-tabs" role="tablist" style={{ '--at': at } as React.CSSProperties}>
+        <div className="vdock-work">
+          <div className="vdock-tabs" role="tablist" aria-label="Visit" style={{ '--at': at } as React.CSSProperties}>
             {TABS.map(([k, label]) => (
               <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {label}
@@ -236,23 +286,16 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
               </button>
             ))}
           </div>
-          {outside ? (
-            <div className="vdock-call">
-              <span className="grow">{outside.label}{b?.nextCall ? `, ${fmtTime(b.nextCall.startsAt)}` : ''}</span>
-              <a className="btn small" href={outside.href} target="_blank" rel="noreferrer">Open</a>
-            </div>
-          ) : null}
           {tab === 'chat' ? (
             <div key="chat" className="vdock-body flush"><ChatPanel api={api} consultationId={id} compact /></div>
           ) : (
-            <div key={tab} className="vdock-body">
+            <div key={tab} className={`vdock-body${tab === 'notes' ? ' fill' : ''}`}>
               {!b ? (
                 error ? <p className="error">{error.message}</p> : <span className="skel" style={{ height: 200 }} />
               ) : tab === 'notes' ? (
                 <NotesPad id={id} startsAt={b.startsAt} />
               ) : tab === 'rx' ? (
                 <div className="stack">
-                  {photosOpen || photos?.length ? <RxPhotos id={id} photos={photos ?? []} editable={photosOpen} readable={writable} /> : null}
                   {writable ? (
                     <Composer
                       b={b}
@@ -260,6 +303,7 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
                       lastRx={null}
                       photos={photos?.length ?? 0}
                       showNotes={false}
+                      handwritten={rxPhotos}
                       onDone={(s) => {
                         if (talking) call.hangup();
                         if (s) return setSent(s);
@@ -268,7 +312,10 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
                       }}
                     />
                   ) : (
-                    <p className="muted">{b.status === 'CONFIRMED' ? 'The prescription opens 15 minutes before the start time.' : 'This visit is closed. Its prescription is on the booking.'}</p>
+                    <>
+                      {rxPhotos}
+                      <p className="muted">{b.status === 'CONFIRMED' ? 'The prescription opens 15 minutes before the start time.' : 'This visit is closed. Its prescription is on the booking.'}</p>
+                    </>
                   )}
                 </div>
               ) : (
@@ -276,12 +323,30 @@ function VisitDock({ id, dial, grown, raised, onClose }: { id: string; dial: num
               )}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
 
   return pip ? createPortal(body, pip.document.body) : body;
+}
+
+/** What the doctor needs in sight the whole time they talk and prescribe. On a phone only the warnings stay up. */
+function Glance({ b, ctx }: { b: Booking; ctx: CareContext }) {
+  const { health: h, triage: t } = ctx;
+  const age = t?.age ?? (h.dateOfBirth ? ageOf(h.dateOfBirth) : null);
+  const about = [age !== null ? `${age} years` : '', (t?.sex ?? h.sex ?? '').toLowerCase(), h.weightKg ? `${h.weightKg} kg` : ''].filter(Boolean).join(', ');
+  const problem = t?.symptoms.join(', ') || b.reason;
+  return (
+    <dl className="glance">
+      {t?.redFlags.length ? <div className="alert"><dt>Warning signs</dt><dd>{t.redFlags.join(', ')}</dd></div> : null}
+      <div className={h.allergies ? 'alert' : undefined}><dt>Allergies</dt><dd>{h.allergies || 'None on file. Ask the patient.'}</dd></div>
+      {problem ? <div><dt>Here for</dt><dd>{problem}{t ? `. ${DURATION_LABEL[t.duration]}, ${SEVERITY_LABEL[t.severity].toLowerCase()}` : ''}</dd></div> : null}
+      {about ? <div><dt>Patient</dt><dd>{about[0]!.toUpperCase() + about.slice(1)}</dd></div> : null}
+      {h.conditions ? <div><dt>Conditions</dt><dd>{h.conditions}</dd></div> : null}
+      {h.medications ? <div><dt>Takes</dt><dd>{h.medications}</dd></div> : null}
+    </dl>
+  );
 }
 
 const SOAP = 'S: \nO: \nA: \nP: ';
@@ -310,8 +375,8 @@ function NotesPad({ id, startsAt }: { id: string; startsAt: string }) {
   };
 
   return (
-    <div className="stack" style={{ gap: 10 }}>
-      <div className="notes-tools">
+    <div className="notes">
+      <div className="notes-tools" role="group" aria-label="Add to the notes">
         <button type="button" onClick={stamp}><Icon name="clock" size={15} /> Time</button>
         <button type="button" onClick={() => insert(draft.notes ? `\n${SOAP}` : SOAP)}>SOAP</button>
         {PHRASES.map((p) => <button key={p} type="button" onClick={() => insert(p.endsWith(' ') ? p : `${p}. `)}>{p.trim()}</button>)}

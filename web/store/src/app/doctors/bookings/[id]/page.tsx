@@ -1,7 +1,7 @@
 'use client';
 
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, plural, printPage, QrCard, Skeleton, statusLabel, statusTone, T, toast, useCall, useRouter } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, printPage, QrCard, Skeleton, statusLabel, statusTone, toast, useCall, useRouter, plural } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -108,12 +108,12 @@ export default function BookingDetailPage() {
   }, [loaded]);
   const { data: unread } = useGet<{ byConsultation: Record<string, number> }>(user ? '/chat/unread' : null, { staleMs: 20_000, pollMs: 60_000 });
 
-  const back = <Back href="/doctors/bookings" onClick={glide('visit-back', () => (visitsAreBehind() ? router.back() : router.push('/doctors/bookings')))}>Your visits</Back>;
+  const back = <Back href="/doctors/bookings" onClick={glide('visit-back', () => (visitsAreBehind() ? router.back() : router.push('/doctors/bookings')))}><T>Your visits</T></Back>;
   if (error && !b) {
     return (
       <div className="page stack">
         {back}
-        <EmptyState icon={<Glyph name="calendar" size={26} />} title="We could not open this visit" action={<Link className="btn primary" href="/doctors/bookings">See your visits</Link>}>{error.message}</EmptyState>
+        <EmptyState icon={<Glyph name="calendar" size={26} />} title={<T>We could not open this visit</T>} action={<Link className="btn primary" href="/doctors/bookings"><T>See your visits</T></Link>}>{error.message}</EmptyState>
       </div>
     );
   }
@@ -179,7 +179,7 @@ export default function BookingDetailPage() {
           <span className="cell-icon" aria-hidden="true"><Glyph name="chat" /></span>
           <span className="grow">
             <strong style={{ display: 'block' }}>Message {doc!.name}</strong>
-            <span className="muted small">Ask a question or send a photo of a report. Private to this visit.</span>
+            <span className="muted small"><T>Ask a question or send a photo of a report. Private to this visit.</T></span>
           </span>
           {newMsgs ? <span className="chip live">{newMsgs} new</span> : <span className="chev" />}
         </button>
@@ -195,8 +195,8 @@ export default function BookingDetailPage() {
       <header className={`visit-who${live ? ' live' : ''}`}>
         {doc ? <DoctorPortrait d={who} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}
         <div>
-          <span className={`chip ${live ? 'live' : b.status === 'CONFIRMED' ? 'ok' : statusTone(b.status)}`}>{live ? 'Happening now' : b.status === 'COMPLETED' ? `Seen ${fmtDay(b.startsAt)}` : statusLabel(b.status)}</span>
-          <h1>{doc ? doc.name : seeking ? 'Finding a doctor' : 'Doctor on call'}</h1>
+          <span className={`chip ${live ? 'live' : b.status === 'CONFIRMED' ? 'ok' : statusTone(b.status)}`}>{live ? <T line>Happening now</T> : b.status === 'COMPLETED' ? `Seen ${fmtDay(b.startsAt)}` : statusLabel(b.status)}</span>
+          <h1>{doc ? doc.name : seeking ? <T>Finding a doctor</T> : <T>Doctor on call</T>}</h1>
           <p>{doc ? doc.specialty : b.areaLabel ?? 'Any available doctor'}</p>
           {b.patientName ? <p>For {b.patientName}</p> : null}
         </div>
@@ -206,8 +206,8 @@ export default function BookingDetailPage() {
         {seeking ? (
           <button type="button" className="instant-wait press" onClick={() => setSeekHidden(false)}>
             <span className="instant-pulse" aria-hidden="true" />
-            <strong>Still finding your doctor</strong>
-            <span className="muted small">You are refunded automatically if nobody can take the call.</span>
+            <strong><T>Still finding your doctor</T></strong>
+            <span className="muted small"><T>You are refunded automatically if nobody can take the call.</T></span>
           </button>
         ) : null}
 
@@ -218,7 +218,7 @@ export default function BookingDetailPage() {
             <p>{b.status === 'HOLD' ? 'Held for you while you pay' : live ? `Until ${fmtTime(b.endsAt)}` : `Starts in ${countdown(startsIn)}`}</p>
             {b.status === 'CONFIRMED' && startsIn > 10 * 60_000 ? (
               <a className="btn small" href={calendarLink(`Doctor call with ${doc?.name ?? 'your doctor'}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open BarakaBari to answer. Booking ${b.code}`)} target="_blank" rel="noreferrer">
-                <Glyph name="calendar" size={18} /> Add to my calendar
+                <Glyph name="calendar" size={18} /> <T>Add to my calendar</T>
               </a>
             ) : null}
             {outside && joinable ? <a className="btn" href={outside.href} target="_blank" rel="noreferrer">{outside.label}</a> : null}
@@ -243,9 +243,9 @@ export default function BookingDetailPage() {
         {/* While the visit is on, the call panel already covers its own call; list follow-ups or extra calls. */}
         {calls.length && (b.status !== 'CONFIRMED' || calls.length > 1) ? (
           <section className="stack" style={{ gap: 8 }}>
-            <h2 className="visit-h">{b.status === 'COMPLETED' ? 'Follow-up calls' : 'Your calls'}</h2>
+            <h2 className="visit-h">{b.status === 'COMPLETED' ? <T>Follow-up calls</T> : <T>Your calls</T>}</h2>
             {calls.map((m) => <CallCard key={m.id} m={m} now={now} />)}
-            <p className="muted small">We remind you 10 minutes before, and ring this app when the doctor starts the call.</p>
+            <p className="muted small"><T>We remind you 10 minutes before, and ring this app when the doctor starts the call.</T></p>
           </section>
         ) : null}
 
@@ -253,7 +253,7 @@ export default function BookingDetailPage() {
 
         {waiting && !inVisit ? (
           <ol className="visit-steps" aria-label="What happens next">
-            {steps.map((x) => <li key={x.t}><strong>{x.t}</strong><span>{x.d}</span></li>)}
+            {steps.map((x) => <li key={x.t}><strong><T>{x.t}</T></strong><span><T>{x.d}</T></span></li>)}
           </ol>
         ) : null}
 
@@ -262,22 +262,22 @@ export default function BookingDetailPage() {
         {rx ? (
           <section className="stack" style={{ gap: 12 }}>
             <div className="visit-hrow">
-              <h2 className="visit-h">Prescription</h2>
+              <h2 className="visit-h"><T>Prescription</T></h2>
               <span>
-                <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(rxText(b)).then(() => toast('Copied'), () => toast('Could not copy', 'bad'))}>Copy</button>
-                <button type="button" className="btn small" onClick={() => printPage()}>Print</button>
+                <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(rxText(b)).then(() => toast('Copied'), () => toast('Could not copy', 'bad'))}><T>Copy</T></button>
+                <button type="button" className="btn small" onClick={() => printPage()}><T>Print</T></button>
               </span>
             </div>
             <RxPad doctor={doc} writtenAt={b.prescribedAt ?? b.endsAt} patient={b.patientName ?? user?.name} area={b.areaLabel} rx={rx} followUpOn={b.followUpAt} validUntil={b.rxValidUntil} />
           </section>
         ) : b.status === 'COMPLETED' && !b.rxPhotos?.length ? (
-          <p className="notice">The doctor did not add a prescription for this visit.</p>
+          <p className="notice"><T>The doctor did not add a prescription for this visit.</T></p>
         ) : null}
 
         {b.rxPhotos?.length ? (
           <section className="visit-card">
             <div>
-              <h2 className="visit-h">{rx ? 'Handwritten prescription' : 'Prescription'}</h2>
+              <h2 className="visit-h">{rx ? <T>Handwritten prescription</T> : <T>Prescription</T>}</h2>
               <p className="muted small">Written by {doc?.name ?? 'your doctor'} on paper and photographed. Show it at any pharmacy, or tap a page to open and save it.</p>
             </div>
             {b.rxPhotos.filter((p) => p.contentType === 'application/pdf').map((p) => (
@@ -299,7 +299,7 @@ export default function BookingDetailPage() {
 
         {rxCart && rxLines.length ? (
           <section className="visit-card">
-            <h2 className="visit-h">{rxLines.length === 1 ? 'Get this medicine' : 'Get these medicines'}</h2>
+            <h2 className="visit-h">{rxLines.length === 1 ? <T>Get this medicine</T> : <T>Get these medicines</T>}</h2>
             {rxLines.some((l) => l.medicine) ? (
               <ul className="visit-buy">
                 {rxLines.map((l, n) => (
@@ -314,7 +314,7 @@ export default function BookingDetailPage() {
                   </li>
                 ))}
               </ul>
-            ) : <p className="muted small">We only sell over-the-counter medicines online. Take this prescription to any licensed pharmacy.</p>}
+            ) : <p className="muted small"><T>We only sell over-the-counter medicines online. Take this prescription to any licensed pharmacy.</T></p>}
             {buyable.length ? (
               <>
                 <button type="button" className="btn primary block" onClick={orderRx}>
@@ -325,7 +325,7 @@ export default function BookingDetailPage() {
             ) : null}
             {b.orders.length ? (
               <div className="row wrap" style={{ gap: 6 }}>
-                <span className="muted small">Ordered already:</span>
+                <span className="muted small"><T>Ordered already:</T></span>
                 {b.orders.map((o) => <Link key={o.id} className="chip" href={`/orders/${o.id}`}>{o.code}, {statusLabel(o.status).toLowerCase()}</Link>)}
               </div>
             ) : null}
@@ -335,7 +335,7 @@ export default function BookingDetailPage() {
         {b.status === 'COMPLETED' && b.followUpAt && !calls.length && new Date(b.followUpAt).getTime() > now ? (
           <section className="visit-follow">
             <span><strong>See your doctor again {dayName(b.followUpAt, now) === 'Today' ? 'today' : dayName(b.followUpAt, now) === 'Tomorrow' ? 'tomorrow' : `on ${fmtDay(b.followUpAt)}`}</strong><small>We remind you the day before.</small></span>
-            <Link className="btn small primary" href={b.doctorId ? `/doctors/${b.doctorId}` : '/doctors'}>Choose a time</Link>
+            <Link className="btn small primary" href={b.doctorId ? `/doctors/${b.doctorId}` : '/doctors'}><T>Choose a time</T></Link>
           </section>
         ) : null}
 
@@ -345,11 +345,11 @@ export default function BookingDetailPage() {
 
       <aside className="visit-side">
         <dl className="visit-facts">
-          <div><dt>Call</dt><dd><ChannelIcon c={b.channel} size={16} /> {CHANNEL[b.channel].label}</dd></div>
-          {b.status === 'COMPLETED' || ended ? <div><dt>When</dt><dd>{fmtDay(b.startsAt)}, {fmtTime(b.startsAt)}</dd></div> : null}
-          <div><dt>Fee</dt><dd className="price">{formatTk(b.feePoisha)}</dd></div>
-          <div><dt>Booking</dt><dd>{b.code}</dd></div>
-          {b.reason ? <div className="long"><dt>What you told us</dt><dd>{b.reason}</dd></div> : null}
+          <div><dt><T line>Call</T></dt><dd><ChannelIcon c={b.channel} size={16} /> {CHANNEL[b.channel].label}</dd></div>
+          {b.status === 'COMPLETED' || ended ? <div><dt><T>When</T></dt><dd>{fmtDay(b.startsAt)}, {fmtTime(b.startsAt)}</dd></div> : null}
+          <div><dt><T>Fee</T></dt><dd className="price">{formatTk(b.feePoisha)}</dd></div>
+          <div><dt><T>Booking</T></dt><dd>{b.code}</dd></div>
+          {b.reason ? <div className="long"><dt><T>What you told us</T></dt><dd>{b.reason}</dd></div> : null}
         </dl>
         {b.status === 'COMPLETED' && (rx || b.rxPhotos?.length) ? (
           <QrCard api={api} path={`/consultations/${b.id}/share`} title="Show it at a pharmacy" text="Opens this prescription on any phone, without signing in. Show the code or share the link." />

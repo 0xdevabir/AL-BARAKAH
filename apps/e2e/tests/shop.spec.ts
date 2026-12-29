@@ -19,16 +19,16 @@ async function withCart(page: Page) {
 
 async function toPayment(page: Page) {
   await page.getByRole('button', { name: 'Checkout' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Where should we bring it?');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Where should we bring it?');
   await expect(page.getByRole('radio', { checked: true })).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('When should it arrive?');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('When should it arrive?');
   const hour = page.locator('.hour').nth(1);
   await hour.click();
   await expect(hour).toBeChecked();
   const when = (await hour.innerText()).trim();
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('How will you pay?');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('How will you pay?');
   return when;
 }
 
@@ -48,20 +48,20 @@ test('a removed medicine can be put back, and an order goes from the cart to the
   const when = await toPayment(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing sticks out sideways').toBeLessThanOrEqual(0);
   // What was chosen is shown before paying, and can be changed from here.
-  await page.getByRole('button', { name: /^Change time/ }).click();
+  await page.getByRole('button', { name: /Change time/ }).click();
   await expect(page.locator('.hour[aria-checked=true]')).toHaveText(when);
   await page.getByRole('button', { name: 'Next' }).click();
 
   await page.getByRole('button', { name: 'Place order' }).click();
   await expect(page).toHaveURL(/\/orders\/[^/?]+$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('We have your order');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('We have your order');
   await expect(page.locator('.order-eta')).toContainText(when);
   await expect(page.getByRole('region', { name: 'What you ordered' })).toContainText(second.name);
   expect(await page.evaluate(() => localStorage.getItem('ab_cart'))).toBe('[]');
 
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel order' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order cancelled');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Order cancelled');
   expect(errors).toEqual([]);
 });
 
@@ -75,7 +75,7 @@ test('when bKash does not open, the customer still lands on the order, with a wa
   await expect(page.getByRole('button', { name: /with bKash$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel order' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order cancelled');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Order cancelled');
 });
 
 test('an order moves along its road while the customer watches, and can be rated at the end', async ({ page }) => {
@@ -95,22 +95,22 @@ test('an order moves along its road while the customer watches, and can be rated
   await expect(page).toHaveURL(/\/orders\/[^/?]+$/);
   const id = new URL(page.url()).pathname.split('/').pop()!;
   const title = page.getByRole('heading', { level: 1 });
-  await expect(title).toHaveText('We have your order');
+  await expect(title).toContainText('We have your order');
 
   // Nobody touches the page from here on: every change arrives by itself.
   const move = (to: string, more = {}) => admin.call('PATCH', `/admin/orders/${id}/status`, { to, ...more });
   await move('CONFIRMED');
-  await expect(title).toHaveText('Your medicines are being packed');
+  await expect(title).toContainText('Your medicines are being packed');
   await move('PACKED');
-  await expect(title).toHaveText('Packed and ready to go');
+  await expect(title).toContainText('Packed and ready to go');
   await move('ASSIGNED', { riderId: rider.id });
   await rider.call('POST', `/delivery/jobs/${id}/respond`, { accept: true });
   await rider.call('PATCH', `/delivery/jobs/${id}/status`, { to: 'OUT_FOR_DELIVERY' });
-  await expect(title).toHaveText('On the way to you');
+  await expect(title).toContainText('On the way to you');
   const { handoverCode } = await customer.call('GET', `/orders/${id}`);
   await expect(page.getByText('Give this code to the rider')).toBeVisible();
   await rider.call('PATCH', `/delivery/jobs/${id}/status`, { to: 'DELIVERED', code: handoverCode });
-  await expect(title).toHaveText('Delivered');
+  await expect(title).toContainText('Delivered');
 
   const star = (n: string) => page.getByRole('radio', { name: n, exact: true });
   const colour = (n: string) => star(n).locator('.star-icon').evaluate((e) => getComputedStyle(e).color);

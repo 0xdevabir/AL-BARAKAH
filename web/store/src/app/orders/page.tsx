@@ -1,7 +1,7 @@
 'use client';
 
+import { EmptyState, fmtDay, fmtSpan, fmtWhen, Link, ORDER_STEPS, Segmented, SkeletonList, statusLabel, statusTone, T, useRouter } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { EmptyState, fmtDay, fmtSpan, fmtWhen, Link, ORDER_STEPS, Segmented, SkeletonList, statusLabel, statusTone, useRouter } from '@albarakah/ui';
 import { useState } from 'react';
 import { useApi, useGet } from '@/lib/api';
 import { reorder } from '@/lib/reorder';
@@ -21,15 +21,15 @@ export default function OrdersPage() {
   if (ready && !user) {
     return (
       <div className="page">
-        <h1 className="title">Orders</h1>
-        <EmptyState icon="box" title="Sign in to see your orders" action={<Link className="btn primary" href="/login?next=/orders">Sign in</Link>} />
+        <h1 className="title"><T>Orders</T></h1>
+        <EmptyState icon="box" title={<T>Sign in to see your orders</T>} action={<Link className="btn primary" href="/login?next=/orders"><T>Sign in</T></Link>} />
       </div>
     );
   }
 
   return (
     <div className="page stack">
-      <h1 className="title">Orders</h1>
+      <h1 className="title"><T>Orders</T></h1>
       <Segmented
         label="Orders"
         value={scope}
@@ -37,15 +37,15 @@ export default function OrdersPage() {
           setScope(v);
           setPage(1);
         }}
-        options={[{ value: 'active', label: 'In progress' }, { value: 'past', label: 'Past' }]}
+        options={[{ value: 'active', label: <T>In progress</T> }, { value: 'past', label: <T>Past</T> }]}
       />
       {error ? <p className="error" role="alert">{error.message}</p> : null}
       {pending || !ready ? <SkeletonList rows={3} /> : null}
       {orders && orders.length === 0 && page === 1 ? (
         <EmptyState
           icon={scope === 'active' ? 'bike' : 'receipt'}
-          title={scope === 'active' ? 'Nothing on the way' : 'No past orders'}
-          action={<Link className="btn primary" href="/search">Browse medicines</Link>}
+          title={scope === 'active' ? <T>Nothing on the way</T> : <T>No past orders</T>}
+          action={<Link className="btn primary" href="/search"><T>Browse medicines</T></Link>}
         />
       ) : null}
       <div className="stack stagger">
@@ -73,7 +73,7 @@ export default function OrdersPage() {
                     if (await reorder(o.id)) router.push('/cart');
                   }}
                 >
-                  Reorder
+                  <T>Reorder</T>
                 </button>
               ) : null}
             </span>
@@ -82,9 +82,9 @@ export default function OrdersPage() {
       </div>
       {orders && (page > 1 || orders.length >= 30) ? (
         <div className="row between">
-          <button className="btn small" disabled={page === 1} onClick={() => setPage((p) => p - 1)}>Newer</button>
+          <button className="btn small" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><T>Newer</T></button>
           <span className="muted small">Page {page}</span>
-          <button className="btn small" disabled={orders.length < 30} onClick={() => setPage((p) => p + 1)}>Older</button>
+          <button className="btn small" disabled={orders.length < 30} onClick={() => setPage((p) => p + 1)}><T>Older</T></button>
         </div>
       ) : null}
     </div>

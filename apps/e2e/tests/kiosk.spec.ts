@@ -30,6 +30,8 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await doctor('PUT', '/doctor/duty', { onDuty: true });
 
     const page = await (await browser.newContext({ viewport: SIZES[size], hasTouch: true, reducedMotion: size === 'upright' ? 'reduce' : 'no-preference' })).newPage();
+    // In development the kiosk's fonts are under its own path; live, one domain serves them all.
+    await page.route(/:3002\/fonts\//, (r) => r.continue({ url: r.request().url().replace('/fonts/', '/partner/fonts/') }));
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(e.message));
     let arrivals = 0;
@@ -58,7 +60,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.locator('.hero-btn').click();
 
     await heading('Tell us who you are');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: / Next$/ }).click();
     await expect(page.getByText('Write the full name')).toBeVisible();
     await shot('info-errors');
     const patient = `Salma ${Date.now().toString(36).slice(-4)}`;
@@ -70,7 +72,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.getByRole('radio', { name: 'Female' }).click();
     await fits(page);
     await shot('info');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: / Next$/ }).click();
 
     await heading(/Look at the camera/);
     await shot('camera', 1500);
@@ -90,7 +92,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.locator('.kiosk-pills button').nth(2).click();
     await fits(page);
     await shot('feel');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: / Next$/ }).click();
     await heading('How long have you felt this?');
     await shot('since', 1300);
     await page.locator('.kiosk-choices button').nth(1).click();
@@ -101,7 +103,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.getByRole('button', { name: 'Back' }).click();
     await heading('How long have you felt this?');
     await expect(page.locator('.kiosk-choices button').nth(1)).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await page.getByRole('button', { name: / Next$/ }).click();
     await heading('How bad is it now?');
     await page.locator('.kiosk-choices button').nth(1).click();
 
@@ -139,6 +141,16 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     })).toBe(true);
     await shot('visit', 1200);
 
+    // One device, one patient: the desk keeps no queue, only a way back into a visit left open.
+    await page.goto('http://localhost:3002/partner/desk');
+    await expect(page.getByRole('heading', { name: 'Seen today' })).toBeVisible();
+    await expect(page.getByText('Waiting for a doctor')).toHaveCount(0);
+    const reopen = page.getByRole('link', { name: `${patient}’s visit is still open` });
+    await expect(reopen).toBeVisible();
+    await shot('desk-open');
+    await reopen.click();
+    await expect(page.getByRole('button', { name: 'Video call' })).toBeVisible();
+
     await doctor('PATCH', `/doctor/bookings/${id}`, {
       status: 'COMPLETED',
       prescription: {
@@ -158,7 +170,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await expect(page.locator('.finish')).toBeHidden();
     await shot('print');
     await page.emulateMedia({ media: 'screen' });
-    await page.getByRole('button', { name: /^Next / }).click();
+    await page.getByRole('button', { name: / Next \w+$/ }).click();
     await page.waitForURL(/\/desk$/, { timeout: 20_000 });
     await expect(page.locator('.hero-btn')).toBeVisible();
     await shot('desk-after', 1500);

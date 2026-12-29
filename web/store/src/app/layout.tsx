@@ -5,6 +5,8 @@ import '@albarakah/ui/styles.css';
 import './store.css';
 import './front.css';
 import './home.css';
+import '@albarakah/ui/bangla.css';
+import './bangla.css';
 import './visit.css';
 import './order.css';
 import './account.css';
@@ -31,6 +33,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>{/* The Android app writes its notch sizes on this element before React starts. */}
+      <head><link rel="preload" href="/fonts/anek-bangla.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
       <body>
         <Shell>{children}</Shell>
         <Toaster />

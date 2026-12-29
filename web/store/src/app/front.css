@@ -3,16 +3,16 @@
    The doctors are the design: tall portraits on a quiet ground, one blue for actions, teal for care.
    ====================================================================== */
 .fp { width: 100%; max-width: 1240px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px 56px; }
-.fp h2 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); font-weight: 650; line-height: 1.1; letter-spacing: -0.035em; text-wrap: balance; }
+.fp h2 { margin: 0; font-size: clamp(2rem, 7.6vw, 3rem); text-wrap: balance; }
 .fp-sec { margin-top: clamp(56px, 9vw, 112px); }
-.fp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; margin-bottom: 22px; }
-.fp-head a { color: var(--accent-ink); font-weight: 600; text-underline-offset: 4px; }
-.fp-head a:hover { text-decoration: underline; }
+.fp-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-bottom: 22px; }
+.fp-head a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 18px; border-radius: 999px; box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent-ink); transition: background-color 0.2s var(--ease), color 0.2s var(--ease); }
+.fp-head a:hover { background: var(--accent); color: #fff; }
 
 .fp .finder { margin: 0 0 24px; }
 .fp .finder-field { box-shadow: 0 0 0 1px rgb(15 34 54 / 0.1), 0 18px 34px -26px rgb(15 34 54 / 0.5); }
 .fp .finder-field:focus-within { transform: none; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px rgb(11 99 193 / 0.16); }
-.fp .finder-go { background: var(--ink); }
+.fp .finder-go { background: var(--accent); }
 
 /* Tall cards: the portrait on top, wherever there is room to give it. */
 .fp-docs .dc-head { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
@@ -28,51 +28,73 @@
 .fp-docs { display: flex; gap: 14px; margin: 0 -16px; padding: 4px 16px 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; scrollbar-width: none; }
 .fp-docs::-webkit-scrollbar { display: none; }
 .fp-docs > * { flex: 0 0 min(78vw, 320px); scroll-snap-align: start; }
-.fp-any { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: 24px; border-radius: 26px; background: var(--care-soft); color: var(--ink); transition: transform 0.45s var(--ease); }
+.fp-any { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: 24px; border-radius: 26px; background: var(--leaf); color: #fff; transition: transform 0.45s var(--ease); }
 .fp-any:active { transform: scale(0.98); }
-.fp-any > strong { font-size: 1.45rem; font-weight: 650; line-height: 1.1; letter-spacing: -0.03em; }
-.fp-any > span:not([class]) { color: #38585a; line-height: 1.5; font-size: 0.98rem; }
-.fp-any .btn { margin-top: 10px; background: var(--care-ink); box-shadow: none; }
-.fp-any-ring { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: auto; border-radius: 50%; background: #fff; color: var(--care-ink); }
+.fp-any > strong { font-size: 1.6rem; line-height: 1.25; }
+.fp-any > strong .bi { gap: 6px; }
+.fp-any > strong .bi-en { font-size: 0.62em; }
+.fp-any > span:not([class]) { color: #d3ece1; line-height: 1.5; font-size: 0.98rem; }
+.fp-any > span:not([class]) .bi-bn { font-weight: 500; }
+.fp-any .btn { align-self: stretch; margin-top: 10px; background: var(--marigold); color: #1c1503; box-shadow: none; }
+.fp-any-ring { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: auto; border-radius: 50%; background: #fff; color: var(--leaf); }
 
-/* Help areas: a list to scan, not a wall of tiles. */
-.fp-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
-.fp-areas a { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; margin-inline: -4px; border-radius: 20px; color: inherit; transition: background-color 0.2s var(--ease); }
-.fp-areas a:active { background: var(--surface); }
-.fp-area-ico { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 18px; background: hsl(var(--h) 52% 88%); color: hsl(var(--h) 55% 28%); transition: transform 0.4s var(--spring); }
-.fp-areas .area-icon { width: 27px; height: 27px; }
-@media (max-width: 639px) { .fp-areas small { display: none; } }
-.fp-areas strong { display: block; font-size: 1rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }
-.fp-areas small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.84rem; line-height: 1.3; }
+/* Help areas: each in its own colour, so the one you use is found again by sight. */
+.fp-areas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fp-areas a { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0; min-height: 148px; padding: 16px; border-radius: 22px; background: hsl(var(--h) 62% 91%); color: hsl(var(--h) 60% 17%); overflow: hidden; transition: transform 0.35s var(--ease), background-color 0.2s var(--ease); }
+.fp-areas a:active { transform: scale(0.97); }
+.fp-area-ico { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: hsl(var(--h) 60% 32%); color: #fff; }
+.fp-areas .area-icon { width: 29px; height: 29px; }
+.fp-areas strong { display: block; font-size: 1.3rem; }
+.fp-areas .bi-en { font-size: 0.68em; color: hsl(var(--h) 40% 26%); }
+.fp-areas small { position: absolute; top: 18px; right: 14px; color: hsl(var(--h) 45% 25%); font-size: 0.86rem; font-weight: 600; }
+
+/* The pharmacy: a shop front, its shelves inside. */
+.fp-shop { padding: 28px 16px 20px; border-radius: 30px; background: var(--leaf); color: #fff; }
+.fp-shop h2 > .bi .bi-en { color: #cfeadf; }
+.fp-shop .fp-head a { background: var(--marigold); box-shadow: none; color: #1c1503; }
+.fp-shop .fp-head a:hover { background: #ffd05f; color: #1c1503; }
+.fp-shop .cat-rail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 10px; margin: 0; padding: 0; overflow: visible; }
+.fp-shop .cat-tile { flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border-radius: 18px; background: #fff; box-shadow: none; color: var(--ink); }
+.fp-shop .cat-tile strong { font-size: 1.14rem; white-space: normal; }
+.fp-shop .cat-tile .bi-en { font-size: 0.7em; color: var(--muted); }
+.fp-shop .cat-glyph { width: 46px; height: 46px; border-radius: 50%; background: #d6eee3; color: var(--leaf); }
 
 /* Questions */
 .fp-faq { display: grid; gap: 18px; interpolate-size: allow-keywords; }
 .fp-faq details { border-top: 1px solid rgb(15 34 54 / 0.12); }
 .fp-faq details:last-child { border-bottom: 1px solid rgb(15 34 54 / 0.12); }
-.fp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 19px 2px; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.015em; cursor: pointer; list-style: none; }
+.fp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 2px; font-size: 1.24rem; cursor: pointer; list-style: none; }
+.fp-faq summary .bi-en { font-size: 0.74em; color: var(--muted); }
 .fp-faq summary::-webkit-details-marker { display: none; }
 .fp-faq summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: -5px 6px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.35s var(--ease), margin 0.35s var(--ease); }
 .fp-faq details[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
 .fp-faq p { margin: 0; padding: 0 40px 22px 2px; max-width: 64ch; color: var(--muted); line-height: 1.6; }
+.fp-faq p[lang='bn'] { padding-bottom: 8px; color: var(--ink); font-size: 1.08rem; }
 .fp-faq details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.38s var(--ease), opacity 0.25s var(--ease), content-visibility 0.38s allow-discrete; }
 .fp-faq details[open]::details-content { height: auto; opacity: 1; }
 
 /* Footer */
 .site-foot { max-width: 1240px; margin: 0 auto; padding: 0 16px calc(var(--chrome-h) + 44px + env(safe-area-inset-bottom)); }
-.site-999 { margin: 0 0 32px; padding: 18px 20px; border-radius: 22px; background: var(--bad-soft); color: #6d2620; line-height: 1.5; }
-.site-999 a { color: var(--danger); font-weight: 700; }
+.site-999 { margin: 0 0 32px; padding: 22px; border-radius: 24px; background: #b3261c; color: #fff; font-size: 1.06rem; line-height: 1.5; }
+.site-999 > strong { display: block; font-size: 1.5rem; font-weight: 800; }
+.site-999 a { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; text-decoration-color: var(--marigold); }
+.site-999 small { display: block; margin-top: 8px; font-size: 0.86rem; }
 .site-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding-top: 30px; border-top: 1px solid rgb(15 34 54 / 0.12); }
 .site-brand { grid-column: 1 / -1; }
 .site-brand p { max-width: 34ch; margin: 12px 0; color: var(--muted); line-height: 1.5; }
 .site-hotline { color: var(--accent-ink); font-variant-numeric: tabular-nums; }
-.site-cols h2 { margin: 0 0 10px; font-size: 0.98rem; font-weight: 650; letter-spacing: -0.01em; }
+.site-cols h2 { margin: 0 0 10px; font-size: 1.2rem; letter-spacing: 0; }
+.site-cols h2 > .bi .bi-en { font-size: 0.7em; }
+.site-cols .bi-bn { font-weight: 600; }
+.site-cols h2 .bi-bn { font-weight: 800; }
 .site-cols ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.site-cols li a { display: inline-block; padding: 6px 0; color: var(--muted); font-size: 0.95rem; }
+.site-cols li a { display: inline-block; padding: 7px 0; color: var(--ink); font-size: 1rem; }
+.site-cols li .bi-en { color: var(--muted); }
 .site-cols li a:hover { color: var(--accent-ink); }
 
 /* The doctors list */
 .shell .page.doctors-page, .shell .page.doctor-page { max-width: 1240px; padding: calc(22px + env(safe-area-inset-top)) 16px 56px; }
-.doc-head h1 { margin: 0; font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 650; line-height: 1; letter-spacing: -0.045em; }
+.doc-head h1 { margin: 0; font-size: clamp(2.3rem, 9vw, 3.8rem); }
 .doc-head p { max-width: 58ch; margin: 12px 0 0; color: var(--muted); line-height: 1.5; }
 .doc-toolbar[hidden] { display: none; }
 .doc-list { display: grid; gap: 14px; animation: screen-in 0.35s var(--ease) both; }
@@ -98,12 +120,13 @@
 
 @media (hover: hover) {
   .fp-docs .dc-card:hover, .doc-list .dc-card:hover { box-shadow: 0 0 0 1px rgb(15 34 54 / 0.06), 0 26px 44px -28px rgb(15 34 54 / 0.55); }
-  .fp-areas a:hover { background: var(--raised); }
-  .fp-areas a:hover .fp-area-ico { transform: scale(1.06); }
+  .fp-areas a:hover { background: hsl(var(--h) 66% 85%); }
 }
 
 @media (min-width: 640px) {
   .fp-areas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fp-shop { padding: 36px; }
+  .fp-shop .cat-rail { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
   .site-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 700px) {
@@ -121,8 +144,10 @@
   .fp-docs[data-n='1'] .dc-spec { font-size: 1.15rem; }
   .fp-docs[data-n='1'] .dc-qual, .fp-docs[data-n='1'] .dc-work, .fp-docs[data-n='1'] .dc-facts { font-size: 1rem; }
   .fp-any { padding: 30px; }
-  .fp-any > strong { font-size: 1.7rem; }
-  .fp-areas { gap: 8px 20px; }
+  .fp-any > strong { font-size: 1.9rem; }
+  .fp-areas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .fp-areas a { min-height: 176px; padding: 20px; }
+  .fp-areas strong { font-size: 1.45rem; }
   .fp-faq { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 40px; }
   .site-foot { padding: 0 32px 56px; }
   .site-cols { grid-template-columns: 1.7fr 1fr 1fr 1fr; padding-top: 44px; }

@@ -1,7 +1,7 @@
 'use client';
 
+import { clearQueries, confirmAction, DoctorPhoto, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, hasPoint, Icon, type IconName, initials, invalidate, Link, MapView, plural, Sheet, SkeletonList, statusLabel, T, toast } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { clearQueries, confirmAction, DoctorPhoto, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, hasPoint, Icon, type IconName, initials, invalidate, Link, MapView, plural, Sheet, SkeletonList, statusLabel, toast } from '@albarakah/ui';
 import { useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -41,9 +41,9 @@ export default function AccountPage() {
     return (
       <div className="page stack" style={{ paddingTop: 48 }}>
         <BrandLockup size={30} />
-        <h1 className="title">Your account</h1>
-        <p className="muted">Sign in to track orders, save addresses and book doctors.</p>
-        <Link className="btn primary block" href="/login?next=/account">Sign in</Link>
+        <h1 className="title"><T>Your account</T></h1>
+        <p className="muted"><T>Sign in to track orders, save addresses and book doctors.</T></p>
+        <Link className="btn primary block" href="/login?next=/account"><T>Sign in</T></Link>
         <QuickDemo />
       </div>
     );
@@ -78,7 +78,7 @@ export default function AccountPage() {
         {MENU.map((m) => (
           <Link key={m.href} href={m.href} className="chev">
             <span className="row-ic" data-hue={m.hue}><Icon name={m.icon} size={19} /></span>
-            <span className="grow"><strong>{m.label}</strong><small>{m.hint}</small></span>
+            <span className="grow"><strong><T>{m.label}</T></strong></span>
             {m.href === '/orders' && active?.length ? <span className="badge">{active.length}</span> : null}
           </Link>
         ))}
@@ -99,18 +99,18 @@ export default function AccountPage() {
               <DoctorPhoto d={{ id: visit.doctor.id, name: visit.doctor.user.name, photoUrl: visit.doctor.photoUrl }} size={52} />
               <span className="grow">
                 <strong>{visit.doctor.user.name}</strong>
-                <small>{visit.kind === 'INSTANT' ? 'Open the visit' : `${dayName(visit.startsAt, Date.now())}, ${fmtTime(visit.startsAt)}`}</small>
+                <small>{visit.kind === 'INSTANT' ? <T>Open the visit</T> : `${dayName(visit.startsAt, Date.now())}, ${fmtTime(visit.startsAt)}`}</small>
               </span>
             </Link>
           ) : null}
         </div>
       ) : null}
       <div className="row between acct-h">
-        <h2 className="visit-h">Saved addresses</h2>
-        <button className="btn small" type="button" onClick={() => setEditing('new')}><Icon name="plus" size={16} />Add address</button>
+        <h2 className="visit-h"><T>Saved addresses</T></h2>
+        <button className="btn small" type="button" onClick={() => setEditing('new')}><Icon name="plus" size={16} /><T>Add address</T></button>
       </div>
       {pending ? <SkeletonList rows={2} /> : null}
-      {addresses && !addresses.length ? <EmptyState icon="home" title="No saved addresses">Add one now to check out faster.</EmptyState> : null}
+      {addresses && !addresses.length ? <EmptyState icon="home" title={<T>No saved addresses</T>}><T>Add one now to check out faster.</T></EmptyState> : null}
       {addresses?.length ? (
         <div className="addr-list">
           {addresses.map((a) => (
@@ -118,7 +118,7 @@ export default function AccountPage() {
               {hasPoint(a) ? (
                 <MapView still recenter={false} zoom={15.5} center={{ lat: a.lat!, lng: a.lng! }} pins={[{ id: 'home', kind: 'home', point: { lat: a.lat!, lng: a.lng! } }]} style={{ height: 110, borderRadius: 0 }} />
               ) : (
-                <button type="button" className="addr-nopin" onClick={() => setEditing(a)}><Icon name="map" size={17} /> Add a map pin so riders find you faster</button>
+                <button type="button" className="addr-nopin" onClick={() => setEditing(a)}><Icon name="map" size={17} /> <T>Add a map pin so riders find you faster</T></button>
               )}
               <div className="addr-body">
                 <span className="grow" style={{ minWidth: 0 }}>
@@ -128,8 +128,8 @@ export default function AccountPage() {
                   <span className="cell-sub" style={{ display: 'block' }}>{a.phone}</span>
                 </span>
                 <span className="row" style={{ gap: 4 }}>
-                  <button className="btn small ghost" aria-label={`Edit ${a.label}`} onClick={() => setEditing(a)}>Edit</button>
-                  <button className="btn small ghost danger" aria-label={`Delete ${a.label}`} onClick={() => void remove(a)}>Delete</button>
+                  <button className="btn small ghost" onClick={() => setEditing(a)}><T>Edit</T><span className="sr-only"> {a.label}</span></button>
+                  <button className="btn small ghost danger" onClick={() => void remove(a)}><T>Delete</T><span className="sr-only"> {a.label}</span></button>
                 </span>
               </div>
             </article>
@@ -147,10 +147,10 @@ export default function AccountPage() {
           clearQueries();
         }}
       >
-        Sign out
+        <T>Sign out</T>
       </button>
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing && editing !== 'new' ? `Edit “${editing.label}”` : 'New address'}>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing && editing !== 'new' ? `Edit “${editing.label}”` : 'New address'} heading={editing === 'new' ? <T>New address</T> : undefined}>
         {editing ? (
           <AddressComposer key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing} defaultPhone={user.phone} onSaved={() => setEditing(null)} />
         ) : null}

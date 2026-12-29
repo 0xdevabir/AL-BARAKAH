@@ -12,7 +12,8 @@
       "types": "./dist/push-worker.d.ts",
       "default": "./dist/push-worker.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./bangla.css": "./src/bangla.css"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

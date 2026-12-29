@@ -1,6 +1,6 @@
 'use client';
 
-import { Back, fmtRelative, haptic, Icon, invalidate, Link, plural, toast } from '@albarakah/ui';
+import { Back, fmtRelative, haptic, Icon, invalidate, Link, plural, T, toast } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useRef, useState } from 'react';
 import { Stepper } from '@/components/Stepper';
@@ -50,9 +50,9 @@ function RequestsInner() {
 
   const head = (
     <>
-      <Back href="/search">Pharmacy</Back>
-      <h1 className="title">Request a medicine</h1>
-      <p className="muted lead">Can&rsquo;t find it, or it&rsquo;s out of stock? Our pharmacy will look for it, usually within 1 to 2 days.</p>
+      <Back href="/search"><T>Pharmacy</T></Back>
+      <h1 className="title"><T>Request a medicine</T></h1>
+      <p className="muted lead"><T>Can’t find it, or it’s out of stock? Our pharmacy will look for it, usually within 1 to 2 days.</T></p>
     </>
   );
 
@@ -60,7 +60,7 @@ function RequestsInner() {
     return (
       <div className="page stack screen">
         {head}
-        <Link className="btn primary block" href={`/login?next=${encodeURIComponent('/requests' + (params.toString() ? `?${params}` : ''))}`}>Sign in to ask</Link>
+        <Link className="btn primary block" href={`/login?next=${encodeURIComponent('/requests' + (params.toString() ? `?${params}` : ''))}`}><T>Sign in to ask</T></Link>
       </div>
     );
   }
@@ -69,22 +69,22 @@ function RequestsInner() {
     <div className="page stack screen">
       {head}
       <form className="card ask" onSubmit={(e) => void submit(e)}>
-        <label className="field">Medicine name and strength
+        <label className="field"><T>Medicine name and strength</T>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} placeholder="e.g. Rivotril 0.5 mg" />
         </label>
         <div className="ask-qty">
-          <span>Packs needed</span>
+          <span><T>Packs needed</T></span>
           <Stepper min={1} qty={qty} label="packs" onChange={setQty} />
         </div>
-        <label className="field">Anything we should know (optional)
+        <label className="field"><T>Anything we should know (optional)</T>
           <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Another brand is fine" />
         </label>
         {error ? <p className="error" role="alert">{error}</p> : null}
-        <button className="btn primary block" type="submit" disabled={busy || name.trim().length < 2}>{busy ? 'Sending…' : 'Send request'}</button>
+        <button className="btn primary block" type="submit" disabled={busy || name.trim().length < 2}>{busy ? <T>Sending…</T> : <T>Send request</T>}</button>
       </form>
       {mine?.length ? (
         <>
-          <h2 className="visit-h" ref={list}>Your requests</h2>
+          <h2 className="visit-h" ref={list}><T>Your requests</T></h2>
           <ul className="asked">
             {mine.map((r) => {
               const at = STEPS.indexOf(r.status as 'OPEN');
@@ -93,11 +93,11 @@ function RequestsInner() {
                 <li key={r.id} className="card">
                   <span className="row between">
                     <strong>{r.name}</strong>
-                    <span className={`chip ${s.tone}`}>{s.label}</span>
+                    <span className={`chip ${s.tone}`}><T line>{s.label}</T></span>
                   </span>
                   {at >= 0 ? <span className="order-steps three" aria-hidden="true">{STEPS.map((st, i) => <i key={st} className={i <= at ? 'on' : undefined} />)}</span> : null}
                   <span className="muted small">{s.says} You asked for {plural(r.qty, 'pack')} {fmtRelative(r.createdAt)}.</span>
-                  {r.status === 'FULFILLED' ? <Link className="btn small primary" href={`/search?q=${encodeURIComponent(r.name)}`}><Icon name="search" size={16} />Find it in the pharmacy</Link> : null}
+                  {r.status === 'FULFILLED' ? <Link className="btn small primary" href={`/search?q=${encodeURIComponent(r.name)}`}><Icon name="search" size={16} /><T>Find it in the pharmacy</T></Link> : null}
                 </li>
               );
             })}
@@ -110,7 +110,7 @@ function RequestsInner() {
 
 export default function RequestsPage() {
   return (
-    <Suspense fallback={<div className="page muted">Loading…</div>}>
+    <Suspense fallback={<div className="page muted"><T>Loading…</T></div>}>
       <RequestsInner />
     </Suspense>
   );

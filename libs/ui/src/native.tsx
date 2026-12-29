@@ -28,9 +28,12 @@ const FIRST_SCREENS = /^\/(doctor|delivery|admin|partner(\/(desk|overview|kiosk)
 function back(canGoBack: boolean) {
   // Back closes what is on top first. A sheet that has to be answered refuses, as it does for Escape.
   const top = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1);
+  // Then a page laid over the others, which says itself which button leaves it.
+  const screen = document.querySelector<HTMLElement>('[data-back]');
   if (top) {
     if (top.dispatchEvent(new Event('cancel', { cancelable: true }))) top.close();
-  } else if (canGoBack && !FIRST_SCREENS.test(location.pathname)) history.back();
+  } else if (screen) screen.click();
+  else if (canGoBack && !FIRST_SCREENS.test(location.pathname)) history.back();
   else native('App', 'minimizeApp');
 }
 

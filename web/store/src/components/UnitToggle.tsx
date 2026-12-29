@@ -2,6 +2,7 @@
 
 import { pieceNoun } from '@albarakah/domain';
 import { useState } from 'react';
+import { T } from '@albarakah/ui';
 import type { CartLine, Medicine, SaleUnit } from '@/lib/cart';
 
 /** The cart line for buying this medicine by the pack or as loose pieces. */
@@ -39,7 +40,7 @@ export function UnitToggle({ medicine: m, unit, onChange, short }: { medicine: M
           disabled={o.off}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          <T line>{o.label}</T>
         </button>
       ))}
     </div>

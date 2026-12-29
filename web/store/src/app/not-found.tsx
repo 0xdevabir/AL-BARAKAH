@@ -1,5 +1,5 @@
-import { Link, Lost } from '@albarakah/ui';
+import { Link, Lost, T } from '@albarakah/ui';
 
 export default function NotFound() {
-  return <Lost action={<><Link href="/doctors" className="btn primary">See the doctors</Link><Link href="/search" className="btn">Find a medicine</Link></>} />;
+  return <Lost action={<><Link href="/doctors" className="btn primary"><T>See the doctors</T></Link><Link href="/search" className="btn"><T>Find a medicine</T></Link></>} />;
 }

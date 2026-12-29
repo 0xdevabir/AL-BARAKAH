@@ -1,7 +1,7 @@
 'use client';
 
+import { Back, fmtDay, fmtSpan, haptic, Icon, type IconName, T, toast } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Back, fmtDay, fmtSpan, haptic, Icon, type IconName, toast } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AddressPicks, Pick, TimePicks, useDelivery } from '@/components/Delivery';
@@ -105,11 +105,11 @@ export default function CheckoutPage() {
   return (
     <div className="page co">
       <div className="co-head">
-        {step === 0 ? <Back href="/cart">Cart</Back> : <Back onClick={() => go(step - 1)}>Back</Back>}
+        {step === 0 ? <Back href="/cart"><T>Cart</T></Back> : <Back onClick={() => go(step - 1)}><T>Back</T></Back>}
         <ol className="co-steps">
           {STEPS.map((label, i) => (
             <li key={label} className={i < step ? 'done' : i === step ? 'on' : undefined}>
-              <button type="button" aria-current={i === step ? 'step' : undefined} disabled={i > reach || busy} onClick={() => go(i)}>{label}</button>
+              <button type="button" aria-current={i === step ? 'step' : undefined} disabled={i > reach || busy} onClick={() => go(i)}><T>{label}</T></button>
             </li>
           ))}
         </ol>
@@ -117,37 +117,37 @@ export default function CheckoutPage() {
 
       <div className="co-main">
         <div key={step} className="co-turn stack" data-turn={turn}>
-          <h1 className="title" ref={title} tabIndex={-1}>{TITLES[step]}</h1>
+          <h1 className="title" ref={title} tabIndex={-1}><T>{TITLES[step]!}</T></h1>
           {d.error ? <p className="error" role="alert">{d.error}</p> : null}
           {step === 0 ? <AddressPicks d={d} /> : null}
           {step === 1 ? <TimePicks d={d} /> : null}
           {step === 2 ? (
             <>
               <div className="picks" role="radiogroup" aria-label="Payment">
-                <Pick on={paymentMethod === 'COD'} icon="wallet" title="Cash on delivery" onPick={() => setPaymentMethod('COD')}>Pay the rider when it arrives</Pick>
-                <Pick on={paymentMethod === 'BKASH'} icon="mobile" title="bKash" onPick={() => setPaymentMethod('BKASH')}>Pay now from your bKash account</Pick>
+                <Pick on={paymentMethod === 'COD'} icon="wallet" title={<T>Cash on delivery</T>} onPick={() => setPaymentMethod('COD')}><T>Pay the rider when it arrives</T></Pick>
+                <Pick on={paymentMethod === 'BKASH'} icon="mobile" title={<T>bKash</T>} onPick={() => setPaymentMethod('BKASH')}><T>Pay now from your bKash account</T></Pick>
               </div>
               <div className="group co-check">
                 <Change icon="map" label={d.address!.label} value={`${d.address!.line}, ${d.address!.zone.name}`} what="address" onClick={() => go(0)} />
-                <Change icon={d.urgent ? 'bolt' : 'clock'} label={when} value={d.urgent ? 'Urgent delivery' : 'Delivery time'} what="time" onClick={() => go(1)} />
+                <Change icon={d.urgent ? 'bolt' : 'clock'} label={when} value={d.urgent ? <T line>Urgent delivery</T> : <T line>Delivery time</T>} what="time" onClick={() => go(1)} />
                 {rx ? (
                   <div>
                     <span className="pick-icon" aria-hidden="true"><Icon name="rx" size={20} /></span>
-                    <span className="grow"><strong>{rx.doctor}&rsquo;s prescription</strong><span className="muted small">Our pharmacist checks your order against it</span></span>
+                    <span className="grow"><strong>{rx.doctor}&rsquo;s prescription</strong><span className="muted small"><T>Our pharmacist checks your order against it</T></span></span>
                   </div>
                 ) : null}
               </div>
               {extra.note ? (
                 <label className="field">
-                  <span>Note for the pharmacist or rider</span>
+                  <span><T>Note for the pharmacist or rider</T></span>
                   <textarea className="input" autoFocus rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="For example, call when you are at the gate" />
                 </label>
               ) : null}
               {extra.rx ? <RxUpload up={up} title="Add a photo of your prescription" /> : null}
               {!extra.note || (!extra.rx && !rx) ? (
                 <div className="co-extras">
-                  {!extra.note ? <button type="button" className="btn small" onClick={() => setExtra((x) => ({ ...x, note: true }))}><Icon name="plus" size={16} /> Add a note</button> : null}
-                  {!extra.rx && !rx ? <button type="button" className="btn small" onClick={() => setExtra((x) => ({ ...x, rx: true }))}><Icon name="plus" size={16} /> Add a prescription</button> : null}
+                  {!extra.note ? <button type="button" className="btn small" onClick={() => setExtra((x) => ({ ...x, note: true }))}><Icon name="plus" size={16} /> <T>Add a note</T></button> : null}
+                  {!extra.rx && !rx ? <button type="button" className="btn small" onClick={() => setExtra((x) => ({ ...x, rx: true }))}><Icon name="plus" size={16} /> <T>Add a prescription</T></button> : null}
                 </div>
               ) : null}
             </>
@@ -172,16 +172,16 @@ export default function CheckoutPage() {
         {error ? <p className="error" role="alert">{error}</p> : null}
         <div className="dock">
           <span className="grow dock-say" key={step}>
-            <span className="muted small">{says.label}</span>
+            <span className="muted small"><T line>{says.label}</T></span>
             <strong>{says.value}</strong>
           </span>
           {step < 2 ? (
             <button className="btn primary" type="button" disabled={reach <= step} onClick={() => go(step + 1)}>
-              Next
+              <T>Next</T>
             </button>
           ) : (
             <button className="btn primary" type="button" disabled={busy || up.uploading} onClick={() => void place()}>
-              {busy ? 'Placing…' : paymentMethod === 'BKASH' ? 'Pay now' : 'Place order'}
+              {busy ? <T>Placing…</T> : paymentMethod === 'BKASH' ? <T>Pay now</T> : <T>Place order</T>}
             </button>
           )}
         </div>
@@ -190,12 +190,12 @@ export default function CheckoutPage() {
   );
 }
 
-function Change({ icon, label, value, what, onClick }: { icon: IconName; label: string; value: string; what: string; onClick: () => void }) {
+function Change({ icon, label, value, what, onClick }: { icon: IconName; label: string; value: React.ReactNode; what: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`Change ${what}: ${label}`}>
+    <button type="button" onClick={onClick}>
       <span className="pick-icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
       <span className="grow"><strong>{label}</strong><span className="muted small">{value}</span></span>
-      <span className="co-change">Change</span>
+      <span className="co-change"><T>Change</T><span className="sr-only"> {what}</span></span>
     </button>
   );
 }

@@ -1,3 +1,4 @@
+import { T } from '@albarakah/ui';
 import type { Health } from '@/app/account/health/page';
 
 const SEX: Record<string, string> = { FEMALE: 'female', MALE: 'male', OTHER: '' };
@@ -34,7 +35,7 @@ export function HealthCard({ name, health: h }: { name: string; health: Health }
           {lines.map(([k, v]) => <div key={k} data-warn={(k === 'Allergies' && v !== 'None known') || undefined}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
       ) : (
-        <p>No allergies, conditions or medicines noted yet. Doctors see this card before they prescribe.</p>
+        <p><T>No allergies, conditions or medicines noted yet. Doctors see this card before they prescribe.</T></p>
       )}
     </div>
   );

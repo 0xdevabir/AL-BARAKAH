@@ -1,7 +1,7 @@
 import * as motion from '@albarakah/ui';
 
 /** The portal's own kinds of move; `kiosk.css` decides how each one looks. */
-export type Move = 'next' | 'back' | 'keep' | 'open' | 'close' | 'away' | 'join' | 'lanes' | 'person';
+export type Move = 'next' | 'back' | 'keep' | 'open' | 'close' | 'away' | 'join' | 'person';
 
 export const move: (kind: Move, update: () => void | Promise<void>) => void = motion.move;
 export const goTo: (kind: Move, navigate: () => void, from?: Element | null) => void = motion.goTo;

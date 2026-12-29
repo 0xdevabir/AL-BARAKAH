@@ -1,7 +1,7 @@
 'use client';
 
+import { Bi, bnNum, Count, EmptyState, haptic, Icon, Link, plural, T, toast, useRouter } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { Count, EmptyState, haptic, Icon, Link, plural, toast, useRouter } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
 import { QuickOrder } from '@/components/QuickOrder';
@@ -52,13 +52,13 @@ export default function CartPage() {
   // Not sold online any more, but an old saved cart can still hold one.
   const restricted = staying.some((l) => l.isRx);
 
-  if (!mounted) return <div className="page"><h1 className="title">Cart</h1></div>;
+  if (!mounted) return <div className="page"><h1 className="title"><T>Cart</T></h1></div>;
   if (!lines.length) {
     return (
       <div className="page">
-        <h1 className="title">Cart</h1>
-        <EmptyState icon="bag" title="Your cart is empty" action={<><Link className="btn primary" href="/search">Browse medicines</Link><Link className="btn" href="/prescription">Send a prescription</Link></>}>
-          Add medicines yourself, or send a photo of your prescription and we fill it for you.
+        <h1 className="title"><T>Cart</T></h1>
+        <EmptyState icon="bag" title={<T>Your cart is empty</T>} action={<><Link className="btn primary" href="/search">Browse medicines</Link><Link className="btn" href="/prescription">Send a prescription</Link></>}>
+          <T>Add medicines yourself, or send a photo of your prescription and we fill it for you.</T>
         </EmptyState>
       </div>
     );
@@ -66,12 +66,12 @@ export default function CartPage() {
 
   return (
     <div className="page co cart-page">
-      <h1 className="title co-head">Cart</h1>
+      <h1 className="title co-head"><T>Cart</T></h1>
       <div className="co-main stack">
         {rx ? (
           <div className="notice row between" style={{ gap: 10 }}>
             <span>From {rx.doctor}&rsquo;s prescription <span className="mono">{rx.code}</span></span>
-            <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}>Unlink</button>
+            <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}><T>Unlink</T></button>
           </div>
         ) : null}
         <div className="group cart-rows">
@@ -88,7 +88,7 @@ export default function CartPage() {
                       </span>
                     ) : null}
                     <span className="price"><Count still to={l.pricePoisha * l.qty} format={formatTk} /></span>
-                    {l.isRx ? <span className="error small">Needs a prescription, so it can’t be bought from the cart. <Link href="/prescription">Send a prescription</Link></span> : null}
+                    {l.isRx ? <span className="error small"><T>Needs a prescription, so it can’t be bought from the cart.</T> <Link href="/prescription"><T>Send a prescription</T></Link></span> : null}
                   </div>
                   <Stepper qty={l.qty} label={l.name} onChange={(q) => (q ? cart.setQty(l.id, q, l.unit) : remove(l))} />
                 </div>
@@ -96,12 +96,12 @@ export default function CartPage() {
             </div>
           ))}
         </div>
-        <Link className="btn ghost cart-more" href="/search"><Icon name="plus" size={18} /> Add more medicines</Link>
+        <Link className="btn ghost cart-more" href="/search"><Icon name="plus" size={18} /> <T>Add more medicines</T></Link>
         <button type="button" className="quick-row" disabled={restricted} onClick={() => setQuick(true)}>
           <span className="pick-icon" aria-hidden="true"><Icon name="bolt" size={22} /></span>
           <span className="grow">
-            <strong>Quick order</strong>
-            <span className="muted small">Your usual address, the next free time, cash on delivery</span>
+            <strong><T>Quick order</T></strong>
+            <span className="muted small"><T>Your usual address, the next free time, cash on delivery</T></span>
           </span>
           <Icon name="next" size={18} />
         </button>
@@ -109,10 +109,10 @@ export default function CartPage() {
       <aside className="co-side">
         <div className="dock">
           <span className="grow dock-say">
-            <span className="muted small">{plural(staying.length, 'item')}, before delivery</span>
+            <span className="muted small"><Bi bn={`${bnNum(staying.length)}টি ওষুধ, ডেলিভারি ছাড়া`} en={`${plural(staying.length, 'item')}, before delivery`} /></span>
             <strong><Count still to={subtotal} format={formatTk} /></strong>
           </span>
-          <button type="button" className="btn primary" disabled={restricted || !staying.length} onClick={() => router.push('/checkout')}>Checkout</button>
+          <button type="button" className="btn primary" disabled={restricted || !staying.length} onClick={() => router.push('/checkout')}><T>Checkout</T></button>
         </div>
       </aside>
       <QuickOrder open={quick} onClose={() => setQuick(false)} onPlaced={() => setOrdered(live)} />

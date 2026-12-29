@@ -1,6 +1,6 @@
 'use client';
 
-import { distanceM, etaSeconds, fetchRoute, fmtDistance, fmtDuration, type LatLng, type MapPin, MapView, type Route } from '@albarakah/ui';
+import { distanceM, etaSeconds, fetchRoute, fmtDistance, fmtDuration, type LatLng, type MapPin, MapView, type Route, T } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { useGet } from '@/lib/api';
 
@@ -68,8 +68,8 @@ export function LiveTrack({ orderId, status }: { orderId: string; status: string
           {t.rider ? (
             near ? (
               <>
-                <strong>Almost there</strong>
-                <span>Your rider is outside</span>
+                <strong><T>Almost there</T></strong>
+                <span><T>Your rider is outside</T></span>
               </>
             ) : (
               <>
@@ -79,15 +79,15 @@ export function LiveTrack({ orderId, status }: { orderId: string; status: string
             )
           ) : (
             <>
-              <strong>On the way</strong>
-              <span>Waiting for the rider’s location</span>
+              <strong><T>On the way</T></strong>
+              <span><T>Waiting for the rider’s location</T></span>
             </>
           )}
         </div>
       ) : (
         <div className="livemap-eta">
-          <strong>{t.riderAccepted ? 'Rider accepted' : 'Finding your rider'}</strong>
-          <span>{t.riderAccepted ? 'They are collecting your order from the pharmacy' : 'Waiting for the rider to accept the job'}</span>
+          <strong>{t.riderAccepted ? <T>Rider accepted</T> : <T>Finding your rider</T>}</strong>
+          <span>{t.riderAccepted ? <T>They are collecting your order from the pharmacy</T> : <T>Waiting for the rider to accept the job</T>}</span>
         </div>
       )}
       {stale ? <div className="livemap-stale">Last seen {Math.round((now - new Date(t.rider!.at).getTime()) / 60_000) || 1} min ago</div> : null}

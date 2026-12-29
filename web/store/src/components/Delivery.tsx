@@ -1,7 +1,7 @@
 'use client';
 
+import { Bi, bnNum, bnOf, fmtShortDay, fmtSpan, fmtWeekday, haptic, hasPoint, Icon, type IconName, MapView, plural, Sheet, Skeleton, T } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { fmtShortDay, fmtSpan, fmtWeekday, haptic, hasPoint, Icon, type IconName, MapView, plural, Sheet, Skeleton } from '@albarakah/ui';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { api } from '@/lib/api';
@@ -68,7 +68,7 @@ export type Delivery = ReturnType<typeof useDelivery>;
 
 /** One choice of a few, with room to say what it means. */
 export function Pick({ on, icon, title, end, disabled, onPick, children }: {
-  on: boolean; icon: IconName; title: string; end?: string; disabled?: boolean; onPick: () => void; children?: ReactNode;
+  on: boolean; icon: IconName; title: ReactNode; end?: string; disabled?: boolean; onPick: () => void; children?: ReactNode;
 }) {
   return (
     <button
@@ -110,20 +110,20 @@ export function AddressPicks({ d }: { d: Delivery }) {
           ))}
         </div>
       ) : (
-        <p className="muted">Show us where to bring your medicines. You only do this once.</p>
+        <p className="muted"><T>Show us where to bring your medicines. You only do this once.</T></p>
       )}
       {address && hasPoint(address) ? (
         <div className="checkout-map">
           <MapView still recenter={false} zoom={16} center={{ lat: address.lat!, lng: address.lng! }} pins={[{ id: 'home', kind: 'home', point: { lat: address.lat!, lng: address.lng! } }]} style={{ height: 150 }} />
-          <span className="checkout-map-cap">The rider navigates to this pin</span>
+          <span className="checkout-map-cap"><T>The rider navigates to this pin</T></span>
         </div>
       ) : address ? (
-        <p className="muted small">This address has no pin on the map. Add one from your account and riders find you faster.</p>
+        <p className="muted small"><T>This address has no pin on the map. Add one from your account and riders find you faster.</T></p>
       ) : null}
       <button className={`btn block${d.addresses.length ? '' : ' primary'}`} type="button" onClick={() => setSheet(true)}>
-        <Icon name={d.addresses.length ? 'plus' : 'map'} size={18} /> {d.addresses.length ? 'Add another address' : 'Pin your address on the map'}
+        <Icon name={d.addresses.length ? 'plus' : 'map'} size={18} /> {d.addresses.length ? <T>Add another address</T> : <T>Pin your address on the map</T>}
       </button>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="New address">
+      <Sheet open={sheet} onClose={() => setSheet(false)} title="New address" heading={<T>New address</T>}>
         {sheet ? (
           <AddressComposer
             defaultPhone={api.user?.phone ?? ''}
@@ -157,13 +157,13 @@ export function TimePicks({ d }: { d: Delivery }) {
   return (
     <>
       <div className="picks" role="radiogroup" aria-label="How fast">
-        <Pick on={!d.urgent} icon="clock" title="At a time you choose" end={d.address ? formatTk(d.zoneFee) : undefined} onPick={() => d.setType('NORMAL')}>
-          One-hour windows, every day
+        <Pick on={!d.urgent} icon="clock" title={<T>At a time you choose</T>} end={d.address ? formatTk(d.zoneFee) : undefined} onPick={() => d.setType('NORMAL')}>
+          <T>One-hour windows, every day</T>
         </Pick>
-        <Pick on={d.urgent} icon="bolt" title="As fast as we can" end={emergency.available ? formatTk(emergency.feePoisha) : undefined} disabled={!emergency.available} onPick={() => d.setType('EMERGENCY')}>
+        <Pick on={d.urgent} icon="bolt" title={<T>As fast as we can</T>} end={emergency.available ? formatTk(emergency.feePoisha) : undefined} disabled={!emergency.available} onPick={() => d.setType('EMERGENCY')}>
           {emergency.available
-            ? `In about ${emergency.minutes} minutes, with no other delivery fee`
-            : d.sourcingDays ? 'Not for this order: a medicine has to be sourced first' : 'Closed right now'}
+            ? <Bi bn={`প্রায় ${bnNum(emergency.minutes)} মিনিটে, আর কোনো ডেলিভারি ফি নেই`} en={`In about ${emergency.minutes} minutes, with no other delivery fee`} />
+            : d.sourcingDays ? <T>Not for this order: a medicine has to be sourced first</T> : <T>Closed right now</T>}
         </Pick>
       </div>
       {d.sourcingDays && !d.urgent ? (
@@ -186,7 +186,7 @@ export function TimePicks({ d }: { d: Delivery }) {
                     if (!d.slot || dayKey(d.slot.start) !== x.key) d.setSlotStart(x.slots[0]!.start);
                   }}
                 >
-                  <span className="small">{x.label}</span>
+                  <span className="small">{bnOf(x.label) ?? x.label}{bnOf(x.label) ? <span className="sr-only"> {x.label}</span> : null}</span>
                   <strong>{fmtShortDay(x.slots[0]!.start)}</strong>
                 </button>
               ))}
@@ -194,7 +194,7 @@ export function TimePicks({ d }: { d: Delivery }) {
             <div className="hours" key={day.key} role="radiogroup" aria-label="Time">
               {day.parts.map((p) => (
                 <div key={p.name} className="hours-part">
-                  <h3>{p.name}</h3>
+                  <h3><T line>{p.name}</T></h3>
                   <div>
                     {p.slots.map((s) => (
                       <button
@@ -217,7 +217,7 @@ export function TimePicks({ d }: { d: Delivery }) {
             </div>
           </>
         ) : (
-          <p className="muted">No delivery times are open right now.{emergency.available ? ' You can still have it brought as fast as we can.' : ''}</p>
+          <p className="muted"><T>No delivery times are open right now.</T>{emergency.available ? ' You can still have it brought as fast as we can.' : ''}</p>
         )
       ) : null}
     </>

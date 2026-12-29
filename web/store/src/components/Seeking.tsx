@@ -1,5 +1,6 @@
 'use client';
 
+import { Bi, T, bnNum } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PushAsk } from '@/components/PushAsk';
@@ -22,15 +23,15 @@ export function Seeking({ since, minutes, photoUrl, initial, onHide }: {
         {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link */}
         <span className="seeking-face">{photoUrl ? <img src={photoUrl} alt="" /> : initial}</span>
       </div>
-      <h1 role="status">Finding your doctor</h1>
+      <h1 role="status"><T>Finding your doctor</T></h1>
       <p>
         {late
-          ? 'This is taking longer than usual. We are still ringing doctors, and you are refunded automatically if nobody can take the call.'
-          : `Every suitable doctor online is being rung now. Someone usually answers within ${minutes} minutes.`}
+          ? <Bi bn="একটু বেশি সময় লাগছে। আমরা ডাক্তারদের কল দিচ্ছি, কেউ না পেলে টাকা নিজে থেকেই ফেরত যাবে।" en="This is taking longer than usual. We are still ringing doctors, and you are refunded automatically if nobody can take the call." />
+          : <Bi bn={`অনলাইনে থাকা ডাক্তারদের কল যাচ্ছে। সাধারণত ${bnNum(minutes)} মিনিটের মধ্যে কেউ ধরেন।`} en={`Every suitable doctor online is being rung now. Someone usually answers within ${minutes} minutes.`} />}
       </p>
       <strong className="seeking-time" aria-hidden="true">{String(Math.floor(sec / 60)).padStart(2, '0')}:{String(sec % 60).padStart(2, '0')}</strong>
       <PushAsk className="seeking-push" text="Leaving this screen? Let your phone ring when the doctor calls." />
-      <button type="button" className="seeking-hide" onClick={onHide}>Details or cancel</button>
+      <button type="button" className="seeking-hide" onClick={onHide}><T>Details or cancel</T></button>
     </div>,
     document.body,
   );

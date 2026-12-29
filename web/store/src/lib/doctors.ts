@@ -1,4 +1,4 @@
-import { doctorSuits } from '@albarakah/domain';
+import { doctorSuits, searchText } from '@albarakah/domain';
 import { type DoctorPublic, fmtTime } from '@albarakah/ui';
 
 export type Channel = 'GOOGLE_MEET' | 'WHATSAPP' | 'IN_APP';
@@ -92,4 +92,4 @@ export const freeToday = (d: Pick<Doctor, 'nextSlot'>, now = Date.now()) => !!d.
 
 /** Text a patient might type to find this doctor. */
 export const doctorHaystack = (d: Doctor) =>
-  `${d.name} ${d.specialty} ${d.bio ?? ''} ${d.qualifications ?? ''} ${d.workplace ?? ''} ${(d.languages ?? []).join(' ')}`.toLowerCase();
+  searchText(`${d.name} ${d.specialty} ${d.bio ?? ''} ${d.qualifications ?? ''} ${d.workplace ?? ''} ${(d.languages ?? []).join(' ')}`);

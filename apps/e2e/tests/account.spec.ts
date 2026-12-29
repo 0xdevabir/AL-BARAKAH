@@ -5,7 +5,7 @@ const STORE = 'http://localhost:3000';
 test('a health profile fills its card, warns until saved, and is still there afterwards', async ({ page }) => {
   await page.goto(`${STORE}/login?next=/account/health`);
   await page.getByRole('button', { name: 'Demo Customer', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Health profile');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Health profile');
   const card = page.locator('.hcard');
   const allergies = page.getByRole('textbox', { name: 'Allergies' });
   await allergies.fill('');
@@ -73,13 +73,13 @@ test('a past visit opens on its doctor and goes back to the list; a wrong link h
   const row = page.locator('.visit-list a').first();
   const name = await row.locator('strong').innerText();
   await row.click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
   await page.getByRole('link', { name: 'Your visits' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your visits');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your visits');
 
   await page.goto(`${STORE}/doctors/bookings/not-a-visit`);
   await expect(page.getByText('We could not open this visit')).toBeVisible();
   await page.getByRole('link', { name: 'See your visits' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your visits');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your visits');
   expect(errors).toEqual([]);
 });

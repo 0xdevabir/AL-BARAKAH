@@ -1,7 +1,7 @@
 'use client';
 
+import { Bi, bnNum, ChannelIcon, DoctorPhoto, fmtTime, haptic, Link, Skeleton, T, useRouter } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { ChannelIcon, DoctorPhoto, fmtTime, haptic, Link, Skeleton, useRouter } from '@albarakah/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
@@ -108,8 +108,8 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
 
   const steps = (
     <ol className="book-steps" aria-label="Steps">
-      <li className={step === 'time' ? 'on' : 'done'}>{step === 'time' ? 'Time' : <button type="button" onClick={() => setStep('time')}>Time</button>}</li>
-      <li className={step === 'review' ? 'on' : undefined}>Review &amp; pay</li>
+      <li className={step === 'time' ? 'on' : 'done'}>{step === 'time' ? <T>Time</T> : <button type="button" onClick={() => setStep('time')}><T>Time</T></button>}</li>
+      <li className={step === 'review' ? 'on' : undefined}><T>Check and pay</T></li>
     </ol>
   );
 
@@ -119,15 +119,15 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
         {steps}
         {head}
         <div className="book-summary">
-          <div><span className="muted small">When</span><strong>{dayName(slot.start)}, {fmtTime(slot.start)} – {fmtTime(slot.end)}</strong></div>
-          <div><span className="muted small">How</span><strong><ChannelIcon c={channel} size={18} /> {CHANNEL[channel].label}</strong></div>
-          {reason.trim() ? <div><span className="muted small">About</span><strong>{reason.trim()}</strong></div> : null}
-          <div className="book-total"><span>Consultation fee</span><strong className="price">{formatTk(fee)}</strong></div>
+          <div><span className="muted small"><T>When</T></span><strong>{dayName(slot.start)}, {fmtTime(slot.start)} – {fmtTime(slot.end)}</strong></div>
+          <div><span className="muted small"><T>How</T></span><strong><ChannelIcon c={channel} size={18} /> <T>{CHANNEL[channel].label}</T></strong></div>
+          {reason.trim() ? <div><span className="muted small"><T>About</T></span><strong>{reason.trim()}</strong></div> : null}
+          <div className="book-total"><span><T>Consultation fee</T></span><strong className="price">{formatTk(fee)}</strong></div>
         </div>
         <ol className="book-next">
-          <li><b>1</b><span>Pay with bKash to confirm. The slot is held for you meanwhile.</span></li>
-          <li><b>2</b><span>{channel === 'GOOGLE_MEET' ? 'A Join button appears 10 minutes before the call.' : `The doctor calls ${user?.phone ?? 'your number'} on WhatsApp at the time.`}</span></li>
-          <li><b>3</b><span>Your prescription arrives in the app right after, and you can order the medicines in one tap.</span></li>
+          <li><b>1</b><span><T>Pay with bKash to confirm. The slot is held for you meanwhile.</T></span></li>
+          <li><b>2</b><span>{channel === 'GOOGLE_MEET' ? <T>A Join button appears 10 minutes before the call.</T> : <Bi bn={`ঠিক সময়ে ডাক্তার ${user?.phone ?? 'আপনার নম্বরে'} হোয়াটসঅ্যাপে কল দেবেন।`} en={`The doctor calls ${user?.phone ?? 'your number'} on WhatsApp at the time.`} />}</span></li>
+          <li><b>3</b><span><T>Your prescription arrives in the app right after, and you can order the medicines in one tap.</T></span></li>
         </ol>
         {health && !health.updatedAt ? (
           <p className="notice small" style={{ margin: 0 }}>
@@ -135,10 +135,10 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
           </p>
         ) : null}
         {error ? <p className="error" role="alert">{error}</p> : null}
-        <button className="btn ghost block small" type="button" onClick={() => setStep('time')}>Change time</button>
+        <button className="btn ghost block small" type="button" onClick={() => setStep('time')}><T>Change time</T></button>
         <div className="book-go">
           <button className="btn primary block" type="button" disabled={busy} onClick={() => void book()}>
-            {busy ? 'Booking…' : user ? `Pay ${formatTk(fee)} with bKash` : 'Sign in to book this time'}
+            {busy ? <T>Booking…</T> : user ? <Bi bn={`বিকাশে ${formatTk(fee)} দিন`} en={`Pay ${formatTk(fee)} with bKash`} /> : <T>Sign in to book this time</T>}
           </button>
         </div>
       </div>
@@ -151,10 +151,10 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
       {head}
 
       <div className="field">
-        <span>Choose a day</span>
+        <span><T>Choose a day</T></span>
         {pending ? <Skeleton h={68} r={16} /> : null}
         {slotErr ? <p className="error">{slotErr.message}</p> : null}
-        {slots && !days.length ? <p className="notice">No free times in the next week. Please check back later or pick another doctor.</p> : null}
+        {slots && !days.length ? <p className="notice"><T>No free times in the next week. Please check back later or pick another doctor.</T></p> : null}
         {days.length ? (
           <div className="day-strip" role="tablist" aria-label="Day">
             {days.map((d) => {
@@ -164,7 +164,7 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
                 <button key={d.key} type="button" role="tab" aria-selected={on} className={`day-pill${on ? ' on' : ''}`} onClick={() => setDayKey(d.key)}>
                   <span className="dp-week">{dayName(d.date).startsWith('To') ? dayName(d.date) : date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Dhaka' })}</span>
                   <strong>{date.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</strong>
-                  <span className="dp-count">{d.slots.length} free</span>
+                  <span className="dp-count">{bnNum(d.slots.length)}টি ফাঁকা<span className="sr-only"> {d.slots.length} free</span></span>
                 </button>
               );
             })}
@@ -174,10 +174,10 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
 
       {day ? (
         <div className="field">
-          <span>Choose a time</span>
+          <span><T>Choose a time</T></span>
           {partsOf(day.slots).map((p) => (
             <div key={p.name} className="time-part">
-              <span className="muted small">{p.name}</span>
+              <span className="muted small"><T line>{p.name}</T></span>
               <div className="time-grid" role="radiogroup" aria-label={p.name}>
                 {p.slots.map((s) => (
                   <button key={s.start} type="button" role="radio" aria-checked={slot?.start === s.start} className={`time-chip${slot?.start === s.start ? ' on' : ''}`} onClick={() => pick(s)}>
@@ -191,12 +191,12 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
       ) : null}
 
       <div className="field">
-        <span>How would you like to talk?</span>
+        <span><T>How would you like to talk?</T></span>
         <div className="channel-grid" role="radiogroup" aria-label="Call type">
           {doctor.channels.map((c) => (
             <button key={c} type="button" role="radio" aria-checked={channel === c} className={`channel-card${channel === c ? ' on' : ''}`} onClick={() => setChannel(c)}>
               <span className="channel-icon" aria-hidden="true"><ChannelIcon c={c} size={24} /></span>
-              <strong>{CHANNEL[c].label}</strong>
+              <strong><T>{CHANNEL[c].label}</T></strong>
               <span className="muted small">{CHANNEL[c].hint}</span>
             </button>
           ))}
@@ -204,10 +204,10 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
       </div>
 
       <div className="field">
-        <span>What is it about? <span className="muted small">(optional)</span></span>
+        <span><T>What is it about?</T> <span className="muted small">(না দিলেও চলে, optional)</span></span>
         <div className="row wrap" style={{ gap: 6 }}>
           {REASONS.map((r) => (
-            <button key={r} type="button" className={`chip${reason === r ? ' live' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setReason(reason === r ? '' : r)}>{r}</button>
+            <button key={r} type="button" className={`chip${reason === r ? ' live' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setReason(reason === r ? '' : r)}><T line>{r}</T></button>
           ))}
         </div>
         <textarea className="input" value={reason} placeholder="Describe your symptoms, how long, any medicines you take" onChange={(e) => setReason(e.target.value)} maxLength={300} />
@@ -216,7 +216,7 @@ export function BookDoctor({ doctor, fee, at, via, resume }: { doctor: Doctor; f
       {error ? <p className="error" role="alert">{error}</p> : null}
       <div className="book-go">
         <button className="btn primary block" type="button" disabled={!slot} onClick={() => setStep('review')}>
-          {slot ? `Continue with ${dayName(slot.start).replace(/^To/, 'to')}, ${fmtTime(slot.start)}` : 'Pick a time to continue'}
+          {slot ? <Bi bn="এই সময়টা নিন" en={`Continue with ${dayName(slot.start).replace(/^To/, 'to')}, ${fmtTime(slot.start)}`} /> : <T>Pick a time to continue</T>}
         </button>
       </div>
     </div>

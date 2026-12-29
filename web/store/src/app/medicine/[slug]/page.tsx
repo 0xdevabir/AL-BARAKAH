@@ -1,7 +1,7 @@
 'use client';
 
+import { type ApiError, Back, Count, EmptyState, glide, haptic, Icon, Link, Skeleton, T } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { type ApiError, Back, Count, EmptyState, glide, haptic, Icon, Link, Skeleton } from '@albarakah/ui';
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
@@ -32,8 +32,8 @@ export default function MedicinePage() {
     const missing = (error as ApiError).status === 404;
     return (
       <div className="page stack">
-        <Back href="/search">Pharmacy</Back>
-        <EmptyState icon="pill" title={missing ? 'We could not find this medicine' : 'This medicine did not load'} action={<Link className="btn primary" href="/search">Search medicines</Link>}>
+        <Back href="/search"><T>Pharmacy</T></Back>
+        <EmptyState icon="pill" title={missing ? <T>We could not find this medicine</T> : <T>This medicine did not load</T>} action={<Link className="btn primary" href="/search"><T>Search medicines</T></Link>}>
           {missing ? 'The link may be old, or the name may have changed.' : error.message}
         </EmptyState>
       </div>
@@ -60,7 +60,7 @@ export default function MedicinePage() {
 
   return (
     <div className="page stack med-page">
-      <Link href="/search" className="btn small back glass" onClick={glide('medicine-back', () => (cardIsBehind() ? router.back() : router.push('/search')))}><Icon name="back" size={18} />Back</Link>
+      <Link href="/search" className="btn small back glass" onClick={glide('medicine-back', () => (cardIsBehind() ? router.back() : router.push('/search')))}><Icon name="back" size={18} /><T>Back</T></Link>
       <div className="med-top">
         <div className="med-stage">
           {med.imageUrl && !photoFailed
@@ -74,8 +74,8 @@ export default function MedicinePage() {
           </div>
           {med.isRx || !available || med.sourcingDays ? (
             <div className="tags">
-              {med.isRx ? <span className="chip warn"><Icon name="rx" size={15} />Prescription needed</span> : null}
-              {!available ? <span className="chip off">Out of stock</span> : null}
+              {med.isRx ? <span className="chip warn"><Icon name="rx" size={15} /><T line>Prescription needed</T></span> : null}
+              {!available ? <span className="chip off"><T>Out of stock</T></span> : null}
               {available && med.sourcingDays ? <span className="chip warn"><Icon name="clock" size={15} />Takes {med.sourcingDays} more day{med.sourcingDays === 1 ? '' : 's'}</span> : null}
             </div>
           ) : null}
@@ -86,22 +86,22 @@ export default function MedicinePage() {
           {canChoose ? <UnitToggle medicine={med} unit={unit} onChange={setUnit} /> : null}
           <div className="group">
             <Link className="row between" href={`/search?q=${encodeURIComponent(med.genericName)}`}>
-              <span className="muted">Generic</span>
+              <span className="muted"><T>Generic</T></span>
               <span className="med-go">{med.genericName}<Icon name="next" size={16} /></span>
             </Link>
-            {med.manufacturer ? <div className="row between"><span className="muted">Made by</span><span>{med.manufacturer}</span></div> : null}
-            {med.packSize ? <div className="row between"><span className="muted">Pack</span><span>{med.packSize}</span></div> : null}
+            {med.manufacturer ? <div className="row between"><span className="muted"><T>Made by</T></span><span>{med.manufacturer}</span></div> : null}
+            {med.packSize ? <div className="row between"><span className="muted"><T line>Pack</T></span><span>{med.packSize}</span></div> : null}
           </div>
           <div className={`dock${!available ? ' gone' : ''}`}>
             {!available ? (
               <>
-                <span className="muted grow" style={{ fontWeight: 600 }}>Out of stock</span>
-                <Link className="btn primary" href={`/requests?id=${med.id}&name=${encodeURIComponent(`${med.name} ${med.strength}`.trim())}`}>Request it</Link>
+                <span className="muted grow" style={{ fontWeight: 600 }}><T>Out of stock</T></span>
+                <Link className="btn primary" href={`/requests?id=${med.id}&name=${encodeURIComponent(`${med.name} ${med.strength}`.trim())}`}><T>Request it</T></Link>
               </>
             ) : qty ? (
               <>
                 <Stepper qty={qty} label={loose ? `${med.name} ${noun}s` : med.name} onChange={(q) => cart.setQty(med.id, q, unit)} />
-                <Link className="btn primary grow" href="/cart">View cart</Link>
+                <Link className="btn primary grow" href="/cart"><T>View cart</T></Link>
               </>
             ) : (
               <button
@@ -112,7 +112,7 @@ export default function MedicinePage() {
                   cart.add(lineFor(med, unit));
                 }}
               >
-                Add {loose ? `1 ${noun}` : 'to cart'} for {formatTk(price)}
+                <T>Add</T> {loose ? `1 ${noun}` : 'to cart'} for {formatTk(price)}
               </button>
             )}
           </div>
@@ -123,7 +123,7 @@ export default function MedicinePage() {
       {alts?.length ? (
         <section className="stack" style={{ gap: 10 }}>
           <div>
-            <h2 style={{ fontSize: '1.15rem' }}>Same medicine, other makers</h2>
+            <h2 style={{ fontSize: '1.15rem' }}><T>Same medicine, other makers</T></h2>
             <p className="muted small">
               {med.genericName} {med.strength}
               {saving > 0 ? `, save up to ${formatTk(saving)}` : ''}

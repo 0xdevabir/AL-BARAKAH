@@ -156,7 +156,7 @@ html.sheet-open .tabbar { opacity: 0; transform: translateY(20px) scale(0.96); p
 .hero-card .btn { background: rgb(255 255 255 / 0.18); color: #fff; box-shadow: none; }
 .hero-card .btn.primary, .hero-card .btn.primary:not(:disabled):hover { background: #fff; color: var(--accent-ink); }
 .hero-card .btn:not(.primary):hover { background: rgb(255 255 255 / 0.26); }
-.rx-cards { position: relative; display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rx-cards { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .rx-item { border-radius: var(--r-sm); background: var(--raised); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 0.3s; }
 .rx-item.open { box-shadow: 0 0 0 1px var(--line-strong), 0 10px 26px rgb(15 34 54 / 0.08); }
 .rx-sum { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -168,7 +168,7 @@ html.sheet-open .tabbar { opacity: 0; transform: translateY(20px) scale(0.96); p
 .rx-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.4s var(--ease), opacity 0.25s; }
 .rx-item.open .rx-fold { grid-template-rows: 1fr; opacity: 1; }
 .rx-fold > div { min-width: 0; min-height: 0; overflow: hidden; }
-.rx-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; padding: 6px 12px 12px; }
+.rx-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; padding: 6px 12px 12px; }
 .rx-item .span { grid-column: 1 / -1; min-width: 0; }
 .rx-tools { display: flex; align-items: center; gap: 4px; }
 .rx-item .input { min-height: 44px; font-size: 16px; }
@@ -379,7 +379,7 @@ button.job-addr:active { background: color-mix(in srgb, var(--surface) 80%, var(
 .sticky-actions .btn { white-space: nowrap; }
 .sticky-actions .btn.danger { flex: 0 0 auto; }
 /* In a sheet or the visit panel it reaches the very bottom, so nothing scrolls past underneath it. */
-.vdock .sticky-actions { bottom: -14px; margin: 0 -14px -14px; padding: 22px 14px calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22px); }
+.vdock .sticky-actions { bottom: calc(-1 * var(--pad)); margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad)); padding: 22px var(--pad) calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22px); }
 .sheet .sticky-actions { bottom: calc(-24px - env(safe-area-inset-bottom)); margin-inline: -20px; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 22px); }
 
 .week-grid { display: grid; grid-template-columns: 40px repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
@@ -712,14 +712,14 @@ body { background: var(--bg); font-size: 15.5px; }
 .provider-pick button:disabled { opacity: 0.5; cursor: default; }
 .provider-pick small { color: var(--muted); font-size: 0.8rem; }
 
-/* The floating note taker: a movable workspace that stays over everything while the doctor is on a call. */
-.vdock {
-  position: fixed; z-index: 800; display: flex; flex-direction: column;
-  width: min(440px, calc(100vw - 16px)); height: min(640px, calc(100dvh - 32px));
-  border-radius: 16px; background: var(--bg); overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line-strong), 0 40px 90px -20px rgb(15 34 54 / 0.55);
-}
+/* The visit: a full page with the call on one side and the work on the other. Made small, a tile in the corner. */
+html.visit-open { overflow: hidden; }
+.vdock { --navy: #0b1d30; --pad: 16px; position: fixed; z-index: 800; overflow: hidden; background: var(--bg); outline: 0; }
 .vdock.drop { animation: call-drop 0.45s var(--spring-soft) both; }
+.vdock.spread {
+  top: var(--page-y, 0); left: 0; right: 0; height: var(--page-h, 100dvh); display: grid;
+  grid-template: 'bar' auto 'side' auto 'work' minmax(0, 1fr) / minmax(0, 1fr);
+}
 /* A tapped patient card becomes the panel; made small, the panel becomes the pill. */
 html[data-move='dock'] [data-from], html[data-move='dock']:not(:has([data-from])) .vdock { view-transition-name: visit; }
 html[data-move='dock'] :is(.tabbar, .side, .statusbar, .topbar) { view-transition-name: none; }
@@ -729,50 +729,110 @@ html[data-move='dock']::view-transition-new(root) { animation: none; }
 /* The old look stays solid underneath while the new one fades in, so the page never shows through. */
 ::view-transition-old(visit), ::view-transition-new(visit) { height: auto; width: 100%; animation: none; mix-blend-mode: normal; }
 ::view-transition-new(visit) { animation: day-fade 0.24s ease-out both; }
-.vdock.min { inset: auto 20px 20px auto !important; height: auto; width: 360px; border-radius: 20px; }
-.vdock.min .vdock-bar { cursor: pointer; touch-action: auto; }
-.vdock-bar { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #0f2236; color: #fff; cursor: grab; user-select: none; touch-action: none; }
-.vdock-bar:active { cursor: grabbing; }
-.vdock-bar strong { display: block; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vdock-bar small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: rgb(219 229 238 / 0.7); }
-.vdock-bar .rec { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #4fd1c0; box-shadow: 0 0 0 0 rgb(79 209 192 / 0.6); animation: live 1.8s infinite; }
-.vdock-btn { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.08); color: #fff; cursor: pointer; font-size: 0.95rem; }
-.vdock-btn:hover { background: rgb(255 255 255 / 0.16); }
-.vdock .vcall:not(.wide) { flex: none; aspect-ratio: 16 / 10; min-height: 0; border-radius: 0; }
-/* The panel's title bar already names the patient. */
+.vdock.min { inset: auto 20px 20px auto; width: 340px; border-radius: 20px; background: var(--navy); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 70px -20px rgb(15 34 54 / 0.7); }
+.vdock.min .vdock-bar { cursor: pointer; padding: 10px 10px 10px 16px; }
+
+.vdock-bar { grid-area: bar; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--navy); color: #fff; }
+.vdock-who { min-width: 0; }
+.vdock-who strong { display: block; font-size: 1.05rem; line-height: 1.25; letter-spacing: -0.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdock-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.84rem; color: rgb(219 229 238 / 0.78); }
+.vdock-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.1); color: #fff; cursor: pointer; transition: background 0.2s, scale 0.2s var(--ease); }
+.vdock-btn:hover { background: rgb(255 255 255 / 0.2); }
+.vdock-btn:active { scale: 0.92; }
+.vdock-btn:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media (pointer: coarse) { .vdock-pop { display: none; } }
+
+.vdock-side { grid-area: side; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--navy); color: #fff; }
+.vdock .vcall:not(.wide) { height: clamp(150px, 60dvh - 200px, 440px); aspect-ratio: auto; min-height: 0; border-radius: 0; }
+.vdock.min .vcall:not(.wide) { height: 200px; }
+/* The bar above already names the patient. */
 .vdock .vcall:not(.wide) .vc-name strong { display: none; }
-.vdock .acall { border-radius: 0; }
+.vdock .acall { border-radius: 0; background: none; padding: 6px 14px 12px; }
 .vdock .acall.idle .acall-face, .vdock .acall.idle strong { display: none; }
-.vdock .acall.idle .acall-text small { font-size: 0.88rem; }
-.vdock .acall-btn { white-space: nowrap; }
-.vdock-tabs { position: relative; isolation: isolate; display: flex; padding: 6px 8px 0; background: #0f2236; }
-.vdock-tabs::before { content: ''; position: absolute; z-index: -1; top: 6px; bottom: 0; left: 8px; width: calc((100% - 16px) / 4); border-radius: 9px 9px 0 0; background: var(--bg); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.4s var(--ease); }
-.vdock-tabs button { transition: color 0.25s; }
-.vdock-tabs button { position: relative; flex: 1; min-height: 36px; border: 0; border-radius: 9px 9px 0 0; background: none; color: rgb(219 229 238 / 0.7); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
-.vdock-tabs button[aria-selected='true'] { color: var(--ink); }
-.vdock-tabs .badge { position: absolute; top: 3px; right: 8px; }
-.vdock-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; animation: vdock-in 0.3s var(--ease); }
-@keyframes vdock-in { from { opacity: 0; transform: translateY(8px); } }
-.vdock-body.flush { padding: 0; display: flex; }
-.vdock-body.flush .chat { border-radius: 0; box-shadow: none; flex: 1; }
-.vdock-call { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--care-soft); color: var(--care-ink); font-size: 0.88rem; font-weight: 600; }
+.vdock .acall-btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 379px) { .vdock .acall.idle .acall-text { display: none; } .vdock .acall.idle .acall-actions { flex: 1; } .vdock .acall.idle .acall-btn { flex: 1; justify-content: center; } }
+.vdock-nocall { margin: 0; padding: 4px 16px 14px; color: rgb(219 229 238 / 0.85); font-size: 0.95rem; }
+.vdock-call { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 16px; background: var(--care-soft); color: var(--care-ink); font-size: 0.95rem; font-weight: 600; }
 .vdock-call .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vdock-fab {
-  position: fixed; z-index: 790; right: 20px; bottom: calc(var(--dock-bottom) + 4px);
-  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 18px 0 14px; border: 0; border-radius: 999px;
-  background: #0f2236; color: #fff; font: inherit; font-weight: 650; cursor: pointer;
-  box-shadow: 0 18px 40px -10px rgb(15 34 54 / 0.6);
+
+.glance { margin: 0; }
+.glance > div { display: none; }
+.glance > .alert { display: flex; gap: 8px; padding: 8px 16px; background: #a93420; color: #fff; font-size: 0.92rem; line-height: 1.35; }
+.glance > .alert + .alert { padding-top: 0; }
+.glance dt { flex: none; font-weight: 700; }
+.glance dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+.vdock-work { grid-area: work; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.vdock-tabs { position: relative; isolation: isolate; flex: none; display: flex; padding: 8px 8px 0; background: var(--navy); }
+.vdock-tabs::before { content: ''; position: absolute; z-index: -1; top: 8px; bottom: 0; left: 8px; width: calc((100% - 16px) / 4); border-radius: 14px 14px 0 0; background: var(--bg); transform: translateX(calc(var(--at) * 100%)); transition: transform 0.4s var(--ease); }
+.vdock-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border: 0; border-radius: 14px 14px 0 0; background: none; color: rgb(219 229 238 / 0.85); font: inherit; font-size: 1rem; font-weight: 650; white-space: nowrap; cursor: pointer; transition: color 0.25s; }
+.vdock-tabs button:hover { color: #fff; }
+.vdock-tabs button[aria-selected='true'] { color: var(--ink); }
+.vdock-tabs button:focus-visible { outline: 3px solid #4fd1c0; outline-offset: -4px; }
+.vdock-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--pad); animation: vdock-in 0.3s var(--ease); }
+.vdock-body > * { width: 100%; max-width: 760px; margin-inline: auto; }
+@keyframes vdock-in { from { opacity: 0; transform: translateY(8px); } }
+.vdock-body .hscroll { --gutter: 0px; }
+.vdock-body.fill { display: flex; }
+.vdock-body.flush { padding: 0; display: flex; }
+.vdock-body.flush .chat { flex: 1; max-width: none; border-radius: 0; box-shadow: none; }
+.vdock.done { grid-template: 'bar' auto 'work' minmax(0, 1fr) / minmax(0, 1fr); }
+.vdock.done .vdock-body { --pad: 14px; }
+.vdock.done .vdock-body > * { max-width: 520px; }
+
+/* Typing on a phone: the picture shrinks to a strip and the writing gets the room. */
+.vdock[data-keys] :is(.vdock-bar, .acall:not(.live), .glance, .vdock-nocall, .vdock-call, .vc-controls) { display: none; }
+.vdock[data-keys] .vcall:not(.wide) { height: 108px; }
+.vdock[data-keys] .sticky-actions { position: static; }
+
+@media (max-width: 899px) {
+  .vdock.min { inset: auto 12px calc(max(12px, env(safe-area-inset-bottom) - 8px) + 74px) auto; width: min(340px, 100vw - 24px); }
 }
-.vdock-fab .rec { width: 9px; height: 9px; border-radius: 50%; background: #4fd1c0; animation: live 1.8s infinite; }
-@media (min-width: 900px) { .vdock-fab { bottom: 24px; } }
-@media (max-width: 600px) {
-  .vdock:not(.min) { inset: auto 0 0 0 !important; width: 100vw; height: 86dvh; border-radius: 18px 18px 0 0; }
-  .vdock.min { inset: auto 12px var(--dock-bottom) 12px !important; width: auto; border-radius: 20px; }
+/* Room for two: the call keeps the whole of one side. */
+@media (min-width: 1000px), (min-width: 640px) and (orientation: landscape) {
+  .vdock.spread:not(.done) { grid-template: 'bar work' auto 'side work' minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 46vw, 780px); }
+  .vdock.spread:not(.done) .vdock-bar { padding-left: calc(16px + env(safe-area-inset-left)); padding-right: 16px; }
+  .vdock.spread .vdock-side { gap: 14px; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
+  .vdock.spread .vdock-work { padding-right: env(safe-area-inset-right); }
+  .vdock.spread .acall-stage { flex: 1; min-height: 0; display: flex; }
+  .vdock.spread .vcall:not(.wide) { flex: 1; height: auto; border-radius: 22px; }
+  .vdock.spread .acall {
+    flex: 1; min-height: 0; flex-direction: column; justify-content: center; gap: 16px; padding: 24px; border-radius: 22px; text-align: center;
+    background: radial-gradient(120% 90% at 20% 0%, #1b5f86 0%, transparent 60%), radial-gradient(110% 90% at 100% 100%, #0c6a62 0%, transparent 60%), #0a2238;
+  }
+  .vdock.spread .acall-face, .vdock.spread .acall.idle .acall-face { display: grid; width: clamp(72px, 22dvh, 168px); height: clamp(72px, 22dvh, 168px); font-size: clamp(2rem, 8dvh, 4rem); box-shadow: 0 0 0 4px rgb(255 255 255 / 0.16); }
+  .vdock.spread .acall-text { flex: none; align-items: center; max-width: 100%; }
+  .vdock.spread .acall-text strong, .vdock.spread .acall.idle strong { display: block; max-width: 100%; font-size: 1.6rem; letter-spacing: -0.025em; }
+  .vdock.spread .acall-text small { font-size: 1.02rem; }
+  .vdock.spread .acall-actions { flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .vdock.spread .acall-btn { min-height: 52px; padding: 0 22px; font-size: 1.02rem; }
+  .vdock.spread .acall-wave { display: inline-flex; }
+  .vdock-nocall, .vdock.spread .vdock-call { border-radius: 16px; }
+  .glance { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; max-height: 32dvh; overflow-y: auto; padding: 4px 6px; }
+  .glance > div { display: block; }
+  .glance dt { font-size: 0.86rem; font-weight: 550; color: rgb(219 229 238 / 0.78); }
+  .glance dd { font-size: 1.02rem; font-weight: 600; line-height: 1.35; }
+  .glance > .alert, .glance > .alert + .alert { display: block; grid-column: 1 / -1; padding: 10px 14px; border-radius: 14px; }
+  .glance > .alert dt { color: #fff; }
 }
-.notes-pad { width: 100%; min-height: 260px; padding: 14px 16px; border: 0; border-radius: var(--r-sm); background: var(--raised); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font: 15.5px/1.6 var(--font); resize: vertical; outline: none; }
+@media (min-width: 1000px) {
+  .vdock { --pad: 24px; }
+  .vdock-tabs { padding-top: 12px; }
+  .vdock-tabs::before { top: 12px; }
+  .vdock-tabs button { min-height: 50px; }
+}
+/* A phone on its side has no height for the facts; they are under Patient. Warnings stay. */
+@media (max-height: 560px) {
+  .glance > div:not(.alert) { display: none; }
+}
+
+.notes { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.notes-pad { flex: 1; width: 100%; min-height: 120px; padding: 14px 16px; border: 0; border-radius: var(--r-sm); background: var(--raised); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font: 1rem/1.6 var(--font); resize: none; outline: none; }
 .notes-pad:focus { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent); }
-.notes-tools { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.notes-tools button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--raised); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.notes-tools { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -2px; padding: 2px; }
+.notes-tools button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--raised); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.notes-tools button:active { background: var(--sage-soft); }
+@media (min-width: 1000px) { .notes-tools { flex-wrap: wrap; } }
 .saved-at { font-size: 0.8rem; color: var(--muted); }
 .saved-at.ok { color: var(--care-ink); }
 
@@ -788,7 +848,6 @@ html[data-move='dock']::view-transition-new(root) { animation: none; }
 .scan-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .scan-thumb b { position: absolute; left: 4px; bottom: 4px; min-width: 18px; height: 18px; border-radius: 5px; background: #0f2236; color: #fff; font-size: 0.7rem; line-height: 18px; text-align: center; }
 .scan-add { display: grid; place-items: center; flex: none; width: 74px; aspect-ratio: 1 / 1.414; border-radius: 5px; border: 1.5px dashed var(--line-strong); color: var(--muted); font-size: 1.4rem; cursor: pointer; }
-.vdock-tabs button { white-space: nowrap; }
 
 /* ---- Doctor: patients, insights, ⌘K, prescription checks ---- */
 .flip { position: relative; }
@@ -851,7 +910,7 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; border-radius: 
 .cmdk-btn kbd { margin-left: 6px; }
 @media (hover: none), (max-width: 899px) { .cmdk-btn kbd { display: none; } }
 
-.cmdk-scrim { position: fixed; inset: 0; z-index: 90; background: rgba(20, 28, 24, 0.32); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; animation: cmdk-in 0.14s var(--ease); }
+.cmdk-scrim { position: fixed; inset: 0; z-index: 850; background: rgba(20, 28, 24, 0.32); backdrop-filter: blur(3px); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; animation: cmdk-in 0.14s var(--ease); }
 .cmdk { width: min(620px, 100%); max-height: 70vh; display: flex; flex-direction: column; border-radius: var(--r-lg); background: var(--raised); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25); overflow: hidden; }
 .cmdk-input { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .cmdk-input input { flex: 1; border: 0; outline: 0; background: none; font: inherit; font-size: 1.05rem; color: var(--ink); }

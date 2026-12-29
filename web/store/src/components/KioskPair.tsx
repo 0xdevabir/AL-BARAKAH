@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, haptic } from '@albarakah/ui';
+import { ApiError, haptic, T } from '@albarakah/ui';
 import { useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { useApi } from '@/lib/api';
@@ -40,7 +40,7 @@ export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; on
     <div className="login-screen">
       <header className="login-head">
         <BrandLockup size={30} />
-        <h1 className="title">{state === 'done' ? 'This device is ready' : 'Set up a kiosk'}</h1>
+        <h1 className="title">{state === 'done' ? <T>This device is ready</T> : <T>Set up a kiosk</T>}</h1>
         <p className="muted">
           {state === 'done' ? 'Opening your medical centre’s start screen.' : scanned
             ? 'This device will become your medical centre’s kiosk, and patients will use it. Do this on the shared tablet, not on your own phone.'
@@ -59,9 +59,9 @@ export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; on
         {error ? <div className="login-error" role="alert"><p>{error}</p></div> : null}
         {user && scanned && state !== 'done' ? <p className="muted small">You will be signed out of your own account on this device.</p> : null}
         <button type="submit" className="btn primary block" disabled={code.length !== LENGTH || state === 'busy' || state === 'done'}>
-          {state === 'busy' ? 'Checking the code…' : state === 'done' ? 'Ready' : 'Make this a kiosk'}
+          {state === 'busy' ? 'Checking the code…' : state === 'done' ? 'Ready' : <T>Make this a kiosk</T>}
         </button>
-        {state === 'done' ? null : <div className="login-links"><button type="button" className="link-btn" onClick={onCancel}>Sign in with a phone number instead</button></div>}
+        {state === 'done' ? null : <div className="login-links"><button type="button" className="link-btn" onClick={onCancel}><T>Sign in with a phone number instead</T></button></div>}
       </form>
     </div>
   );

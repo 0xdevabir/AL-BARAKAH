@@ -1,11 +1,11 @@
 'use client';
 
-import { ApiError, CodeBoxes, Segmented, Icon } from '@albarakah/ui';
+import { ApiError, Bi, CodeBoxes, Icon, Segmented, T } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { KioskPair } from '@/components/KioskPair';
-import { OrderRoad } from '@/components/OrderRoad';
+import { Land } from '@/components/Scene';
 import { QuickDemo } from '@/components/QuickDemo';
 import { useApi } from '@/lib/api';
 import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
@@ -13,10 +13,10 @@ import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
 /** login: phone + password. register / reset: the SMS code proves the number, then a password is set. */
 type Mode = 'login' | 'register' | 'reset';
 
-const COPY: Record<Mode, { title: string; blurb: string }> = {
-  login: { title: 'Welcome back', blurb: 'Sign in with your mobile number and password.' },
-  register: { title: 'Create your account', blurb: 'We text a code once to verify your number, then you choose a password.' },
-  reset: { title: 'Reset password', blurb: 'We text a code to your number so you can choose a new password.' },
+const COPY: Record<Mode, { title: string; bn: string; blurb: string; blurbBn: string }> = {
+  login: { title: 'Sign in', bn: 'লগইন করুন', blurbBn: 'মোবাইল নম্বর আর পাসওয়ার্ড দিন।', blurb: 'Sign in with your mobile number and password.' },
+  register: { title: 'Create your account', bn: 'নতুন অ্যাকাউন্ট খুলুন', blurbBn: 'নম্বর যাচাইয়ের জন্য একবার কোড পাঠাব, তারপর পাসওয়ার্ড দেবেন।', blurb: 'We text a code once to verify your number, then you choose a password.' },
+  reset: { title: 'Reset password', bn: 'পাসওয়ার্ড বদলান', blurbBn: 'আপনার নম্বরে কোড পাঠাব, তারপর নতুন পাসওয়ার্ড দেবেন।', blurb: 'We text a code to your number so you can choose a new password.' },
 };
 
 /** Server errors that mean "you are on the wrong form": offer the right one in a tap. */
@@ -185,14 +185,14 @@ export default function LoginPage() {
   const needsPassword = mode === 'login' || sent;
   const redirect = error?.code ? REDIRECTS[error.code] : undefined;
   const submitLabel = busy
-    ? 'Please wait…'
+    ? <Bi bn="একটু অপেক্ষা করুন" en="Please wait…" />
     : mode === 'login'
-      ? 'Sign in'
+      ? <Bi bn="লগইন" en="Sign in" />
       : !sent
-        ? 'Send code'
+        ? <Bi bn="কোড পাঠান" en="Send code" />
         : mode === 'register'
-          ? 'Create account'
-          : 'Save new password';
+          ? <Bi bn="অ্যাকাউন্ট খুলুন" en="Create account" />
+          : <Bi bn="পাসওয়ার্ড সেভ করুন" en="Save new password" />;
 
   if (kiosk !== null) {
     return (
@@ -242,7 +242,7 @@ export default function LoginPage() {
           )}
 
           <label className="field">
-            6-digit code
+            <Bi line bn="৬ সংখ্যার কোড" en="6-digit code" />
             <CodeBoxes value={code} onChange={setCode} autoFocus bad={!!error} />
           </label>
 
@@ -253,7 +253,7 @@ export default function LoginPage() {
           )}
 
           <button type="submit" className="btn primary block" disabled={busy || code.length !== 6}>
-            {busy ? 'Please wait…' : 'Continue'}
+            {busy ? <T>Please wait…</T> : <T>Continue</T>}
           </button>
 
           <div className="login-links">
@@ -272,27 +272,27 @@ export default function LoginPage() {
   }
 
   // The parcel on the picture gets further with every step that is done.
-  const reached = busy && ready && needsPassword ? 'DELIVERED' : ready && needsPassword ? 'OUT_FOR_DELIVERY' : normalized ? 'ASSIGNED' : 'PLACED';
   const step = sent ? 'code' : mode === 'reset' ? 'reset' : 'number';
 
   return (
     <div className="login-screen two">
       <aside className="login-side">
         <BrandLockup size={30} />
-        <p>Medicine at your door, a doctor on your screen.</p>
-        <OrderRoad status={reached} />
+        <p><Bi bn="ডাক্তার ফোনে, ওষুধ দরজায়" en="A doctor on your phone, medicine at your door" /></p>
+        <Land />
       </aside>
       <div className="login-main">
+      {mode === 'login' ? <QuickDemo /> : null}
       <header className="login-head" key={`${mode}${sent}`}>
-        <h1 className="title">{COPY[mode].title}</h1>
+        <h1 className="title"><Bi bn={COPY[mode].bn} en={COPY[mode].title} /></h1>
         <p className="muted">
           {sent ? (
             <>
-              We sent a 6-digit code to <strong>{normalized}</strong>.{' '}
-              <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}>Change number</button>
+              <span lang="bn">কোড পাঠানো হয়েছে।</span> We sent a 6-digit code to <strong>{normalized}</strong>.{' '}
+              <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}><T>Change number</T></button>
             </>
           ) : (
-            COPY[mode].blurb
+            <Bi bn={COPY[mode].blurbBn} en={COPY[mode].blurb} />
           )}
         </p>
       </header>
@@ -311,8 +311,8 @@ export default function LoginPage() {
             value={mode}
             onChange={switchTo}
             options={[
-              { value: 'login', label: 'Sign in' },
-              { value: 'register', label: 'Create account' },
+              { value: 'login', label: <Bi bn="লগইন" en="Sign in" /> },
+              { value: 'register', label: <Bi bn="নতুন অ্যাকাউন্ট" en="Create account" /> },
             ]}
           />
         )}
@@ -321,7 +321,7 @@ export default function LoginPage() {
         {/* Kept on the page after the first step so password managers save the right number. */}
         {sent ? <input className="sr-only" type="text" autoComplete="username" value={phone} readOnly tabIndex={-1} aria-hidden="true" /> : null}
         {sent ? null : <label className="field">
-          Mobile number
+          <Bi line bn="মোবাইল নম্বর" en="Mobile number" />
           <input
             className="input"
             type="tel"
@@ -335,12 +335,12 @@ export default function LoginPage() {
             maxLength={16}
             aria-invalid={phoneInvalid || undefined}
           />
-          {phoneInvalid && <span className="field-hint bad">Enter a Bangladeshi mobile number, like 01712345678.</span>}
+          {phoneInvalid && <span className="field-hint bad">সঠিক মোবাইল নম্বর দিন, যেমন 01712345678. Enter a Bangladeshi mobile number.</span>}
         </label>}
 
         {sent && (
           <label className="field">
-            6-digit code
+            <Bi line bn="৬ সংখ্যার কোড" en="6-digit code" />
             <CodeBoxes
               inputRef={codeRef}
               value={code}
@@ -355,7 +355,7 @@ export default function LoginPage() {
 
         {sent && mode === 'register' && (
           <label className="field">
-            Your name (optional)
+            <Bi line bn="আপনার নাম" en="Your name (optional)" />
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
           </label>
         )}
@@ -363,10 +363,10 @@ export default function LoginPage() {
         {needsPassword && (
           <div className="field">
             <div className="field-row">
-              <label htmlFor="login-password">{mode === 'login' ? 'Password' : 'New password'}</label>
+              <label htmlFor="login-password">{mode === 'login' ? <Bi line bn="পাসওয়ার্ড" en="Password" /> : <Bi line bn="নতুন পাসওয়ার্ড" en="New password" />}</label>
               {mode === 'login' && (
                 <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('reset')}>
-                  Forgot password?
+                  <Bi line bn="ভুলে গেছেন?" en="Forgot password?" />
                 </button>
               )}
             </div>
@@ -387,12 +387,12 @@ export default function LoginPage() {
                 onClick={() => setShowPassword((s) => !s)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                {showPassword ? 'Hide' : 'Show'}
+                {showPassword ? <T line>Hide</T> : <T line>Show</T>}
               </button>
             </div>
             {mode !== 'login' && (
               <span className={`field-hint${password.length >= 8 ? ' ok' : ''}`}>
-                {password.length >= 8 ? <Icon name="check" size={14} /> : null}At least 8 characters.
+                {password.length >= 8 ? <Icon name="check" size={14} /> : null}<Bi line bn="কমপক্ষে ৮ অক্ষর" en="At least 8 characters" />
               </span>
             )}
           </div>
@@ -425,20 +425,15 @@ export default function LoginPage() {
         {mode === 'reset' && !sent && (
           <div className="login-links">
             <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('login')}>
-              Back to sign in
+              <T>Back to sign in</T>
             </button>
           </div>
         )}
       </form>
 
       {mode === 'login' && (
-        <div className="login-demo">
-          <QuickDemo />
-        </div>
-      )}
-      {mode === 'login' && (
         <div className="login-links">
-          <button type="button" className="link-btn" onClick={() => { leaving.current = true; setKiosk(''); }}>Set up a kiosk for a medical centre</button>
+          <button type="button" className="link-btn" onClick={() => { leaving.current = true; setKiosk(''); }}><Bi line bn="সেন্টারের কিয়স্ক চালু করুন" en="Set up a kiosk for a medical centre" /></button>
         </div>
       )}
       </div>

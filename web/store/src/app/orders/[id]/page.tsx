@@ -1,7 +1,7 @@
 'use client';
 
+import { Back, confirmAction, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, Icon, invalidate, Link, ORDER_STEPS, Skeleton, StarIcon, statusLabel, statusTone, T, toast, useRouter } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { Back, confirmAction, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, Icon, invalidate, Link, ORDER_STEPS, Skeleton, statusLabel, statusTone, toast, useRouter, StarIcon } from '@albarakah/ui';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -113,7 +113,7 @@ function OrderInner() {
   if (error) {
     return (
       <div className="page">
-        <EmptyState icon="box" title="We could not open this order" action={<Link className="btn primary" href="/orders">Your orders</Link>}>{error.message}</EmptyState>
+        <EmptyState icon="box" title={<T>We could not open this order</T>} action={<Link className="btn primary" href="/orders"><T>Your orders</T></Link>}>{error.message}</EmptyState>
       </div>
     );
   }
@@ -131,14 +131,14 @@ function OrderInner() {
 
   return (
     <div className="page co order-page">
-      <div className="co-head"><Back href="/orders">Orders</Back></div>
+      <div className="co-head"><Back href="/orders"><T>Orders</T></Back></div>
 
       <div className="co-main stack">
         <section className={`order-hero${fresh ? ' fresh' : ''}${active || order.status === 'DELIVERED' ? '' : ' ended'}`}>
-          <div aria-live="polite"><h1 key={heading}>{heading}</h1></div>
+          <div aria-live="polite"><h1 key={heading}><T>{heading}</T></h1></div>
           {active ? (
             order.type === 'EMERGENCY' ? (
-              <p className="order-eta">{left > 0 ? <>Arriving in <strong className="mono">{countdown}</strong></> : <strong>Arriving any minute</strong>}</p>
+              <p className="order-eta">{left > 0 ? <>Arriving in <strong className="mono">{countdown}</strong></> : <strong><T>Arriving any minute</T></strong>}</p>
             ) : (
               <p className="order-eta">Arriving <strong>{order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : fmtWhen(order.promisedBy)}</strong></p>
             )
@@ -150,17 +150,17 @@ function OrderInner() {
         </section>
 
         {order.status === 'PLACED' && !order.items.length ? (
-          <p className="notice">Our pharmacist is reading your prescription and will call you to confirm the medicines and price before packing.</p>
+          <p className="notice"><T>Our pharmacist is reading your prescription and will call you to confirm the medicines and price before packing.</T></p>
         ) : null}
         {order.status === 'FAILED' && lastNote ? <p className="notice bad">{lastNote}</p> : null}
 
         {order.handoverCode ? (
           <div className="card order-hand">
-            <strong>Give this code to the rider</strong>
+            <strong><T>Give this code to the rider</T></strong>
             <div className="codebox" aria-label={`Handover code ${order.handoverCode.split('').join(' ')}`}>
               {order.handoverCode.split('').map((c, i) => <span key={i}>{c}</span>)}
             </div>
-            <span className="muted small">Only share it once the medicines are in your hand.</span>
+            <span className="muted small"><T>Only share it once the medicines are in your hand.</T></span>
           </div>
         ) : null}
 
@@ -189,7 +189,7 @@ function OrderInner() {
                   <div key={st} className={`track-step${done ? ' done' : ''}${isNow ? ' now' : ''}`} aria-current={isNow ? 'step' : undefined}>
                     <span className="track-dot" />
                     <span className="track-text">
-                      <strong>{STEP_COPY[st]}</strong>
+                      <strong><T>{STEP_COPY[st]!}</T></strong>
                       {when ? <span className="muted small">{fmtTime(when)}</span> : null}
                     </span>
                   </div>
@@ -231,11 +231,11 @@ function OrderInner() {
               setBusy(false);
             }}
           >
-            Order again
+            <T>Order again</T>
           </button>
         ) : null}
         {order.status === 'PLACED' ? (
-          <button className="btn danger block" type="button" disabled={busy} onClick={() => void cancel()}>Cancel order</button>
+          <button className="btn danger block" type="button" disabled={busy} onClick={() => void cancel()}><T>Cancel order</T></button>
         ) : null}
       </aside>
     </div>
@@ -264,7 +264,7 @@ function Rate({ order }: { order: Order }) {
 
   return (
     <div className="card stack">
-      <strong>{done ? 'Your rating' : 'How was your delivery?'}</strong>
+      <strong>{done ? <T>Your rating</T> : <T>How was your delivery?</T>}</strong>
       <div className="stars" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -289,7 +289,7 @@ function Rate({ order }: { order: Order }) {
       ) : stars ? (
         <>
           <textarea className="input" rows={2} maxLength={500} placeholder={stars < 4 ? 'What went wrong?' : 'Anything to add? (optional)'} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
-          <button className="btn primary block" disabled={busy} onClick={() => void send()}>Send</button>
+          <button className="btn primary block" disabled={busy} onClick={() => void send()}><T>Send</T></button>
         </>
       ) : null}
     </div>

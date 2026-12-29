@@ -1,7 +1,7 @@
 'use client';
 
-import { CARE_AREAS, type CareAreaKey, careArea, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, Link, SearchField, Skeleton, Icon } from '@albarakah/ui';
+import { CARE_AREAS, type CareAreaKey, careArea, findAreas, formatTk, searchText } from '@albarakah/domain';
+import { AREA_HUE, AreaIcon, Bi, bnNum, Icon, Link, SearchField, Skeleton, T } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DoctorTile } from '@/components/DoctorTile';
@@ -11,10 +11,10 @@ import { useApi, useGet } from '@/lib/api';
 import { countdown, type Doctor, doctorHaystack, doctorInArea, freeToday } from '@/lib/doctors';
 
 type Sort = 'soonest' | 'rating' | 'fee';
-const SORTS: { key: Sort; label: string }[] = [
-  { key: 'soonest', label: 'Soonest' },
-  { key: 'rating', label: 'Top rated' },
-  { key: 'fee', label: 'Lowest fee' },
+const SORTS: { key: Sort; label: string; bn: string }[] = [
+  { key: 'soonest', label: 'Soonest', bn: 'আগে পাব' },
+  { key: 'rating', label: 'Top rated', bn: 'সেরা' },
+  { key: 'fee', label: 'Lowest fee', bn: 'কম ফি' },
 ];
 
 /**
@@ -77,11 +77,9 @@ export default function DoctorsPage() {
   );
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = searchText(q.trim());
     // A symptom typed in the box ("fever", "rash") also finds doctors for that care area.
-    const symptomAreas = needle.length >= 3
-      ? CARE_AREAS.filter((a) => a.symptoms.some((s) => s.toLowerCase().includes(needle)) || a.label.toLowerCase().includes(needle)).map((a) => a.key)
-      : [];
+    const symptomAreas = findAreas(needle);
     const rows = (doctors ?? []).filter(
       (d) => (!area || doctorInArea(d, area))
         && (!today || freeToday(d, now))
@@ -110,16 +108,16 @@ export default function DoctorsPage() {
     <>
     <div className="page stack doctors-page">
       <header className="doc-head">
-        <h1>Find your doctor</h1>
-        <p>Book a video call at a time that suits you, or talk to whoever is free right now. Every doctor is checked against the BMDC register.</p>
+        <h1><Bi bn="আপনার ডাক্তার খুঁজুন" en="Find your doctor" /></h1>
+        <p><Bi bn="সুবিধামতো সময় নিন, অথবা এখনই কথা বলুন। সব ডাক্তার বিএমডিসি নিবন্ধিত।" en="Book a video call, or talk to whoever is free right now. Every doctor is checked against the BMDC register." /></p>
       </header>
 
       {upcoming ? (
         <Link href={`/doctors/bookings/${upcoming.id}`} className="doc-upnext">
           <span className="doc-upnext-dot" aria-hidden="true" />
           <span className="grow" style={{ minWidth: 0 }}>
-            <span className="small" style={{ display: 'block', opacity: 0.8 }}>Your next consultation</span>
-            <strong className="ellipsis" style={{ display: 'block' }}>{upcoming.doctor?.user.name ?? 'Finding your doctor…'}</strong>
+            <span className="small" style={{ display: 'block', opacity: 0.8 }}><Bi line bn="আপনার পরের ভিজিট" en="Your next visit" /></span>
+            <strong className="ellipsis" style={{ display: 'block' }}>{upcoming.doctor?.user.name ?? <T>Finding your doctor…</T>}</strong>
           </span>
           <span className="doc-upnext-when">{new Date(upcoming.startsAt).getTime() <= now ? 'Join now' : `in ${countdown(new Date(upcoming.startsAt).getTime() - now)}`}</span>
         </Link>
@@ -128,11 +126,11 @@ export default function DoctorsPage() {
       <InstantConsult autoStart={talkNow} area={area} />
 
       <div className="doc-filters">
-        <SearchField value={q} onChange={(v) => { setQ(v); setParams({ q: v.trim() || null }); }} placeholder="Doctor, specialty or symptom" />
+        <SearchField value={q} onChange={(v) => { setQ(v); setParams({ q: v.trim() || null }); }} placeholder="ডাক্তার বা সমস্যা, যেমন জ্বর / fever" />
         {areas.length ? (
           <div className="area-chips" role="toolbar" aria-label="Filter by care area">
             <button type="button" className={`area-chip${!area ? ' on' : ''}`} aria-pressed={!area} onClick={() => setArea(null)}>
-              All
+              <Bi line bn="সব" en="All" />
             </button>
             {areas.map((a) => (
               <button
@@ -144,7 +142,7 @@ export default function DoctorsPage() {
                 onClick={() => setArea(area === a.key ? null : a.key)}
               >
                 <AreaIcon area={a.key} />
-                {a.label}
+                <Bi bn={a.bn} en={a.label} />
                 {a.n ? <span className="area-chip-n">{a.n}</span> : null}
               </button>
             ))}
@@ -154,15 +152,15 @@ export default function DoctorsPage() {
 
       <div className="doc-toolbar" hidden={(doctors?.length ?? 0) < 2}>
         <span className="doc-count" aria-live="polite">
-          {doctors ? <><b>{list.length}</b> doctor{list.length === 1 ? '' : 's'}{areaInfo ? ` for ${areaInfo.label.toLowerCase()}` : ''}</> : ' '}
+          {doctors ? <><b lang="bn">{bnNum(list.length)}</b> <span lang="bn">জন ডাক্তার</span></> : ' '}
         </span>
         <button type="button" className={`doc-today${today ? ' on' : ''}`} aria-pressed={today} onClick={() => setToday(!today)}>
-          <span className="doc-today-dot" aria-hidden="true" /> Free today
+          <span className="doc-today-dot" aria-hidden="true" /> <Bi line bn="আজ ফ্রি" en="Free today" />
         </button>
         <div className="doc-sort" role="radiogroup" aria-label="Sort" style={{ '--i': SORTS.findIndex((s) => s.key === sort) } as React.CSSProperties}>
           <span className="doc-sort-thumb" aria-hidden="true" />
           {SORTS.map((s) => (
-            <button key={s.key} type="button" role="radio" aria-checked={sort === s.key} onClick={() => setSort(s.key)}>{s.label}</button>
+            <button key={s.key} type="button" role="radio" aria-checked={sort === s.key} onClick={() => setSort(s.key)}><Bi bn={s.bn} en={s.label} /></button>
           ))}
         </div>
       </div>
@@ -175,15 +173,15 @@ export default function DoctorsPage() {
           <span className="doc-empty-ico" aria-hidden="true">
             {area ? <AreaIcon area={area} /> : <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>}
           </span>
-          <strong>{doctors.length ? 'No doctor matches yet' : 'No doctors listed yet'}</strong>
+          <strong>{doctors.length ? <Bi bn="এমন ডাক্তার পাওয়া যায়নি" en="No doctor matches" /> : <Bi bn="এখনো কোনো ডাক্তার নেই" en="No doctors listed yet" />}</strong>
           <p>
             {areaInfo
               ? `No ${areaInfo.specialty.toLowerCase()} doctor matches right now, but a general doctor online can still see you and refer you on.`
               : today ? 'Nobody has a free slot left today. Try another day, or talk to a doctor who is online now.' : 'Try a different name, specialty or symptom.'}
           </p>
           <div className="row" style={{ gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-            {filtered ? <button type="button" className="btn small" onClick={() => { setQ(''); setArea(null); setToday(false); setParams({ q: null }); }}>Clear filters</button> : null}
-            <button type="button" className="btn small primary" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTalkNow(true); }}>Talk to a doctor now</button>
+            {filtered ? <button type="button" className="btn small" onClick={() => { setQ(''); setArea(null); setToday(false); setParams({ q: null }); }}><Bi line bn="সব মুছুন" en="Clear filters" /></button> : null}
+            <button type="button" className="btn small primary" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); setTalkNow(true); }}><Bi line bn="এখনই কথা বলুন" en="Talk to a doctor now" /></button>
           </div>
         </div>
       ) : null}
@@ -197,8 +195,7 @@ export default function DoctorsPage() {
           <svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M14 3v4h4M9 13l2 2 4-4" /></svg>
         </span>
         <span className="grow">
-          <strong>My consultations &amp; prescriptions</strong>
-          <small>Join calls, read prescriptions, order medicines</small>
+          <strong><Bi bn="আমার ভিজিট ও প্রেসক্রিপশন" en="My visits and prescriptions" /></strong>
         </span>
         <span aria-hidden="true" className="doc-mine-arrow"><Icon name="next" size={20} /></span>
       </Link>

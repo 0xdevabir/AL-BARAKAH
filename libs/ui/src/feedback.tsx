@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { T } from './Bi.js';
 import { native } from './native.js';
 
 /** A light tap on supporting phones. Silent everywhere else. */
@@ -87,6 +88,8 @@ interface AskRequest {
   title?: string;
   message?: string;
   actions: SheetAction[];
+  /** Shown in Bangla and English. */
+  both?: boolean;
   input?: { placeholder?: string; required?: boolean; initial?: string; multiline?: boolean };
   resolve: (r: { value: string; text: string } | null) => void;
 }
@@ -103,8 +106,8 @@ function ask(req: Omit<AskRequest, 'resolve'>) {
 }
 
 /** iOS-style confirmation. Resolves true only if the user taps the action. */
-export async function confirmAction(opts: { title: string; message?: string; confirm: string; destructive?: boolean }) {
-  const r = await ask({ title: opts.title, message: opts.message, actions: [{ label: opts.confirm, value: 'yes', destructive: opts.destructive }] });
+export async function confirmAction(opts: { title: string; message?: string; confirm: string; destructive?: boolean; /** Shown in Bangla and English. */ both?: boolean }) {
+  const r = await ask({ title: opts.title, message: opts.message, both: opts.both, actions: [{ label: opts.confirm, value: 'yes', destructive: opts.destructive }] });
   return r?.value === 'yes';
 }
 
@@ -158,6 +161,7 @@ export function ActionSheetHost() {
     }, 180);
   }
 
+  const say = (en: string) => (req.both ? <T>{en}</T> : en);
   const blocked = !!req.input?.required && !text.trim();
   return (
     // A real modal: a question asked from inside a sheet has to open above it and take the taps.
@@ -175,8 +179,8 @@ export function ActionSheetHost() {
         <div className="as-group">
           {req.title || req.message ? (
             <div className="as-head">
-              {req.title ? <strong>{req.title}</strong> : null}
-              {req.message ? <span>{req.message}</span> : null}
+              {req.title ? <strong>{say(req.title)}</strong> : null}
+              {req.message ? <span>{say(req.message)}</span> : null}
             </div>
           ) : null}
           {req.input ? (
@@ -197,12 +201,12 @@ export function ActionSheetHost() {
           ) : null}
           {req.actions.map((a) => (
             <button key={a.value} type="button" className={`as-btn${a.destructive ? ' destructive' : ''}`} disabled={blocked} onClick={() => finish(a.value)}>
-              {a.label}
+              {say(a.label)}
             </button>
           ))}
         </div>
         <button type="button" className="as-btn as-cancel" onClick={() => finish(null)}>
-          Cancel
+          {say('Cancel')}
         </button>
       </div>
     </dialog>

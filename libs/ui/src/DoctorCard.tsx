@@ -181,7 +181,7 @@ export function DoctorCard({ d, link, footer, className = '' }: { d: DoctorPubli
 }
 
 /** The full profile a patient reads before booking. `children` is the booking area, right under the doctor's name. */
-export function DoctorProfileView({ d, heading: H = 'h2', share, children }: { d: DoctorPublic; heading?: 'h1' | 'h2'; share?: ReactNode; children?: ReactNode }) {
+export function DoctorProfileView({ d, heading: H = 'h2', share, say = (en) => en, children }: { d: DoctorPublic; heading?: 'h1' | 'h2'; share?: ReactNode; /** How a phrase is shown, e.g. in two languages. */ say?: (en: string) => ReactNode; children?: ReactNode }) {
   const facts = [
     ['Works at', d.workplace],
     ['Experience', d.experienceYears ? years(d.experienceYears) : null],
@@ -204,23 +204,23 @@ export function DoctorProfileView({ d, heading: H = 'h2', share, children }: { d
             </span>
           </header>
           {children}
-          {d.bio ? <section className="dp-sec"><h3>About</h3><p>{d.bio}</p></section> : null}
+          {d.bio ? <section className="dp-sec"><h3>{say('About')}</h3><p>{d.bio}</p></section> : null}
           {facts.length ? (
             <dl className="dp-facts">
-              {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+              {facts.map(([k, v]) => <div key={k}><dt>{say(k)}</dt><dd>{v}</dd></div>)}
             </dl>
           ) : null}
           <section className="dp-sec">
-            <h3>Ways to talk</h3>
+            <h3>{say('Ways to talk')}</h3>
             <ul className="dp-channels">
               {d.channels.filter((c) => DOCTOR_CHANNEL[c]).map((c) => (
-                <li key={c}><ChannelIcon c={c} size={24} /><span><strong>{DOCTOR_CHANNEL[c].label}</strong><small>{DOCTOR_CHANNEL[c].hint}</small></span></li>
+                <li key={c}><ChannelIcon c={c} size={24} /><span><strong>{say(DOCTOR_CHANNEL[c].label)}</strong><small>{say(DOCTOR_CHANNEL[c].hint)}</small></span></li>
               ))}
             </ul>
           </section>
           {d.stars && d.ratings ? (
             <section className="dp-sec">
-              <h3>How patients rated their calls</h3>
+              <h3>{say('How patients rated their calls')}</h3>
               <ul className="dp-stars">
                 {[5, 4, 3, 2, 1].map((n) => {
                   const count = d.stars?.[n - 1] ?? 0;

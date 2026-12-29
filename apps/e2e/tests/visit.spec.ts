@@ -154,7 +154,7 @@ test('a patient sees the next visit first, and can cancel it in one step', async
   await page.setViewportSize(PHONE);
   await shot(page, 'm_before');
   await noSideScroll(page);
-  await page.getByRole('button', { name: /^Cancel/ }).click();
+  await page.getByRole('button', { name: /Cancel/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Cancel this visit?' });
   await sheet.getByRole('button', { name: 'I feel better' }).click();
   await shot(page, 'm_cancel');
@@ -175,7 +175,7 @@ test('a patient asks for a doctor now, is warned about an emergency in plain sig
   await page.route('**/me/health', async (r) => { await new Promise((done) => setTimeout(done, 2500)); await r.continue(); });
   await page.goto(`${STORE}/doctors`);
   const profile = page.waitForResponse('**/me/health');
-  await page.getByRole('button', { name: /^Start now/ }).click();
+  await page.getByRole('button', { name: /Start now/ }).click();
   const flow = page.getByRole('dialog', { name: 'Talk to a doctor' });
   const next = flow.getByRole('button', { name: 'Next' });
 
@@ -187,15 +187,15 @@ test('a patient asks for a doctor now, is warned about an emergency in plain sig
   await expect(flow.getByRole('alert')).toContainText('Fill in the age and sex');
   await expect(flow.getByLabel('Your age')).toHaveValue('');
   await flow.getByLabel('Your age').fill('37');
-  await flow.getByRole('radio', { name: 'Male', exact: true }).click();
+  await flow.getByRole('radio', { name: /\bMale$/ }).click();
   await next.click();
   await flow.getByRole('button', { name: 'Skip the picture' }).click();
-  await flow.getByRole('radio', { name: /^Heart/ }).click();
+  await flow.getByRole('radio', { name: /Heart & blood/ }).click();
   await expect(flow.locator('.flow-area')).toHaveCount(1);
   await flow.locator('.triage-pills button').first().click();
   await next.click();
   await flow.getByRole('radio', { name: 'Since today' }).click();
-  await flow.getByRole('radio', { name: /^Moderate/ }).click();
+  await flow.getByRole('radio', { name: /Moderate/ }).click();
 
   const flag = flow.getByRole('button', { name: 'Chest pain or pressure' });
   await flag.click();
@@ -207,7 +207,7 @@ test('a patient asks for a doctor now, is warned about an emergency in plain sig
   await shot(page, 'm_alarm');
   await flag.click();
   await next.click();
-  await flow.getByRole('button', { name: /^Pay/ }).click();
+  await flow.getByRole('button', { name: /Pay .*with bKash/ }).click();
   await page.locator('a[href*="status=success"]').click();
 
   await expect(page.locator('.seeking')).toBeVisible({ timeout: 30_000 });
@@ -215,7 +215,7 @@ test('a patient asks for a doctor now, is warned about an emergency in plain sig
   await page.getByRole('button', { name: 'Details or cancel' }).click();
   await expect(page.locator('.seeking')).toHaveCount(0);
   await shot(page, 'm_details');
-  await page.getByRole('button', { name: /^Cancel/ }).first().click();
+  await page.getByRole('button', { name: /Cancel/ }).first().click();
   await page.locator('dialog[open], .action-sheet').getByRole('button', { name: /cancel/i }).first().click();
   await expect(page.getByText(/cancelled/i).first()).toBeVisible();
   await shot(page, 'm_cancelled');

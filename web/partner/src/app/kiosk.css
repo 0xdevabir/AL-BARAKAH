@@ -37,6 +37,14 @@
 
 .kiosk-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .kiosk-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 1000px; margin: 0 auto; padding: clamp(12px, 3.5vh, 44px) clamp(16px, 4vw, 40px) 20px; overflow-y: auto; }
+/* The question sits in the middle of the screen. Auto margins, not justify-content, so a long one can still scroll to its top. */
+.kiosk-body::before, .kiosk-body::after { content: ''; flex: none; }
+.kiosk-body::before { margin-top: auto; }
+.kiosk-body::after { margin-bottom: auto; }
+.kiosk-body h1, .kiosk-lead, .kiosk-body > .nudge { text-align: center; }
+.kiosk-body > .kiosk-lead { align-self: center; }
+.kiosk-body > .kiosk-area { align-self: center; }
+.kiosk-body > .kiosk-pills { justify-content: center; }
 .kiosk-body h1 { margin: 0; outline: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.08; letter-spacing: -0.04em; text-wrap: balance; }
 .kiosk-lead { max-width: 52ch; margin: -8px 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.5; }
 .kiosk-foot { flex: none; display: flex; gap: 12px; width: 100%; max-width: 1000px; margin: 0 auto; padding: 12px clamp(16px, 4vw, 40px) max(18px, env(safe-area-inset-bottom)); }
@@ -47,7 +55,7 @@
 .kiosk-back:disabled, .kiosk-next:disabled { opacity: 0.55; cursor: default; }
 .kiosk-next.busy { opacity: 1; }
 .kiosk-next.busy::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent); animation: k-sweep 1.2s linear infinite; }
-.kiosk-next span { position: relative; display: inline-block; animation: k-label 0.34s var(--ease) both; }
+.kiosk-next > span { position: relative; display: inline-block; animation: k-label 0.34s var(--ease) both; }
 .kiosk button:focus-visible, .seek a:focus-visible, .seek button:focus-visible { outline: 3px solid var(--brand-2); outline-offset: 3px; }
 
 /* ---- who they are ---- */
@@ -63,7 +71,7 @@
 /* ---- the picture ---- */
 .kiosk-photo { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 .kiosk .cam { display: grid; justify-items: center; }
-.kiosk .cam-view { width: min(400px, 78vw, max(200px, calc(100dvh - 430px))); border-radius: 50%; box-shadow: 0 0 0 8px var(--raised), var(--lift); transition: box-shadow 0.5s var(--ease); }
+.kiosk .cam-view { width: min(400px, 78vw, max(200px, calc(100dvh - 500px))); border-radius: 50%; box-shadow: 0 0 0 8px var(--raised), var(--lift); transition: box-shadow 0.5s var(--ease); }
 .kiosk .cam-view[data-state='taken'] { box-shadow: 0 0 0 8px var(--brand-2), var(--lift); }
 .kiosk .cam-view[data-state='taken'] img { animation: k-settle 0.6s var(--ease) both; }
 .kiosk .cam-guide { inset: 12% 23%; }
@@ -239,6 +247,55 @@ body:has(.kiosk, .seek) .bar { display: none; }
   .finish-do .btn { flex: 1; padding-inline: 14px; }
 }
 
+/* ---- Bangla and English ----
+   Bangla leads and is a size up; English sits under it, quiet. On a coloured ground the English takes the ground's own
+   text colour, thinned, because the page's grey would not be readable there. */
+.kiosk .bi-en, .hero .bi-en, .seek .bi-en { text-wrap: balance; }
+.hero h1 .bi-en, .seek h1 .bi-en { color: inherit; opacity: 0.86; }
+.kiosk-body h1 .bi { justify-items: center; }
+.kiosk-lead > .bi, .seek p > .bi { justify-items: center; }
+.kiosk .field > .bi-line .bi-bn, .kiosk .field > span > .bi-line .bi-bn { font-size: 1.12rem; }
+.kiosk .field .bi-en { color: var(--muted); }
+.kiosk .field small.error, .kiosk .field small.error .bi-en { color: var(--danger); }
+.kiosk-x .bi, .kiosk-back .bi, .kiosk-next .bi, .kiosk-three .bi, .seek button .bi { justify-items: center; gap: 0; line-height: 1.2; }
+.kiosk-next .bi-bn, .kiosk-back .bi-bn { font-weight: 800; }
+.kiosk-next .bi-en, .kiosk-back .bi-en { font-size: 0.74em; font-weight: 600; }
+.kiosk-x { font-size: 1rem; line-height: 1.2; }
+.kiosk-choices small[lang='bn'] { font-size: 1rem; line-height: 1.4; }
+.kiosk-choices strong .bi-bn { font-size: 1.14em; font-weight: 800; line-height: 1.3; }
+.kiosk-choices.three strong .bi { justify-items: center; }
+.kiosk-pills button { padding-block: 9px; }
+.kiosk-pills .bi { gap: 0; }
+.kiosk-pills .bi-bn { font-size: 1.1em; }
+.kiosk [aria-pressed='true'] .bi-en { color: inherit; opacity: 0.88; }
+.kiosk-choices [aria-checked='true'] .bi-en, .kiosk-three [aria-checked='true'] .bi-en { color: inherit; opacity: 0.8; }
+.np-alarm > span[lang='bn'] { font-size: 1.12rem; font-weight: 600; line-height: 1.45; }
+.np-en { margin-top: -4px; font-size: 0.95rem; opacity: 0.92; }
+.np-alarm label .bi-en { color: var(--muted); }
+.kiosk-idle .bi { display: grid; }
+.seek-alarm [lang='bn'] { display: block; font-size: 1.1em; line-height: 1.45; }
+.hero-greet .bi-en, .hero-btn .bi-en { color: inherit; opacity: 0.75; }
+.hero-btn-text strong .bi-en { font-size: 0.62em; }
+.hero-btn-text small .bi-en { opacity: 1; }
+.desk-open small .bi, .desk-open .ticket-tag .bi { line-height: 1.25; }
+.finish h1 .bi-en { color: inherit; opacity: 0.75; }
+@media (max-width: 620px) {
+  .sess-steps .bi-en { font-size: 0.85em; }
+  .kiosk-choices.three strong .bi { justify-items: start; }
+}
+
+/* ---- the picture takes itself ----
+   The ring tells how close they are: grey while looking for a face, the brand's second colour once it is in place. */
+.kiosk .cam-view[data-fit='good'] { box-shadow: 0 0 0 10px var(--brand-2), var(--lift); }
+.kiosk .cam-say { font-size: 1.3rem; }
+.kiosk .cam-actions .btn { border-radius: 999px; }
+.kiosk .cam-actions { min-height: 52px; }
+.kiosk .cam { gap: 18px; }
+/* On a short screen the twelve problems fit without the examples; the names say enough. */
+@media (max-height: 900px) { .kiosk-choices:not(.three) small[lang='bn'] { display: none; } }
+/* Leaving without a picture is allowed, but it is not the main thing to do here. */
+.kiosk-next.quiet { flex: 0 1 auto; margin-left: auto; padding: 0 30px; background: var(--raised); color: inherit; box-shadow: inset 0 0 0 1px var(--line); }
+
 /* ---- moving between screens (lib/motion.ts names the kind of move on <html>) ---- */
 ::view-transition { pointer-events: none; }
 .hero-btn-mark, .rail-face, .seek-face:not(.doc), .sess-me { view-transition-name: patient; }
@@ -255,8 +312,8 @@ html[data-move='keep'] .rail-face { transition: none; }
 ::view-transition-old(patient), ::view-transition-new(patient), ::view-transition-old(doctor), ::view-transition-new(doctor) { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 ::view-transition-old(area), ::view-transition-new(area) { width: 100%; height: 100%; }
 
-html:is([data-move='next'], [data-move='back'], [data-move='keep'], [data-move='lanes'])::view-transition-old(root) { display: none; }
-html:is([data-move='next'], [data-move='back'], [data-move='keep'], [data-move='lanes'])::view-transition-new(root) { animation: none; }
+html:is([data-move='next'], [data-move='back'], [data-move='keep'])::view-transition-old(root) { display: none; }
+html:is([data-move='next'], [data-move='back'], [data-move='keep'])::view-transition-new(root) { animation: none; }
 html:is([data-move='next'], [data-move='keep'])::view-transition-old(question) { animation: k-out-left 0.26s cubic-bezier(0.4, 0, 1, 1) both; }
 html:is([data-move='next'], [data-move='keep'])::view-transition-new(question) { animation: k-in-right 0.56s 0.1s var(--ease) both; }
 html[data-move='back']::view-transition-old(question) { animation: k-out-right 0.26s cubic-bezier(0.4, 0, 1, 1) both; }
@@ -267,8 +324,6 @@ html[data-move='open']::view-transition-old(root) { animation: none; }
 html[data-move='open']::view-transition-new(root) { mix-blend-mode: normal; animation: k-open 0.7s var(--ease) both; }
 html[data-move='close']::view-transition-new(root) { animation: none; }
 html[data-move='close']::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: k-open 0.55s cubic-bezier(0.5, 0, 0.2, 1) reverse both; }
-html[data-move='lanes'] .lane li { view-transition-name: var(--ticket); }
-html[data-move='lanes']::view-transition-group(*) { animation-duration: 0.6s; animation-timing-function: var(--ease); }
 
 @keyframes k-open { from { clip-path: circle(38px at var(--from-x, 50%) var(--from-y, 40%)); } to { clip-path: circle(150vmax at var(--from-x, 50%) var(--from-y, 40%)); } }
 @keyframes k-out-left { to { opacity: 0; transform: translateX(-90px); } }

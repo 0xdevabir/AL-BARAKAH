@@ -1,6 +1,6 @@
 'use client';
 
-import { haptic, Icon } from '@albarakah/ui';
+import { haptic, Icon, T } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -54,8 +54,8 @@ export function RxUpload({ up, title = 'Add a photo or file' }: { up: ReturnType
         />
         {up.preview ? <img src={up.preview} alt="Your prescription" /> : <span className="rx-glyph" aria-hidden="true"><Icon name="rx" size={30} /></span>}
         <span className="rx-drop-text" aria-live="polite">
-          <strong>{up.uploading ? 'Uploading…' : up.key ? 'Prescription added' : title}</strong>
-          <span className="muted small">{up.key ? 'Tap to replace it' : 'JPEG, PNG, WebP or PDF, up to 8\u00a0MB'}</span>
+          <strong>{up.uploading ? <T>Uploading…</T> : up.key ? <T>Prescription added</T> : <T>{title}</T>}</strong>
+          <span className="muted small">{up.key ? <T>Tap to replace it</T> : 'JPEG, PNG, WebP or PDF, up to 8\u00a0MB'}</span>
         </span>
         {up.key ? <span className="rx-ok" aria-hidden="true"><Icon name="check" size={16} /></span> : null}
       </label>

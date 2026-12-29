@@ -1,7 +1,7 @@
 'use client';
 
+import { glide, haptic, Link, T } from '@albarakah/ui';
 import { formatTk, pieceNoun } from '@albarakah/domain';
-import { glide, haptic, Link } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { cart, type Medicine } from '@/lib/cart';
@@ -72,14 +72,13 @@ export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: b
           {formatTk(loose ? medicine.piecePricePoisha : medicine.pricePoisha)}
         </span>
         {!available ? (
-          <span className="chip off">Out of stock</span>
+          <span className="chip off"><T>Out of stock</T></span>
         ) : qty ? (
           <Stepper qty={qty} label={label} onChange={(q) => cart.setQty(medicine.id, q, unit)} />
         ) : (
           <button
             type="button"
             className="btn small primary product-add"
-            aria-label={`Add ${label}`}
             onClick={() => {
               haptic('light');
               cart.add(lineFor(medicine, unit));
@@ -88,7 +87,8 @@ export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: b
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Add
+            <T>Add</T>
+            <span className="sr-only"> {label}</span>
           </button>
         )}
       </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Back, haptic, invalidate, Skeleton, toast } from '@albarakah/ui';
+import { Back, haptic, invalidate, Skeleton, T, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { HealthCard } from '@/components/HealthCard';
 import { api, useGet } from '@/lib/api';
@@ -11,7 +11,7 @@ export interface Health {
   allergies: string; conditions: string; medications: string; updatedAt: string | null;
 }
 const BLOOD = ['A+', 'B+', 'AB+', 'O+', 'A-', 'B-', 'AB-', 'O-'].map((v) => ({ value: v, label: v.replace('-', '−') }));
-const SEX = [{ value: 'FEMALE', label: 'Female' }, { value: 'MALE', label: 'Male' }, { value: 'OTHER', label: 'Other' }];
+const SEX = [{ value: 'FEMALE', label: <T>Female</T> }, { value: 'MALE', label: <T>Male</T> }, { value: 'OTHER', label: <T>Other</T> }];
 const NOTES = [
   { key: 'allergies', label: 'Allergies', hint: 'Medicines or foods', often: ['None known', 'Penicillin', 'Sulfa', 'Aspirin', 'Eggs', 'Prawns'] },
   { key: 'conditions', label: 'Long-term conditions', hint: 'Anything a doctor treats you for', often: ['Diabetes', 'High blood pressure', 'Asthma', 'Thyroid', 'Heart disease', 'Kidney disease', 'Pregnancy'] },
@@ -22,7 +22,7 @@ const words = (s: string) => s.split(',').map((w) => w.trim()).filter(Boolean);
 const has = (s: string, w: string) => words(s).some((x) => x.toLowerCase() === w.toLowerCase());
 
 /** One choice of a few; tapping it again leaves the question unanswered. */
-function Choice({ label, options, value, onChange, grid }: { label: string; options: { value: string; label: string }[]; value: string; onChange: (v: string) => void; grid?: boolean }) {
+function Choice({ label, options, value, onChange, grid }: { label: string; options: { value: string; label: React.ReactNode }[]; value: string; onChange: (v: string) => void; grid?: boolean }) {
   return (
     <div className={`tap-set${grid ? ' four' : ''}`} role="group" aria-label={label}>
       {options.map((o) => (
@@ -82,33 +82,33 @@ export default function HealthPage() {
 
   return (
     <div className="page stack screen health-page">
-      <Back href="/account">Account</Back>
-      <h1 className="title">Health profile</h1>
-      <p className="muted lead">Only doctors you book can see this. Leave out anything you are unsure of.</p>
+      <Back href="/account"><T>Account</T></Back>
+      <h1 className="title"><T>Health profile</T></h1>
+      <p className="muted lead"><T>Only doctors you book can see this. Leave out anything you are unsure of.</T></p>
       <HealthCard name={user.name} health={f} />
 
       <section className="card ask">
-        <h2>Blood group</h2>
+        <h2><T>Blood group</T></h2>
         <Choice grid label="Blood group" options={BLOOD} value={f.bloodGroup} onChange={(bloodGroup) => set({ bloodGroup })} />
       </section>
       <section className="card ask">
-        <h2>About you</h2>
+        <h2><T>About you</T></h2>
         <Choice label="Sex" options={SEX} value={f.sex} onChange={(sex) => set({ sex })} />
         <div className="ask-pair">
-          <label className="field">Date of birth
+          <label className="field"><T>Date of birth</T>
             <input className="input" type="date" max={new Date().toISOString().slice(0, 10)} value={f.dateOfBirth?.slice(0, 10) ?? ''} onChange={(e) => set({ dateOfBirth: e.target.value || null })} />
           </label>
-          <label className="field">Weight in kg
+          <label className="field"><T>Weight in kg</T>
             <input className="input num" type="number" inputMode="decimal" min={0.5} max={400} step={0.1} placeholder="e.g. 62" value={f.weightKg ?? ''} onChange={(e) => set({ weightKg: e.target.value ? Number(e.target.value) : null })} />
           </label>
         </div>
       </section>
       {NOTES.map((n) => (
         <section key={n.key} className="card ask">
-          <h2 id={`ask-${n.key}`}>{n.label}</h2>
+          <h2 id={`ask-${n.key}`}><T>{n.label}</T></h2>
           {n.often.length ? (
             <div className="tap-set" role="group" aria-label={`Common ${n.label.toLowerCase()}`}>
-              {n.often.map((w) => <button key={w} type="button" aria-pressed={has(f[n.key], w)} onClick={() => tap(n.key as 'allergies', w)}>{w}</button>)}
+              {n.often.map((w) => <button key={w} type="button" aria-pressed={has(f[n.key], w)} onClick={() => tap(n.key as 'allergies', w)}><T line>{w}</T></button>)}
             </div>
           ) : null}
           <textarea className="input" aria-labelledby={`ask-${n.key}`} maxLength={500} rows={n.often.length ? 1 : 2} placeholder={n.hint} value={f[n.key]} onChange={(e) => set({ [n.key]: e.target.value })} />
@@ -117,8 +117,8 @@ export default function HealthPage() {
 
       {changed ? (
         <div className="dock">
-          <span className="grow dock-say"><strong>Not saved yet</strong></span>
-          <button className="btn primary" type="button" disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save'}</button>
+          <span className="grow dock-say"><strong><T>Not saved yet</T></strong></span>
+          <button className="btn primary" type="button" disabled={busy} onClick={() => void save()}>{busy ? <T>Saving…</T> : <T>Save</T>}</button>
         </div>
       ) : null}
     </div>

@@ -277,7 +277,7 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
   canCall: boolean;
   size?: 'big' | 'bar';
   immersive?: boolean;
-  idleText?: string;
+  idleText?: React.ReactNode;
 }) {
   const { phase } = call;
   const who = peerName || call.name;

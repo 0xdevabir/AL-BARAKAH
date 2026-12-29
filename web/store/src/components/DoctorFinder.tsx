@@ -1,14 +1,14 @@
 'use client';
 
-import { CARE_AREAS, type CareAreaKey } from '@albarakah/domain';
-import { AreaIcon, DoctorPhoto, useRouter, Icon } from '@albarakah/ui';
+import { type CareAreaKey, careArea, findAreas, searchText } from '@albarakah/domain';
+import { AreaIcon, Bi, bnNum, DoctorPhoto, Icon, useRouter } from '@albarakah/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Doctor, doctorHaystack, doctorInArea, nextLine } from '@/lib/doctors';
 
-const HINTS = ['fever', 'skin rash', 'child doctor', 'gastric pain', 'blood pressure', 'anxiety', 'eye problem'];
+const HINTS = ['জ্বর', 'skin rash', 'শিশু ডাক্তার', 'gastric', 'প্রেশার', 'ঘুম', 'eye pain'];
 
 type Hit =
-  | { kind: 'area'; key: CareAreaKey; label: string; sub: string; href: string }
+  | { kind: 'area'; key: CareAreaKey; sub: React.ReactNode; href: string }
   | { kind: 'doctor'; d: Doctor; href: string };
 
 /**
@@ -23,7 +23,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [hint, setHint] = useState(0);
-  const term = q.trim().toLowerCase();
+  const term = searchText(q.trim());
 
   // A rotating example in the placeholder shows what can be typed.
   useEffect(() => {
@@ -42,16 +42,14 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
 
   const hits = useMemo<Hit[]>(() => {
     if (term.length < 2) return [];
-    const areas = CARE_AREAS.filter((a) =>
-      `${a.label} ${a.hint} ${a.specialty} ${a.symptoms.join(' ')}`.toLowerCase().includes(term),
-    ).slice(0, 3);
+    const areas = findAreas(term).slice(0, 3).map(careArea);
     const docs = doctors.filter((d) => doctorHaystack(d).includes(term)).slice(0, 4);
     return [
       ...areas.map((a): Hit => {
         const n = doctors.filter((d) => doctorInArea(d, a.key)).length;
         return {
-          kind: 'area', key: a.key, label: a.label, href: `/doctors?area=${a.key}`,
-          sub: n ? `${n} ${a.specialty} doctor${n === 1 ? '' : 's'}` : `${a.specialty}, a doctor can see you now`,
+          kind: 'area', key: a.key, href: `/doctors?area=${a.key}`,
+          sub: n ? `${bnNum(n)} জন ডাক্তার, ${a.specialty}` : a.specialty,
         };
       }),
       ...docs.map((d): Hit => ({ kind: 'doctor', d, href: `/doctors/${d.id}` })),
@@ -110,11 +108,11 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
         />
         {!q ? (
           <span className="finder-ph" aria-hidden="true">
-            Search <span key={hint} className="finder-ph-word">“{HINTS[hint]}”</span>
+            লিখুন <span key={hint} className="finder-ph-word">“{HINTS[hint]}”</span>
           </span>
         ) : null}
-        <button type="submit" className="finder-go" aria-label="Find doctors">
-          <span>Find</span>
+        <button type="submit" className="finder-go">
+          <span><Bi line bn="খুঁজুন" en="Find" /><span className="sr-only"> doctors</span></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>
@@ -129,7 +127,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
                     <>
                       <span className="finder-ico"><AreaIcon area={h.key} /></span>
                       <span className="grow">
-                        <strong>{h.label}</strong>
+                        <strong><Bi line bn={careArea(h.key).bn} en={careArea(h.key).label} /></strong>
                         <small>{h.sub}</small>
                       </span>
                     </>
@@ -148,7 +146,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
             ))
           ) : (
             <li className="finder-none">
-              No exact match. Press <b>Find</b> to search all doctors, or start an instant consult.
+              <Bi bn="কিছু পাওয়া যায়নি। অন্য শব্দে লিখে দেখুন।" en="Nothing found. Try another word, like fever or skin." />
             </li>
           )}
         </ul>

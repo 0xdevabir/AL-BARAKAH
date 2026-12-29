@@ -1,0 +1,52 @@
+/* The store's own Bangla and English pieces. The shared ones are in @albarakah/ui/bangla.css. */
+:root { --font: Geist, 'Anek Bangla', system-ui, sans-serif; --marigold: #ffc02e; --coral: #d8392b; --leaf: #0b6b4b; }
+
+/* —— quick sign-in, for testing —— */
+.qd { padding: 18px; border-radius: 26px; background: var(--marigold); color: #1c1503; }
+.qd h2 { margin: 0 0 14px; font-size: 1.6rem; }
+.qd h2 > .bi .bi-en { font-size: 0.58em; color: #4a3800; }
+.qd-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.qd-role { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 68px; padding: 10px 12px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); font: inherit; font-size: 1.12rem; text-align: left; cursor: pointer; transition: transform 0.3s var(--ease), background-color 0.2s var(--ease); }
+.qd-role:hover { background: #fff6df; }
+.qd-role:active { transform: scale(0.97); }
+.qd-role:disabled { cursor: wait; }
+.qd-role:disabled:not([aria-busy]) { opacity: 0.55; }
+.qd-role[aria-busy] > span:first-child { animation: qd-wait 0.8s ease-in-out infinite alternate; }
+.qd-role > span:first-child { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c, var(--accent)); color: #fff; }
+.qd-role[data-role='DOCTOR'] { --c: var(--leaf); }
+.qd-role[data-role='RIDER'] { --c: #b3261c; }
+.qd-role[data-role='PARTNER'] { --c: #6a3fa0; }
+.qd-role .bi-en { color: var(--muted); }
+.qd-role:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@keyframes qd-wait { to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .qd-role, .qd-role > span:first-child { animation: none !important; transition: none; } }
+
+/* —— shared pieces that hold both languages —— */
+.topbar-nav .bi { gap: 0; line-height: 1.15; }
+.topbar-nav .bi-bn { font-size: 1.05rem; line-height: 1.2; }
+.topbar-nav .bi-en { font-size: 0.72rem; }
+.area-chip .bi:not(.bi-line), .segmented .bi, .doc-sort .bi { gap: 0; justify-items: start; line-height: 1.15; }
+.area-chip .bi-bn { line-height: 1.25; }
+.login-head .title { font-size: clamp(2.2rem, 9vw, 2.9rem); }
+
+.dock-say .bi-line, .slip dt .bi-line { gap: 0 0.4em; }
+.price-tag .bi, .slip .bi-line { align-items: baseline; }
+
+/* —— questions and choices —— */
+.field > .bi:not(.bi-line), .field > span > .bi:not(.bi-line) { gap: 0; }
+.field > .bi > .bi-bn, .field > span > .bi > .bi-bn { font-size: 1.08rem; }
+.triage-pills .bi:not(.bi-line), .tap-set .bi:not(.bi-line), .flow-row .bi:not(.bi-line) { gap: 0; line-height: 1.15; justify-items: center; }
+.flow-choices strong .bi { gap: 1px; }
+.flow-choices strong .bi-bn { font-size: 1.12em; }
+
+/* —— sign in: the same river morning as the front page —— */
+.login-screen .login-side { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(#58b7ea, #bfe6f8 62%); }
+.login-screen .login-side .sc-land { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: 44%; }
+.login-screen .login-side p > .bi { gap: 12px; }
+.login-screen .login-side p > .bi > .bi-bn { font-size: 1.15em; font-weight: 800; line-height: 1.2; }
+.login-side p .bi-en { font-size: 0.45em; font-weight: 600; }
+@media (max-width: 899px) { .login-screen .login-side { padding: 14px 16px 116px; } .login-screen .login-side .sc-land { height: 112px; } }
+@media (min-width: 900px) { .login-screen .login-side p { margin: 12px 0 auto; } .login-screen .login-side { justify-content: flex-start; min-height: 600px; } }
+
+/* Words only a screen reader hears stay with their button, so a row that scrolls sideways does not grow around them. */
+:where(:has(> .sr-only)) { position: relative; }

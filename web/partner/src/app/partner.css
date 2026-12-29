@@ -1,6 +1,7 @@
 /* Partner portal. Clinical and calm: white surfaces on a cool grey, painted with the partner's own two colours
    (--brand, --brand-2), which an admin sets. Every tint below is mixed from them so any brand looks right. */
 :root {
+  --font: Geist, 'Anek Bangla', system-ui, sans-serif;
   --brand: #0b7ac4;
   --brand-2: #14a866;
   --bg: #f3f5f8;
@@ -118,19 +119,19 @@ a { color: inherit; }
   .hero { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding: 36px 36px 30px; border-radius: 32px; }
 }
 
-.lanes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-@media (min-width: 900px) { .lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; } }
 .lane { padding: 14px; border-radius: 24px; background: var(--raised); box-shadow: var(--shadow); }
-.lanes.enter .lane { animation: p-rise 0.6s var(--spring-soft) both; }
+.lane.enter { animation: p-rise 0.6s var(--spring-soft) both; }
 .lane header { display: flex; align-items: center; gap: 8px; margin: 2px 4px 12px; }
 .lane h2 { flex: 1; margin: 0; font-size: 1rem; letter-spacing: -0.01em; }
 .lane-dot { width: 9px; height: 9px; border-radius: 50%; }
-.lane.waiting .lane-dot { background: #e0a100; box-shadow: 0 0 0 4px rgb(224 161 0 / 0.18); }
-.lane.live .lane-dot { background: var(--brand-2); box-shadow: 0 0 0 4px var(--brand-2-soft); }
 .lane.done .lane-dot { background: var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
 .lane-n { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--surface); font-size: 0.8rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
-.lane ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.lanes.enter .lane li { animation: p-rise 0.5s var(--spring-soft) both; }
+.lane ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lane.enter li { animation: p-rise 0.5s var(--spring-soft) both; }
+.desk-open { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 24px; background: var(--brand-2-soft); color: inherit; text-decoration: none; }
+.desk-open strong, .desk-open small { display: block; }
+.desk-open small { color: var(--muted); }
+.desk-open:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .lane-empty { margin: 0; padding: 18px 10px; border-radius: 16px; background: var(--bg); color: var(--muted); font-size: 0.9rem; text-align: center; }
 .ticket { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--bg); text-decoration: none; transition: transform 0.4s var(--spring-soft), background-color 0.2s, box-shadow 0.25s; }
 .ticket:hover { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line), var(--shadow); transform: translateY(-1px); }
@@ -138,12 +139,9 @@ a { color: inherit; }
 .ticket strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.96rem; }
 .ticket strong small { color: var(--muted); font-weight: 500; }
 .ticket > .grow > small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 0.82rem; }
-.lane.waiting .ticket-avatar { background: #fbf1d6; color: #8a5a00; }
-.lane.live .ticket-avatar { background: var(--brand-2-soft); color: color-mix(in srgb, var(--brand-2) 75%, #000); }
 .ticket-tag { flex: none; padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
-.ticket-tag.live { background: var(--brand-2); color: #fff; animation: p-breathe 1.8s ease-in-out infinite; }
+.ticket-tag.live { background: color-mix(in srgb, var(--brand-2) 70%, #000); color: #fff; animation: p-breathe 1.8s ease-in-out infinite; }
 .ticket-tag.done { background: var(--brand-soft); color: var(--accent-ink); }
-.ticket-pulse { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #e0a100; animation: pulse 1.4s ease-in-out infinite; }
 
 /* —— new patient sheet —— */
 .np-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -156,7 +154,7 @@ a { color: inherit; }
 .sess-who small { display: block; color: var(--muted); font-size: 0.88rem; }
 .stage-chip { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 750; white-space: nowrap; }
 .stage-chip.waiting { background: #fbf1d6; color: #8a5a00; }
-.stage-chip.live { background: var(--brand-2-soft); color: color-mix(in srgb, var(--brand-2) 75%, #000); }
+.stage-chip.live { background: var(--brand-2-soft); color: color-mix(in srgb, var(--brand-2) 58%, #000); }
 .stage-chip.done { background: var(--brand-soft); color: var(--accent-ink); }
 .stage-chip.missed, .stage-chip.cancelled { background: var(--bad-soft); color: var(--danger); }
 .sess-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }

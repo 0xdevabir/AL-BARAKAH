@@ -1,25 +1,17 @@
 import { formatTk } from '@albarakah/domain';
-import { ChannelIcon, Link } from '@albarakah/ui';
+import { Bi, bnNum, ChannelIcon, Link } from '@albarakah/ui';
 import { telHref } from '@/lib/tel';
 import { BrandLockup } from './BrandLockup';
-import { Mark } from './Mark';
+import { Land, Pond } from './Scene';
 
 /**
- * The opening: three bands of colour fill the screen, then shrink into the three doctors' panels.
- * It runs while the page is being read, before the first paint, so nothing flashes; and only on a real page load,
- * once per visit, never when someone comes back to Home from another screen. It measures where each panel rests
- * so the bands can move with transforms alone.
+ * The opening: the sun comes up, the doctors step in, the words follow. It is switched on while the page is being read,
+ * before the first paint, so nothing flashes; only on a real page load, once per visit.
  */
 const OPENING = `(function(){try{
 if(scrollY>0||matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('bb-opened'))return;
 sessionStorage.setItem('bb-opened','1');
-var h=document.documentElement,W=h.clientWidth,H=innerHeight;
-document.querySelectorAll('.ht-ground').forEach(function(e,i){var r=e.getBoundingClientRect(),s=e.style;
-s.setProperty('--x',(W*(2*i+1)/6-r.left-r.width/2)+'px');s.setProperty('--y',(H/2-r.top-r.height/2)+'px');
-s.setProperty('--sx',(W/3+2)/r.width);s.setProperty('--sy',(H+140)/r.height)});
-h.dataset.open='';
-var end=function(){delete h.dataset.open};
-addEventListener('animationend',function(e){if(e.animationName.indexOf('op-')===0&&!document.getAnimations().some(function(a){return a.playState==='running'&&(a.animationName||'').indexOf('op-')===0}))end()});setTimeout(end,6000);
+var h=document.documentElement;h.dataset.open='';setTimeout(function(){delete h.dataset.open},2400);
 }catch(e){}})()`;
 
 const DOCTORS = [
@@ -32,6 +24,7 @@ function Portrait({ n, lazy }: { n: 1 | 2 | 3; lazy?: boolean }) {
   const d = DOCTORS[n - 1]!;
   return (
     <img
+      className={`dr-${n}`}
       src={`/home/doctor-${n}-800.webp`}
       srcSet={`/home/doctor-${n}-800.webp ${d.w[0]}w, /home/doctor-${n}-1400.webp ${d.w[1]}w`}
       sizes="(min-width: 900px) 480px, 280px"
@@ -52,42 +45,35 @@ export interface HomeTopProps {
 }
 
 export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTopProps) {
-  const services = [
-    {
-      key: 'call', title: 'Talk to a doctor now',
-      text: online ? `${online} online, usually with you within ${responseMinutes} minutes.` : 'Video, inside BarakaBari. No other app needed.',
-      href: online ? '/doctors?now=1' : '/doctors', go: online ? 'Start a video call' : 'See who is free', art: <CallArt />,
-    },
-    { key: 'book', title: 'Or book a time', text: 'Pick the doctor, the day and the hour.', href: '/doctors', go: 'Choose a doctor', art: <BookArt /> },
-    { key: 'rx', title: 'Your prescription, in the app', text: 'It arrives after the call and works at any pharmacy.', href: '/doctors/bookings', go: 'My consultations', art: <RxArt /> },
-    { key: 'photo', title: 'Have one on paper?', text: 'Send a photo. We read it and check it with you.', href: '/prescription', go: 'Send a photo', art: <PhotoArt /> },
-    { key: 'ride', title: 'Medicines at your door', text: 'Order in a few taps and follow it until it arrives.', href: '/search', go: 'Order medicines', art: <RideArt /> },
-    {
-      key: 'centre', title: 'Rather go in person?', text: 'Our partner medical centres have a screen where a doctor can see you.',
-      href: hotline ? telHref(hotline) : null, go: 'Call to find a centre', art: <CentreArt />,
-    },
+  const talk = online ? '/doctors?now=1' : '/doctors';
+  const tiles = [
+    { key: 'book', bn: 'সময় বুক করুন', en: 'Book a time', href: '/doctors', art: <CalendarArt /> },
+    { key: 'rx', bn: 'আমার প্রেসক্রিপশন', en: 'My prescriptions', href: '/doctors/bookings', art: <RxArt /> },
+    { key: 'ride', bn: 'ওষুধ অর্ডার করুন', en: 'Order medicines', href: '/search', art: <RideArt /> },
+    { key: 'photo', bn: 'প্রেসক্রিপশনের ছবি পাঠান', en: 'Send a photo of a prescription', href: '/prescription', art: <PhotoArt /> },
+    ...(hotline ? [{ key: 'centre', bn: 'কাছের সেন্টারে যান', en: 'Call to find a medical centre', href: telHref(hotline), art: <CentreArt /> }] : []),
   ];
 
   return (
     <div className="ht">
       <section className="ht-hero" aria-labelledby="fp-title">
+        <div className="ht-scene" aria-hidden="true">
+          <span className="ht-sun" />
+          <Land />
+        </div>
+        <div className="ht-docs" role="img" aria-label="Three doctors in white coats">
+          <Portrait n={1} /><Portrait n={3} /><Portrait n={2} />
+        </div>
+        <Pond />
         <div className="ht-in">
           <div className="ht-copy">
-            <div className="ht-brand"><BrandLockup size={30} /></div>
-            <h1 id="fp-title">See a doctor from home</h1>
-          </div>
-          <div className="ht-docs" role="img" aria-label="Three doctors in white coats">
-            {DOCTORS.map((d) => (
-              <div key={d.n} className="ht-doc">
-                <span className="ht-ground" suppressHydrationWarning />
-                <span className="ht-clip"><Portrait n={d.n} /></span>
-              </div>
-            ))}
+            <div className="ht-brand"><BrandLockup size={30} tone="light" /></div>
+            <h1 id="fp-title"><Bi bn={<>ঘরে বসেই <br />ডাক্তার দেখান</>} en="See a doctor from home" /></h1>
           </div>
           <div className="ht-go">
-            <Link href={online ? '/doctors?now=1' : '/doctors'} className="ht-main">
-              <ChannelIcon c="GOOGLE_MEET" size={24} />
-              <strong>{online ? 'Talk to a doctor now' : 'Book a doctor'}</strong>
+            <Link href={talk} className="ht-main">
+              <ChannelIcon c="GOOGLE_MEET" size={28} />
+              {online ? <Bi bn="এখনই কথা বলুন" en="Talk to a doctor now" /> : <Bi bn="ডাক্তারের সময় নিন" en="Book a doctor" />}
               {online ? <b>{formatTk(feePoisha)}</b> : null}
             </Link>
             <a href="#services" className="ht-down" aria-label="See our services">
@@ -95,99 +81,98 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
             </a>
           </div>
         </div>
-        <span className="ht-mark" aria-hidden="true"><Mark size={150} /></span>
         <script dangerouslySetInnerHTML={{ __html: OPENING }} />
       </section>
 
-      <section className="ht-sheet" id="services" aria-labelledby="ht-services">
-        <h2 id="ht-services">From the first call to the medicines</h2>
-        <ol className="ht-cards">
-          {services.map((s, i) => (
-            <li key={s.key} style={{ '--i': i } as React.CSSProperties}>
-              <article className={`sv sv-${s.key}`}>
-                <div className="sv-copy">
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                  {!s.href ? null : s.href.startsWith('tel:')
-                    ? <a href={s.href} className="sv-go">{s.go}</a>
-                    : <Link href={s.href} className="sv-go">{s.go}</Link>}
-                </div>
-                <div className="sv-art" aria-hidden="true">{s.art}</div>
-              </article>
-            </li>
-          ))}
-        </ol>
+      <section className="ht-board" id="services" aria-labelledby="ht-services">
+        <h2 id="ht-services"><Bi bn="ডাক্তার থেকে ওষুধ, সব এক জায়গায়" en="From the doctor to the medicines, all in one place" /></h2>
+        <ul className="ht-tiles">
+          <li className="tl-call">
+            <Link href={talk} className="tl">
+              <span className="tl-copy">
+                <strong>{online ? <Bi bn="এখনই ডাক্তার দেখান" en="Talk to a doctor now" /> : <Bi bn="ভিডিওতে ডাক্তার দেখান" en="See a doctor on video" />}</strong>
+                <span className="tl-note">
+                  {online
+                    ? <Bi bn={`${bnNum(online)} জন ডাক্তার অনলাইনে, ${bnNum(responseMinutes)} মিনিটের মধ্যে কল`} en={`${online} online, usually with you within ${responseMinutes} minutes`} />
+                    : <Bi bn="আলাদা কোনো অ্যাপ লাগবে না" en="No other app needed" />}
+                </span>
+              </span>
+              <span className="tl-doc" aria-hidden="true">
+                <Portrait n={2} lazy />
+                <span className="tl-keys">
+                  <i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></svg></i>
+                  <i><ChannelIcon c="GOOGLE_MEET" size={24} /></i>
+                  <i className="end"><svg viewBox="0 0 24 24"><path d="M3.500 14.500c-.9-1-.9-2.600.1-3.500a12.500 12.500 0 0 1 16.800 0c1 .9 1 2.500.1 3.500l-1 1c-.5.5-1.300.6-1.900.2l-2.200-1.300a1.300 1.300 0 0 1-.6-1.400l.2-1.400a10 10 0 0 0-6 0l.2 1.400c.1.500-.1 1.100-.6 1.400l-2.200 1.300c-.6.4-1.400.3-1.900-.2l-1-1Z" /></svg></i>
+                </span>
+              </span>
+            </Link>
+          </li>
+          {tiles.map((t) => {
+            const inside = <><span className="tl-copy"><strong><Bi bn={t.bn} en={t.en} /></strong></span><span className="tl-art" aria-hidden="true">{t.art}</span></>;
+            return (
+              <li key={t.key} className={`tl-${t.key}`}>
+                {t.href.startsWith('tel:') ? <a href={t.href} className="tl">{inside}</a> : <Link href={t.href} className="tl">{inside}</Link>}
+              </li>
+            );
+          })}
+        </ul>
       </section>
     </div>
   );
 }
 
-/* Each picture is a small piece of the real screen. Scrolling plays it: the call connects, a time is chosen, the prescription writes itself. */
-
-function CallArt() {
+function CalendarArt() {
   return (
-    <>
-      <span className="a-ring" /><span className="a-ring" /><span className="a-ring" />
-      <Portrait n={2} lazy />
-      <span className="a-keys">
-        <i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></svg></i>
-        <i><ChannelIcon c="GOOGLE_MEET" size={24} /></i>
-        <i className="end"><svg viewBox="0 0 24 24"><path d="M3.500 14.500c-.9-1-.9-2.600.1-3.500a12.500 12.500 0 0 1 16.800 0c1 .9 1 2.500.1 3.500l-1 1c-.5.5-1.300.6-1.900.2l-2.200-1.300a1.300 1.300 0 0 1-.6-1.400l.2-1.400a10 10 0 0 0-6 0l.2 1.400c.1.500-.1 1.100-.6 1.400l-2.200 1.300c-.6.4-1.400.3-1.900-.2l-1-1Z" /></svg></i>
-      </span>
-    </>
-  );
-}
-
-function BookArt() {
-  const days = [['Sat', 12], ['Sun', 13], ['Mon', 14], ['Tue', 15]];
-  const times = ['6:00', '6:20', '6:40', '7:00', '7:20', '7:40', '8:00', '8:20', '8:40', '9:00', '9:20', '9:40'];
-  return (
-    <div className="a-book">
-      <div className="a-days">{days.map(([d, n], i) => <span key={d} className={i === 1 ? 'on' : undefined}><small>{d}</small><b>{n}</b></span>)}</div>
-      <div className="a-times">{times.map((t) => <span key={t}>{t}{t === '7:20' ? <em>{t}</em> : null}</span>)}</div>
-    </div>
+    <svg viewBox="0 0 120 120">
+      <rect x="12" y="20" width="96" height="90" rx="14" fill="#fff" />
+      <path d="M12 46V34a14 14 0 0 1 14-14h68a14 14 0 0 1 14 14v12Z" fill="#d8392b" />
+      <path d="M36 10v20M84 10v20" stroke="#17324a" strokeWidth="8" strokeLinecap="round" />
+      {[0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((r) => <circle key={`${c}${r}`} cx={30 + c * 20} cy={60 + r * 17} r="5" fill="#c9d8e4" />))}
+      <circle cx="70" cy="77" r="17" fill="#0b63c1" /><path d="m62 77 6 6 11-12" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
 function RxArt() {
   return (
-    <div className="a-rx">
-      <span className="a-rx-mark">℞</span>
-      {[82, 58, 74, 46, 66].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}
-      <svg viewBox="0 0 120 40" className="a-sign"><path pathLength={1} d="M4 28c10-22 16-22 14-6s6 10 12-2 8-4 8 4 8 6 12-4 8 0 10 4 12 4 18-4 16-6 36-8" /></svg>
-      <span className="a-tick"><svg viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg></span>
-    </div>
+    <svg viewBox="0 0 120 120">
+      <path d="M22 8h54l24 24v80H22Z" fill="#fff" /><path d="M76 8v24h24Z" fill="#c9e6d9" />
+      <text x="32" y="52" fontSize="36" fontFamily="Georgia, serif" fill="#0b6b4b">℞</text>
+      <path d="M34 66h50M34 80h38" stroke="#c9d8e4" strokeWidth="7" strokeLinecap="round" />
+      <path d="M50 100c4-10 8-10 8-3s4 4 7-1 6 0 9 1 8-2 14-3" fill="none" stroke="#0b63c1" strokeWidth="3.500" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function RideArt() {
+  return (
+    <svg viewBox="0 0 130 120">
+      <rect x="6" y="26" width="42" height="38" rx="5" fill="#0b6b4b" /><path d="M27 35v20M17 45h20" stroke="#fff" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="30" cy="92" r="18" fill="#17324a" /><circle cx="30" cy="92" r="7" fill="#fff" />
+      <circle cx="104" cy="92" r="18" fill="#17324a" /><circle cx="104" cy="92" r="7" fill="#fff" />
+      <path d="M10 82c2-14 14-16 38-16h16l8 14h12L78 34h14" fill="none" stroke="#d8392b" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="m92 36 12 52" stroke="#17324a" strokeWidth="7" strokeLinecap="round" /><circle cx="97" cy="42" r="7" fill="#fff" />
+    </svg>
   );
 }
 
 function PhotoArt() {
   return (
-    <div className="a-cam">
-      <div className="a-paper"><b>℞</b>{[70, 88, 60, 78, 40].map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}</div>
-      <span className="a-scan" />
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path vectorEffect="non-scaling-stroke" d="M2 16V8q0-6 6-6h12M80 2h12q6 0 6 6v8M98 84v8q0 6-6 6H80M20 98H8q-6 0-6-6v-8" /></svg>
-    </div>
-  );
-}
-
-function RideArt() {
-  const road = 'M30 250C30 170 120 210 130 140S60 70 150 60s120 60 150 20 20-50 50-50';
-  return (
-    <svg viewBox="0 0 380 290" className="a-ride">
-      <g className="a-blocks"><rect x="10" y="20" width="90" height="70" rx="16" /><rect x="180" y="110" width="110" height="80" rx="16" /><rect x="60" y="225" width="150" height="60" rx="16" /><rect x="315" y="110" width="70" height="120" rx="16" /></g>
-      <path d={road} className="a-road" />
-      <path d={road} pathLength={1} className="a-gone" />
-      <g transform="translate(350 30)"><circle r="17" fill="#fff" /><path d="M-7 1 0-7l7 8v6h-14Z" fill="#0b5f57" /></g>
-      <g className="a-bike" style={{ offsetPath: `path('${road}')` }}><circle r="20" fill="#fff" /><circle r="14" fill="#0b63c1" /><path d="M-6 0h12M0-6V6" stroke="#fff" strokeWidth="4" strokeLinecap="round" /></g>
+    <svg viewBox="0 0 120 120">
+      <rect x="30" y="6" width="62" height="70" rx="6" fill="#fff" transform="rotate(8 60 40)" /><path d="M48 26h34M46 38h26" stroke="#c9d8e4" strokeWidth="6" strokeLinecap="round" transform="rotate(8 60 40)" />
+      <path d="M10 56a10 10 0 0 1 10-10h16l8-11h32l8 11h16a10 10 0 0 1 10 10v46a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10Z" fill="#17324a" />
+      <circle cx="60" cy="78" r="23" fill="#fff" /><circle cx="60" cy="78" r="15" fill="#0b63c1" /><circle cx="54" cy="72" r="5" fill="#fff" /><circle cx="96" cy="59" r="4.500" fill="#ffc02e" />
     </svg>
   );
 }
 
 function CentreArt() {
   return (
-    <div className="a-centre">
-      <div className="a-screen"><Portrait n={1} lazy /></div>
-      <span className="a-stand" />
-    </div>
+    <svg viewBox="0 0 130 120">
+      <path d="M8 112V52h114v60Z" fill="#fff" /><path d="M34 112V22h62v90Z" fill="#dbeaf7" />
+      <path d="M65 32v24M53 44h24" stroke="#d8392b" strokeWidth="9" strokeLinecap="round" />
+      <path d="M54 112V80h22v32Z" fill="#0b63c1" /><path d="M16 66h10v12H16ZM16 88h10v12H16ZM104 66h10v12h-10ZM104 88h10v12h-10Z" fill="#8fc3ee" />
+      <path d="M0 114h130" stroke="#17324a" strokeWidth="6" strokeLinecap="round" />
+    </svg>
   );
 }

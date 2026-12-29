@@ -1,7 +1,7 @@
 'use client';
 
+import { Bi, bnNum, fmtTime, haptic, Link, Sheet, Switch, T, toast, usePush } from '@albarakah/ui';
 import { DOSE_PARTS, type DosePart, dosesByPart, type DoseSlot, dosesOn, type DoseTimes } from '@albarakah/domain';
-import { fmtTime, haptic, Link, Sheet, Switch, toast, usePush } from '@albarakah/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';
 import { dhakaDay } from '@/lib/doctors';
@@ -10,6 +10,7 @@ import type { RxItem } from './RxPad';
 interface Plan { writtenAt: string; endsAt: string | null; remind: boolean; times: DoseTimes; taken: string[] }
 const DAY = 86_400_000;
 const NAME: Record<DosePart, string> = { MORNING: 'Morning', NOON: 'Noon', EVENING: 'Evening', NIGHT: 'Night' };
+const BN_OF: Record<DosePart, string> = { MORNING: 'সকালের', NOON: 'দুপুরের', EVENING: 'সন্ধ্যার', NIGHT: 'রাতের' };
 const part = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { ...o, timeZone: 'Asia/Dhaka' });
 const toClock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const fromClock = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
@@ -56,6 +57,11 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
   const untimed = items.filter((i) => !dosesByPart(i.frequency).length);
   const used = DOSE_PARTS.filter((p) => items.some((i) => dosesByPart(i.frequency).some((d) => d.part === p)));
   const dayWord = (k: string) => (k === today ? 'today' : k === dhakaDay(now + DAY) ? 'tomorrow' : `on ${part(days.find((d) => d.key === k)!.date, { weekday: 'long' })}`);
+  const doneN = all.filter((s) => has(s.key)).length;
+  const lineBn = over
+    ? `কোর্স শেষ। ${bnNum(all.length)}টির মধ্যে ${bnNum(doneN)}টি খেয়েছেন।`
+    : missed ? `${BN_OF[missed.part]} ওষুধ খাওয়ার সময় পার হয়েছে। খেয়ে থাকলে টিক দিন।`
+      : next ? `এরপর ${BN_OF[next.part]} ওষুধ।` : 'সব ওষুধ খাওয়া হয়েছে।';
   const line = over
     ? `Course finished. You ticked ${all.filter((s) => has(s.key)).length} of ${all.length} doses.`
     : missed ? `Your ${NAME[missed.part].toLowerCase()} medicines were due at ${fmtTime(missed.at)}. Tick them once taken.`
@@ -95,8 +101,8 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
   return (
     <section className="plan" id="plan" aria-labelledby="plan-title">
       <header className="plan-head">
-        <h2 id="plan-title">Your medicines</h2>
-        <p role="status">{line}</p>
+        <h2 id="plan-title"><T>Your medicines</T></h2>
+        <p role="status"><Bi bn={lineBn} en={line} /></p>
       </header>
       {days.length > 1 ? (
         <div className="plan-days" role="tablist" aria-label="Day" ref={strip}>
@@ -124,7 +130,7 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
               <button type="button" role="checkbox" aria-checked={on} disabled={early} className={`plan-slot${s.key === missed?.key ? ' due' : ''}`} onClick={() => void tick(s.key)}>
                 <span className="plan-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5.5 12.5 4.3 4.3 8.7-9.3" /></svg></span>
                 <span className="plan-what">
-                  <span className="plan-when"><strong>{NAME[s.part]}</strong><time dateTime={s.at.toISOString()}>{fmtTime(s.at)}</time></span>
+                  <span className="plan-when"><strong><T line>{NAME[s.part]}</T></strong><time dateTime={s.at.toISOString()}>{fmtTime(s.at)}</time></span>
                   {s.doses.map((d, n) => (
                     <span className="plan-dose" key={n}>{d.medicine} {d.dose}<small>Take {d.amount}{d.instructions ? `, ${d.instructions.toLowerCase()}` : ''}</small></span>
                   ))}
@@ -143,7 +149,7 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
         <div className="plan-remind">
           <div className="row between">
             <span>
-              <strong>Remind me at these times</strong>
+              <strong><T>Remind me at these times</T></strong>
               <small>
                 {!remind || push.state === 'on' || push.state === 'loading' ? 'The reminder never names your medicines.'
                   : <>This device can’t show notifications, so reminders wait in your <Link href="/notifications">inbox</Link>.</>}
@@ -151,10 +157,10 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
             </span>
             <Switch checked={remind} label="Remind me at these times" disabled={push.busy} onChange={(v) => void setRemind(v)} />
           </div>
-          <button type="button" className="btn small" onClick={() => setTiming(true)}>Change times</button>
+          <button type="button" className="btn small" onClick={() => setTiming(true)}><T>Change times</T></button>
         </div>
       )}
-      <p className="plan-foot">Made from your prescription. If your doctor told you something different, follow your doctor.</p>
+      <p className="plan-foot"><T>Made from your prescription. If your doctor told you something different, follow your doctor.</T></p>
       {timing ? <Times times={times} used={used} onClose={() => setTiming(false)} onSave={async (t) => { if (await save({ times: t })) { setTiming(false); toast('Times changed'); } }} /> : null}
     </section>
   );
@@ -183,15 +189,15 @@ function Times({ times, used, onClose, onSave }: { times: DoseTimes; used: DoseP
     setBusy(false);
   }
   return (
-    <Sheet open onClose={onClose} title="When you take them">
+    <Sheet open onClose={onClose} title="When you take them" heading={<T>When you take them</T>}>
       <div className="stack">
         <div className="group">
           {used.map((p) => (
-            <label key={p} className="plan-time"><span className="grow">{NAME[p]}</span><input type="time" value={v[p]} onChange={(e) => setV((o) => ({ ...o, [p]: e.target.value }))} /></label>
+            <label key={p} className="plan-time"><span className="grow"><T line>{NAME[p]}</T></span><input type="time" value={v[p]} onChange={(e) => setV((o) => ({ ...o, [p]: e.target.value }))} /></label>
           ))}
         </div>
         {wrong ? <p className="error" role="alert">{wrong}</p> : null}
-        <button type="button" className="btn primary block" disabled={!!wrong || busy} onClick={() => void save()}>Save times</button>
+        <button type="button" className="btn primary block" disabled={!!wrong || busy} onClick={() => void save()}><T>Save times</T></button>
       </div>
     </Sheet>
   );

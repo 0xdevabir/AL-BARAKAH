@@ -49,7 +49,7 @@ for (const size of ['tablet', 'phone'] as const) {
 
     const device = await watch(SIZES.tablet);
     await device.goto(`${STORE}/login`);
-    await device.getByRole('button', { name: /^Set up a kiosk/ }).click();
+    await device.getByRole('button', { name: /Set up a kiosk/ }).click();
     await device.getByLabel(/^Kiosk code/).fill('22222222');
     await expect(device.getByRole('alert').filter({ hasText: /\w/ })).toBeVisible();
     await shot(device, 'device-wrong-code');

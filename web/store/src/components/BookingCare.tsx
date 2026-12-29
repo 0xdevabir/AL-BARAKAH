@@ -1,6 +1,6 @@
 'use client';
 
-import { fmtTime, haptic, invalidate, Link, Sheet, toast } from '@albarakah/ui';
+import { Bi, fmtTime, haptic, invalidate, Link, Sheet, T, toast } from '@albarakah/ui';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { byDay, dayName, partsOf, type Slot } from '@/lib/doctors';
@@ -73,8 +73,8 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
       {open && (status !== 'COMPLETED' || files?.length) ? (
         <section className="visit-card">
           <div>
-            <h2 className="visit-h">{status === 'COMPLETED' ? 'What you shared' : 'Reports and photos'}</h2>
-            <p className="muted small">{status === 'COMPLETED' ? 'Only you and your doctor can see these.' : `Old prescriptions, test results or a photo of the problem. Only your doctor can see them. Up to ${MAX_FILES}.`}</p>
+            <h2 className="visit-h">{status === 'COMPLETED' ? <T>What you shared</T> : <T>Reports and photos</T>}</h2>
+            <p className="muted small">{status === 'COMPLETED' ? <T>Only you and your doctor can see these.</T> : `Old prescriptions, test results or a photo of the problem. Only your doctor can see them. Up to ${MAX_FILES}.`}</p>
           </div>
           <ul className="care-tiles">
             {files?.map((f) => (
@@ -91,7 +91,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
                 <label className={`care-add${busy ? ' busy' : ''}`}>
                   <input type="file" accept={ACCEPT} disabled={busy} onChange={(e) => void upload(e)} />
                   <Glyph name="plus" size={26} />
-                  <span>{busy ? 'Working…' : 'Add a report or photo'}</span>
+                  <span>{busy ? <T>Working…</T> : <T>Add a report or photo</T>}</span>
                 </label>
               </li>
             ) : null}
@@ -103,14 +103,14 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
         <div className="group">
           {opts.canReschedule ? (
             <button className="row between" type="button" onClick={() => setMoving(true)} disabled={busy}>
-              <span>Change the time</span>
+              <span><T>Change the time</T></span>
               <span className="muted small">{opts.reschedulesLeft} change{opts.reschedulesLeft === 1 ? '' : 's'} left</span>
             </button>
           ) : null}
           {opts.canCancel ? (
             <button className="row between" type="button" onClick={() => setLeaving(true)} disabled={busy}>
-              <span className="bad">Cancel visit</span>
-              <span className="muted small">{opts.paid ? 'Full refund' : ''}</span>
+              <span className="bad"><T>Cancel visit</T></span>
+              <span className="muted small">{opts.paid ? <T>Full refund</T> : null}</span>
             </button>
           ) : opts.reason ? (
             <div className="row"><span className="muted small">{opts.reason}</span></div>
@@ -120,16 +120,16 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
 
       {status === 'CANCELLED' || status === 'REFUNDED' ? (
         <p className="notice" style={{ margin: 0 }}>
-          {status === 'REFUNDED' ? 'Cancelled and refunded.' : cancelledBy === 'PATIENT' ? 'You cancelled this booking. Any payment is being refunded.' : 'This booking was cancelled.'}
+          {status === 'REFUNDED' ? <T>Cancelled and refunded.</T> : cancelledBy === 'PATIENT' ? <T>You cancelled this booking. Any payment is being refunded.</T> : <T>This booking was cancelled.</T>}
         </p>
       ) : null}
 
 
       {['COMPLETED', 'NO_SHOW', 'CANCELLED', 'REFUNDED'].includes(status) && kind !== 'INSTANT' && doctorId ? (
-        <Link className="btn block" href={`/doctors/${doctorId}`}>Book this doctor again</Link>
+        <Link className="btn block" href={`/doctors/${doctorId}`}><T>Book this doctor again</T></Link>
       ) : null}
 
-      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Cancel this visit?">
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Cancel this visit?" heading={<T>Cancel this visit?</T>}>
         <CancelForm paid={!!opts?.paid} busy={busy} onKeep={() => setLeaving(false)} onCancel={(reason) => void cancel(reason)} />
       </Sheet>
       {moving && doctorId ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
@@ -144,12 +144,12 @@ function CancelForm({ paid, busy, onKeep, onCancel }: { paid: boolean; busy: boo
   const [why, setWhy] = useState<string | null>(null);
   return (
     <div className="stack">
-      <p>{paid ? 'Your bKash payment goes back to the same number, usually within 3 working days.' : 'Your time is given to another patient.'}</p>
+      <p>{paid ? <T>Your bKash payment goes back to the same number, usually within 3 working days.</T> : <T>Your time is given to another patient.</T>}</p>
       <div className="why" role="group" aria-label="Why are you cancelling? You can skip this.">
         {WHY.map((w) => <button key={w} type="button" aria-pressed={why === w} onClick={() => { haptic(); setWhy(why === w ? null : w); }}>{w}</button>)}
       </div>
-      <button type="button" className="btn danger block" disabled={busy} onClick={() => onCancel(why)}>{busy ? 'Cancelling…' : 'Cancel visit'}</button>
-      <button type="button" className="btn block" onClick={onKeep}>Keep it</button>
+      <button type="button" className="btn danger block" disabled={busy} onClick={() => onCancel(why)}>{busy ? <T>Cancelling…</T> : <T>Cancel visit</T>}</button>
+      <button type="button" className="btn block" onClick={onKeep}><T>Keep it</T></button>
     </div>
   );
 }
@@ -164,7 +164,7 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
   if (rating) {
     return (
       <div className="visit-card">
-        <h2 className="visit-h">Your rating</h2>
+        <h2 className="visit-h"><T>Your rating</T></h2>
         <span className="rate" role="img" aria-label={`${rating} of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} on={n <= rating} />)}</span>
         {review ? <span className="muted small">“{review}”</span> : null}
       </div>
@@ -186,7 +186,7 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
   return (
     <div className="visit-card">
       <div>
-        <h2 className="visit-h">How was {doctorName ?? 'your visit'}?</h2>
+        <h2 className="visit-h"><Bi bn="ডাক্তার কেমন লাগল?" en={`How was ${doctorName ?? 'your visit'}?`} /></h2>
         <p className="muted small" aria-live="polite">{SAY[stars] || 'Your stars help other patients choose.'}</p>
       </div>
       <div className="rate" role="radiogroup" aria-label="Rating">
@@ -197,7 +197,7 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
       {stars ? (
         <>
           <textarea className="input" maxLength={500} rows={2} aria-label="Anything to add?" placeholder="Anything to add? You can skip this" value={text} onChange={(e) => setText(e.target.value)} />
-          <button className="btn primary block" type="button" disabled={busy} onClick={() => void send()}>{busy ? 'Sending…' : 'Send rating'}</button>
+          <button className="btn primary block" type="button" disabled={busy} onClick={() => void send()}>{busy ? <T>Sending…</T> : <T>Send rating</T>}</button>
         </>
       ) : null}
     </div>
@@ -229,10 +229,10 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
   }
 
   return (
-    <Sheet open onClose={onClose} title="Pick a new time">
+    <Sheet open onClose={onClose} title="Pick a new time" heading={<T>Pick a new time</T>}>
       <div className="stack">
         {error ? <p className="error">{error.message}</p> : null}
-        {slots && !days.length ? <p className="notice">No other free times this week.</p> : null}
+        {slots && !days.length ? <p className="notice"><T>No other free times this week.</T></p> : null}
         {days.length ? (
           <div className="day-strip" role="tablist" aria-label="Day">
             {days.map((d) => (
@@ -246,7 +246,7 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
         ) : null}
         {day ? partsOf(day.slots).map((p) => (
           <div key={p.name} className="time-part">
-            <span className="muted small">{p.name}</span>
+            <span className="muted small"><T line>{p.name}</T></span>
             <div className="time-grid" role="radiogroup" aria-label={p.name}>
               {p.slots.map((s) => (
                 <button key={s.start} type="button" role="radio" aria-checked={slot?.start === s.start} className={`time-chip${slot?.start === s.start ? ' on' : ''}`} onClick={() => setSlot(s)}>
@@ -257,7 +257,7 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
           </div>
         )) : null}
         <button className="btn primary block" type="button" disabled={!slot || busy} onClick={() => void save()}>
-          {busy ? 'Moving…' : slot ? `Move to ${dayName(slot.start)}, ${fmtTime(slot.start)}` : 'Choose a time'}
+          {busy ? <T>Moving…</T> : slot ? <Bi bn="এই সময়ে নিন" en={`Move to ${dayName(slot.start)}, ${fmtTime(slot.start)}`} /> : <T>Choose a time</T>}
         </button>
       </div>
     </Sheet>

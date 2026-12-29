@@ -330,7 +330,7 @@ function MedicineInput({ value, fresh, onPick, onChange }: { value: string; fres
 
 let nextKey = 1;
 
-export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: (sent?: Sent) => void; showNotes?: boolean }) {
+export function Composer({ b, me, lastRx, photos, onDone, showNotes = true, handwritten }: { b: Booking; me?: DoctorMe; lastRx: Rx | null; photos: number; onDone: (sent?: Sent) => void; showNotes?: boolean; handwritten?: React.ReactNode }) {
   // Shared with the floating note taker and saved to the server as the doctor types, so nothing is lost.
   const draft = useVisitDraft(b.id);
   const { rx, notes, setRx, setNotes } = draft;
@@ -523,6 +523,8 @@ export function Composer({ b, me, lastRx, photos, onDone, showNotes = true }: { 
       ) : null}
       <p className="muted small" style={{ margin: 0 }}>Our pharmacy sells over-the-counter medicines only. Prescription-only medicines print on the ℞ for the patient to buy at a licensed pharmacy.</p>
 
+      {handwritten}
+
       <label className="field">
         <span>Advice</span>
         <textarea className="input" rows={3} maxLength={1000} placeholder="Diet, rest, warning signs…" value={rx.advice} onChange={(e) => setRx({ ...rx, advice: e.target.value })} />
@@ -683,7 +685,7 @@ export interface CareContext {
   kiosk: { organization: { name: string; code: string } | null; patientName: string | null; memberId: string | null } | null;
 }
 
-const ageOf = (dob: string) => {
+export const ageOf = (dob: string) => {
   const d = new Date(dob);
   const n = new Date();
   return n.getFullYear() - d.getFullYear() - (n < new Date(n.getFullYear(), d.getMonth(), d.getDate()) ? 1 : 0);

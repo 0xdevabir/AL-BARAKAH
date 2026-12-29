@@ -614,7 +614,7 @@ export function PhoneCode({ api, consultationId }: { api: ApiClient; consultatio
 }
 
 /** The code a patient scans to carry their prescription and follow-ups away on their own phone. */
-export function QrCard({ api, path, title = 'Take your prescription with you', text }: { api: ApiClient; path: string; title?: string; text?: string }) {
+export function QrCard({ api, path, title = 'Take your prescription with you', heading, text }: { api: ApiClient; path: string; title?: string; /** More than plain text, e.g. in two languages. */ heading?: React.ReactNode; text?: React.ReactNode }) {
   const { data, error } = useQuery<{ url: string; qrSvg: string }>(path, () => api.get(path), { staleMs: 3_600_000 });
   if (error) return null;
   return (
@@ -623,7 +623,7 @@ export function QrCard({ api, path, title = 'Take your prescription with you', t
         {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
       </div>
       <div className="stack" style={{ gap: 8 }}>
-        <h2>{title}</h2>
+        <h2>{heading ?? title}</h2>
         <p>{text ?? 'Scan with your phone camera to open this prescription, the scanned pages and your follow-up call. No app or sign-in needed.'}</p>
         {data ? (
           <div className="row wrap" style={{ gap: 8 }}>

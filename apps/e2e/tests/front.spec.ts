@@ -18,7 +18,7 @@ for (const [size, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
     const doctor = await demoDoctor(page);
 
     await page.goto(STORE);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('See a doctor from home');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('See a doctor from home');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing sticks out sideways').toBeLessThanOrEqual(0);
     await page.getByRole('link', { name: 'See all doctors' }).click();
     await expect(page).toHaveURL(`${STORE}/doctors`);
@@ -30,14 +30,14 @@ for (const [size, viewport] of [['phone', { width: 390, height: 844 }], ['deskto
     await expect(page.getByRole('heading', { level: 1, name: doctor.name })).toBeVisible();
     await expect(page).toHaveTitle(/Dr\. Demo Rahman, General Physician/);
     await shot(page, `${size}-doctor`);
-    await page.getByRole('link', { name: 'Doctors', exact: true }).first().click();
+    await page.getByRole('link', { name: /Doctors$/ }).first().click();
     await expect(page).toHaveURL(`${STORE}/doctors`);
     await card.locator('a.dc-head').click();
 
     // A free time opens the booking sheet with that time chosen.
     await page.locator('.dp-times button').last().click();
     const sheet = page.getByRole('dialog');
-    const go = sheet.getByRole('button', { name: /^Continue with/ });
+    const go = sheet.getByRole('button', { name: /Continue with/ });
     await expect(go).toBeEnabled();
     const label = await go.innerText();
     await shot(page, `${size}-booking`);
@@ -109,13 +109,13 @@ test('the opening plays once, gets out of the way, and every service can be reac
   await expect.poll(opening, { timeout: 7000 }).toBe(false);
   await expect(page.locator('.ht-main')).toBeInViewport({ ratio: 1 });
 
-  // The arrow brings the services up; each card can be scrolled to and its button is on top, not under the next card.
+  // The arrow brings the services up; each one can be scrolled to and tapped, with nothing on top of it.
   await page.getByRole('link', { name: 'See our services' }).click();
   await expect(page.locator('#ht-services')).toBeInViewport();
-  for (const name of [/^(See who is free|Start a video call)$/, 'Choose a doctor', 'My consultations', 'Send a photo', 'Order medicines']) {
-    await page.locator('.ht-cards').getByRole('link', { name }).click({ trial: true });
+  for (const name of [/(Talk to a doctor now|See a doctor on video)/, 'Book a time', 'My prescriptions', 'Order medicines', 'Send a photo']) {
+    await page.locator('.ht-tiles').getByRole('link', { name }).click({ trial: true });
   }
-  await page.locator('.ht-cards').getByRole('link', { name: 'Send a photo' }).click();
+  await page.locator('.ht-tiles').getByRole('link', { name: 'Send a photo' }).click();
   await expect(page).toHaveURL(`${STORE}/prescription`);
 
   await page.goto(STORE);

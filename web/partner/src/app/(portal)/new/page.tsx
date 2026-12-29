@@ -1,7 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, RED_FLAGS, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, CameraShot, confirmAction, haptic, invalidate, uploadVisitPhoto } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, Bi, bnOf, CameraShot, confirmAction, haptic, invalidate, T, uploadVisitPhoto } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -31,12 +31,15 @@ const DAYS: Record<Triage['duration'], number> = { TODAY: 1, DAYS: 3, WEEK: 7, L
 /** A half-filled form is wiped when the patient walks away, so the next one never sees it. */
 const IDLE_MS = 3 * 60_000;
 const WARN_S = 20;
+/** A choice already carries both names, so the line under it stays in Bangla: four lines on a card are too many to read. */
+const Hint = ({ children }: { children: string }) => <small lang="bn">{bnOf(children) ?? children}</small>;
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 const nth = (i: number) => ({ '--i': i }) as React.CSSProperties;
 
 /**
  * The kiosk's own screen for one patient: who they are, a picture, five short questions, then straight to the search
  * for a doctor. One thing per screen, big targets, no navigation to wander into. Their own face travels along the rail
- * towards the doctor as they go. Nothing to pay here.
+ * towards the doctor as they go. Every word is in Bangla and English. Nothing to pay here.
  */
 export default function NewVisitPage() {
   const me = useMe();
@@ -129,7 +132,7 @@ export default function NewVisitPage() {
   }, [step]);
 
   async function stop() {
-    if (d === start || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true }))) leave();
+    if (d === start || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true, both: true }))) leave();
   }
   function go(to: number) {
     clearTimeout(soon.current);
@@ -186,8 +189,8 @@ export default function NewVisitPage() {
     }
   }
 
-  const bad = (k: string) => (tried && problems[k] ? <small key={tried} className="error nudge" role="alert">{problems[k]}</small> : null);
-  const say = (text: string) => (tried && !ok[at] ? <p key={tried} className="error nudge" role="alert">{text}</p> : null);
+  const bad = (k: string) => (tried && problems[k] ? <small key={tried} className="error nudge" role="alert">{k === 'memberId' ? <Bi bn={`${bnOf(org.memberIdLabel) ?? org.memberIdLabel} লিখুন`} en={problems[k]} /> : <T>{problems[k]}</T>}</small> : null);
+  const say = (text: string) => (tried && !ok[at] ? <p key={tried} className="error nudge" role="alert" ref={intoView}><T>{text}</T></p> : null);
   const good = (k: string, filled: unknown) => (filled && !problems[k] ? '' : undefined);
   const label = busy ? 'Sending to doctors'
     : at === 'photo' ? (d.photo ? 'Use this picture' : 'Skip the picture')
@@ -207,32 +210,32 @@ export default function NewVisitPage() {
           <Face name={d.name} photo={step > PHOTO ? preview : null} className="rail-face" />
           <span className={`rail-doc${busy ? ' near' : ''}`}><Stethoscope /></span>
         </div>
-        <button type="button" className="kiosk-x" disabled={busy} onClick={() => void stop()}>Cancel</button>
+        <button type="button" className="kiosk-x" disabled={busy} onClick={() => void stop()}><T>Cancel</T></button>
       </header>
 
       <form className="kiosk-main" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
         <div className="kiosk-body" key={at} ref={body}>
           {at === 'info' ? (
             <>
-              <h1 tabIndex={-1}>{start.name ? `Welcome back, ${start.name.split(/\s+/)[0]}` : 'Tell us who you are'}</h1>
-              {start.name ? <p className="kiosk-lead">Check that this is still right, then go on.</p> : null}
+              <h1 tabIndex={-1}>{start.name ? <Bi bn={`আবার স্বাগতম, ${start.name.split(/\s+/)[0]}`} en={`Welcome back, ${start.name.split(/\s+/)[0]}`} /> : <T>Tell us who you are</T>}</h1>
+              {start.name ? <p className="kiosk-lead"><T>Check that this is still right, then go on.</T></p> : null}
               <div className="kiosk-form">
-                <label className="field wide" data-ok={good('name', d.name)}>Full name
+                <label className="field wide" data-ok={good('name', d.name)}><T line>Full name</T>
                   <input className="input" value={d.name} onChange={(e) => set('name', e.target.value)} maxLength={80} autoComplete="off" autoFocus={!start.name} />{bad('name')}
                 </label>
-                <label className="field" data-ok={good('phone', d.phone)}>Mobile number
+                <label className="field" data-ok={good('phone', d.phone)}><T line>Mobile number</T>
                   <input className="input" type="tel" inputMode="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} placeholder="01712 345678" autoComplete="off" />{bad('phone')}
                 </label>
-                <label className="field" data-ok={good('memberId', d.memberId.trim())}><span>{org.memberIdLabel}{org.memberIdRequired ? '' : <small> (optional)</small>}</span>
+                <label className="field" data-ok={good('memberId', d.memberId.trim())}><span><T line>{org.memberIdLabel}</T>{org.memberIdRequired ? '' : <small> <T line>(optional)</T></small>}</span>
                   <input className="input" value={d.memberId} onChange={(e) => set('memberId', e.target.value)} maxLength={40} autoComplete="off" />{bad('memberId')}
                 </label>
-                <label className="field" data-ok={good('age', d.age)}>Age
+                <label className="field" data-ok={good('age', d.age)}><T line>Age</T>
                   <input className="input" inputMode="numeric" value={d.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 3))} autoComplete="off" />{bad('age')}
                 </label>
-                <div className="field" data-ok={good('sex', d.sex)}>Sex
+                <div className="field" data-ok={good('sex', d.sex)}><T line>Sex</T>
                   <div className="kiosk-three" role="radiogroup" aria-label="Sex">
                     {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
-                      <button key={v} type="button" role="radio" aria-checked={d.sex === v} onClick={() => { set('sex', v); haptic('light'); }}>{v === 'MALE' ? 'Male' : v === 'FEMALE' ? 'Female' : 'Other'}</button>
+                      <button key={v} type="button" role="radio" aria-checked={d.sex === v} onClick={() => { set('sex', v); haptic('light'); }}><T>{v === 'MALE' ? 'Male' : v === 'FEMALE' ? 'Female' : 'Other'}</T></button>
                     ))}
                   </div>{bad('sex')}
                 </div>
@@ -242,20 +245,20 @@ export default function NewVisitPage() {
 
           {at === 'photo' ? (
             <div className="kiosk-photo">
-              <h1 tabIndex={-1}>{d.photo ? 'Happy with this picture?' : `Look at the camera, ${first}`}</h1>
-              <p className="kiosk-lead">{d.photo ? 'Only the doctor and this centre see it.' : 'Press the round button. The picture is taken after three seconds, so the doctor knows who they are talking to.'}</p>
+              <h1 tabIndex={-1}>{d.photo ? <T>Happy with this picture?</T> : <Bi bn={`${first}, ক্যামেরার দিকে তাকান`} en={`Look at the camera, ${first}`} />}</h1>
+              {d.photo ? <p className="kiosk-lead"><T>Only the doctor and this centre see it.</T></p> : null}
               <CameraShot value={d.photo} onShot={(b) => set('photo', b)} />
             </div>
           ) : null}
 
           {at === 'area' ? (
             <>
-              <h1 tabIndex={-1}>What is bothering you?</h1>
+              <h1 tabIndex={-1}><T>What is bothering you?</T></h1>
               <div className="kiosk-choices" role="radiogroup" aria-label="What is bothering you?">
                 {areas.map((a, i) => (
                   <button key={a.key} type="button" role="radio" style={nth(i)} aria-checked={d.area === a.key} onClick={() => answer({ area: a.key, symptoms: d.area === a.key ? d.symptoms : [] })}>
                     <span className="area-glyph" style={{ '--hue': AREA_HUE[a.key] } as React.CSSProperties}><AreaIcon area={a.key} /></span>
-                    <span><strong>{a.label}</strong><small>{a.hint}</small></span>
+                    <span><strong><T>{a.label}</T></strong><Hint>{a.hint}</Hint></span>
                     <Tick />
                   </button>
                 ))}
@@ -268,15 +271,15 @@ export default function NewVisitPage() {
             <>
               <div className="kiosk-area">
                 <span className="area-glyph" style={{ '--hue': AREA_HUE[d.area] } as React.CSSProperties}><AreaIcon area={d.area} /></span>
-                <b>{careArea(d.area).label}</b>
+                <b><T line>{careArea(d.area).label}</T></b>
               </div>
-              <h1 tabIndex={-1}>Tap everything you feel</h1>
+              <h1 tabIndex={-1}><T>Tap everything you feel</T></h1>
               <div className="kiosk-pills">
                 {careArea(d.area).symptoms.map((s, i) => (
-                  <button key={s} type="button" style={nth(i)} aria-pressed={d.symptoms.includes(s)} onClick={() => { set('symptoms', toggle(d.symptoms, s)); haptic('light'); }}><Tick />{s}</button>
+                  <button key={s} type="button" style={nth(i)} aria-pressed={d.symptoms.includes(s)} onClick={() => { set('symptoms', toggle(d.symptoms, s)); haptic('light'); }}><Tick /><T>{s}</T></button>
                 ))}
               </div>
-              <label className="field"><span>Something else? <small>(optional)</small></span>
+              <label className="field"><span><T line>Something else?</T> <small><T line>(optional)</T></small></span>
                 <input className="input" value={d.note} maxLength={500} onChange={(e) => set('note', e.target.value)} autoComplete="off" />
               </label>
               {say('Tap at least one thing you feel, or write it.')}
@@ -285,12 +288,12 @@ export default function NewVisitPage() {
 
           {at === 'since' ? (
             <>
-              <h1 tabIndex={-1}>How long have you felt this?</h1>
+              <h1 tabIndex={-1}><T>How long have you felt this?</T></h1>
               <div className="kiosk-choices two" role="radiogroup" aria-label="How long have you felt this?">
                 {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k, i) => (
                   <button key={k} type="button" role="radio" style={nth(i)} aria-checked={d.duration === k} onClick={() => answer({ duration: k })}>
                     <span className="days" aria-hidden="true">{Array.from({ length: 14 }, (_, n) => <i key={n} className={n < DAYS[k] ? 'on' : undefined} style={{ '--n': n } as React.CSSProperties} />)}</span>
-                    <strong>{DURATION_LABEL[k]}</strong>
+                    <strong><T>{DURATION_LABEL[k]}</T></strong>
                     <Tick />
                   </button>
                 ))}
@@ -301,12 +304,12 @@ export default function NewVisitPage() {
 
           {at === 'bad' ? (
             <>
-              <h1 tabIndex={-1}>How bad is it now?</h1>
+              <h1 tabIndex={-1}><T>How bad is it now?</T></h1>
               <div className="kiosk-choices three" role="radiogroup" aria-label="How bad is it now?">
                 {(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k, i) => (
                   <button key={k} type="button" role="radio" style={nth(i)} data-level={k} aria-checked={d.severity === k} onClick={() => answer({ severity: k })}>
                     <svg className="mood" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path className="eyes" d="M17 19v2M31 19v2" /><path d={MOUTH[k]} /></svg>
-                    <span><strong>{SEVERITY_LABEL[k]}</strong><small>{SEVERITY_HINT[k]}</small></span>
+                    <span><strong><T>{SEVERITY_LABEL[k]}</T></strong><Hint>{SEVERITY_HINT[k]}</Hint></span>
                     <Tick />
                   </button>
                 ))}
@@ -317,19 +320,20 @@ export default function NewVisitPage() {
 
           {at === 'danger' ? (
             <>
-              <h1 tabIndex={-1}>Is any of this happening right now?</h1>
+              <h1 tabIndex={-1}><T>Is any of this happening right now?</T></h1>
               <div className="kiosk-pills danger">
                 {RED_FLAGS.map((f, i) => (
-                  <button key={f} type="button" style={nth(i)} aria-pressed={d.redFlags.includes(f)} onClick={() => { set('redFlags', toggle(d.redFlags, f)); setAck(false); haptic('light'); }}><Tick />{f}</button>
+                  <button key={f} type="button" style={nth(i)} aria-pressed={d.redFlags.includes(f)} onClick={() => { set('redFlags', toggle(d.redFlags, f)); setAck(false); haptic('light'); }}><Tick /><T>{f}</T></button>
                 ))}
               </div>
               {d.redFlags.length ? (
                 <div className="np-alarm" role="alert" ref={showAlarm}>
-                  <strong>This may be an emergency. Tell the staff here now.</strong>
-                  <span>Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An online call cannot examine or treat this.</span>
+                  <strong><T>This may be an emergency. Tell the staff here now.</T></strong>
+                  <span lang="bn"><a href="tel:999">৯৯৯</a> নম্বরে কল করুন, বা কাছের হাসপাতালের জরুরি বিভাগে যান। অনলাইন কলে এর চিকিৎসা হয় না।</span>
+                  <span className="np-en">Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An online call cannot examine or treat this.</span>
                   <label>
                     <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                    <span>Staff know. Find a doctor for advice while help is arranged.</span>
+                    <span><T>Staff know. Find a doctor for advice while help is arranged.</T></span>
                   </label>
                 </div>
               ) : null}
@@ -337,20 +341,20 @@ export default function NewVisitPage() {
             </>
           ) : null}
 
-          {error ? <p className="notice bad" role="alert">{error}</p> : null}
-          {!org.isActive ? <p className="notice bad">This desk is paused, so new {noun}s cannot be sent.</p> : null}
+          {error ? <p className="notice bad" role="alert"><T>{error}</T></p> : null}
+          {!org.isActive ? <p className="notice bad"><Bi bn="এই ডেস্ক এখন বন্ধ আছে, তাই নতুন রোগী পাঠানো যাবে না।" en={`This desk is paused, so new ${noun}s cannot be sent.`} /></p> : null}
         </div>
 
         <footer className="kiosk-foot">
-          <button type="button" className="kiosk-back" disabled={busy} onClick={back}>Back</button>
-          <button type="submit" className={`kiosk-next${busy ? ' busy' : ''}`} disabled={busy || !org.isActive}><span key={label}>{label}</span></button>
+          <button type="button" className="kiosk-back" disabled={busy} onClick={back}><T>Back</T></button>
+          <button type="submit" className={`kiosk-next${busy ? ' busy' : ''}${at === 'photo' && !d.photo ? ' quiet' : ''}`} disabled={busy || !org.isActive}><span key={label}><T>{label}</T></span></button>
         </footer>
       </form>
 
       {closing !== null ? (
         <div className="kiosk-idle" role="alertdialog" aria-label="Are you still there?">
           <b style={{ '--left': closing / WARN_S } as React.CSSProperties}>{closing}</b>
-          <span><strong>Are you still there?</strong><small>Your answers will be cleared. Touch the screen to keep going.</small></span>
+          <span><strong><T>Are you still there?</T></strong><small><T>Your answers will be cleared. Touch the screen to keep going.</T></small></span>
         </div>
       ) : null}
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
+import { haptic, hasPoint, invalidate, type LatLng, LocationPicker, MapView, type PickedLocation, type Place, T, toast } from '@albarakah/ui';
 import { formatTk } from '@albarakah/domain';
-import { haptic, hasPoint, invalidate, type LatLng, LocationPicker, MapView, type PickedLocation, type Place, toast } from '@albarakah/ui';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 
@@ -94,11 +94,11 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
     return (
       <div className="stack composer">
         <ol className="composer-steps" aria-label="Steps">
-          <li className="on">Pin your door</li>
-          <li>Details</li>
+          <li className="on"><T>Pin your door</T></li>
+          <li><T>Details</T></li>
         </ol>
         <LocationPicker value={pin} near={near} autoLocate={!pin} onChange={setDraftPin} />
-        <button className="btn primary block" type="button" disabled={!draftPin} onClick={confirmPin}>Confirm location</button>
+        <button className="btn primary block" type="button" disabled={!draftPin} onClick={confirmPin}><T>Confirm location</T></button>
         <button
           className="btn ghost block small"
           type="button"
@@ -107,7 +107,7 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
             setStep('details');
           }}
         >
-          Type the address instead
+          <T>Type the address instead</T>
         </button>
       </div>
     );
@@ -116,19 +116,19 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
   return (
     <form className="stack composer" onSubmit={(e) => void save(e)}>
       <ol className="composer-steps" aria-label="Steps">
-        <li className="done" onClick={() => setStep('pin')}>Pin your door</li>
-        <li className="on">Details</li>
+        <li className="done" onClick={() => setStep('pin')}><T>Pin your door</T></li>
+        <li className="on"><T>Details</T></li>
       </ol>
 
       {pin ? (
         <button type="button" className="composer-map" onClick={() => setStep('pin')} aria-label="Move the pin">
           <MapView still recenter={false} zoom={16} center={pin} pins={[{ id: 'home', kind: 'home', point: pin }]} style={{ height: 140 }} />
-          <span className="composer-map-cta">Move pin</span>
+          <span className="composer-map-cta"><T>Move pin</T></span>
         </button>
       ) : (
         <button type="button" className="composer-nopin" onClick={() => setStep('pin')}>
           <strong>{skipped ? 'No pin on the map' : 'Add a map pin'}</strong>
-          <span className="muted small">Riders find you faster with a pin. Tap to add one.</span>
+          <span className="muted small"><T>Riders find you faster with a pin. Tap to add one.</T></span>
         </button>
       )}
 
@@ -138,11 +138,11 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
         ))}
       </div>
       <label className="field">
-        <span>Label</span>
+        <span><T>Label</T></span>
         <input className="input" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} required maxLength={40} />
       </label>
       <label className="field">
-        <span>House, road and area</span>
+        <span><T>House, road and area</T></span>
         <textarea className="input" value={d.line} placeholder="House 12, Road 5, Block C, Mirpur 10" onChange={(e) => setD({ ...d, line: e.target.value })} required minLength={3} maxLength={200} />
       </label>
       <label className="field">
@@ -155,14 +155,14 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
         {zone ? <span className="muted small">Delivery fee {formatTk(zone.deliveryFeePoisha)}</span> : null}
       </label>
       <label className="field">
-        <span>Phone for the rider</span>
+        <span><T>Phone for the rider</T></span>
         <input className="input" type="tel" inputMode="tel" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} required />
       </label>
       <label className="field">
-        <span>Directions <span className="muted small">(optional)</span></span>
+        <span><T>Directions</T> <span className="muted small">(না দিলেও চলে, optional)</span></span>
         <input className="input" value={d.notes} placeholder="Gate colour, landmark, floor" maxLength={200} onChange={(e) => setD({ ...d, notes: e.target.value })} />
       </label>
-      <button className="btn primary block" disabled={busy || !zoneId}>{busy ? 'Saving…' : initial ? 'Save changes' : 'Save address'}</button>
+      <button className="btn primary block" disabled={busy || !zoneId}>{busy ? <T>Saving…</T> : initial ? <T>Save changes</T> : <T>Save address</T>}</button>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import { formatTk } from '@albarakah/domain';
-import { Count, Link } from '@albarakah/ui';
+import { Count, Link, T } from '@albarakah/ui';
 import type { ReactNode } from 'react';
 
 export interface SlipLine { key: string; name: string; note?: string; qty: number; poisha: number; href?: string }
@@ -10,7 +10,7 @@ export function OrderSlip({ title, lines, fees, totalPoisha, totalLabel = 'Total
 }) {
   return (
     <section className="slip" aria-label={title}>
-      <h2>{title}</h2>
+      <h2><T>{title}</T></h2>
       {lines.length ? (
         <ul>
           {lines.map((l) => {
@@ -21,9 +21,9 @@ export function OrderSlip({ title, lines, fees, totalPoisha, totalLabel = 'Total
       ) : null}
       <dl>
         {fees.map((f) => (
-          <div key={f.label}><dt>{f.label}</dt><dd>{f.was ? <s className="muted">{formatTk(f.was)}</s> : null} {f.poisha || !f.was ? formatTk(f.poisha) : 'Free'}</dd></div>
+          <div key={f.label}><dt><T line>{f.label}</T></dt><dd>{f.was ? <s className="muted">{formatTk(f.was)}</s> : null} {f.poisha || !f.was ? formatTk(f.poisha) : <T line>Free</T>}</dd></div>
         ))}
-        <div className="slip-total"><dt>{totalLabel}</dt><dd><Count still to={totalPoisha} format={formatTk} /></dd></div>
+        <div className="slip-total"><dt><T line>{totalLabel}</T></dt><dd><Count still to={totalPoisha} format={formatTk} /></dd></div>
       </dl>
       {children}
     </section>

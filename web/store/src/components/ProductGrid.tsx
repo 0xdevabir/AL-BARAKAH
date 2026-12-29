@@ -1,6 +1,6 @@
 'use client';
 
-import { EmptyState, Icon, Link } from '@albarakah/ui';
+import { Bi, EmptyState, Icon, Link, T } from '@albarakah/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Medicine } from '@/lib/cart';
@@ -105,7 +105,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
       <div className="empty stack">
         <p>{error}</p>
         <button className="btn" type="button" onClick={() => void run()}>
-          Retry
+          <T>Retry</T>
         </button>
       </div>
     );
@@ -126,11 +126,11 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
       <div className="none" aria-busy={stale} style={stale ? { opacity: 0.55 } : undefined}>
         <EmptyState
           icon="search"
-          title={stale ? 'Searching…' : q ? `We don’t have “${q}” yet` : 'Nothing in this group yet'}
+          title={stale ? <T>Searching…</T> : q ? <Bi bn={`“${q}” এখন নেই`} en={`We don’t have “${q}” yet`} /> : <T>Nothing in this group yet</T>}
           action={(
             <span className="none-do">
-              <Link className="btn primary" href={`/requests${q ? `?name=${encodeURIComponent(q)}` : ''}`}><Icon name="bell" size={18} />Ask us to get it</Link>
-              <Link className="btn" href="/prescription"><Icon name="rx" size={18} />Send a prescription</Link>
+              <Link className="btn primary" href={`/requests${q ? `?name=${encodeURIComponent(q)}` : ''}`}><Icon name="bell" size={18} /><T>Ask us to get it</T></Link>
+              <Link className="btn" href="/prescription"><Icon name="rx" size={18} /><T>Send a prescription</T></Link>
             </span>
           )}
         >
@@ -152,7 +152,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
           <>
             <p className="error">{error}</p>
             <button className="btn" type="button" onClick={() => void run(true)}>
-              Retry
+              <T>Retry</T>
             </button>
           </>
         ) : null}
@@ -160,7 +160,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
           <>
             {pageNo < AUTO_PAGES ? <span ref={sentinel} className="sentinel" /> : null}
             <button className="btn" type="button" disabled={loading} onClick={() => void run(true)}>
-              Load more
+              <T>Load more</T>
             </button>
           </>
         ) : null}

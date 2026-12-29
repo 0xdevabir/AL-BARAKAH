@@ -1,6 +1,7 @@
 'use client';
 
-import { Icon, Link, SearchField } from '@albarakah/ui';
+import { Bi, Icon, Link, SearchField, T } from '@albarakah/ui';
+import { CATEGORY_BN } from '@/lib/categories';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -50,23 +51,23 @@ function SearchInner() {
 
   return (
     <div className="page wide">
-      <h1 className="title">Pharmacy</h1>
+      <h1 className="title"><T>Pharmacy</T></h1>
       <div className="search-head">
         <SearchField value={q} onChange={setQ} placeholder="Search by brand or generic name" />
         {categories.length > 0 ? (
           <div className="chips" ref={chips}>
             <Link className={`btn small${!category ? ' primary' : ''}`} href={chipHref('')}>
-              All
+              <T line>All</T>
             </Link>
             {categories.map((c) => (
               <Link key={c.id} className={`btn small${category === c.slug ? ' primary' : ''}`} href={chipHref(c.slug)}>
-                <CategoryIcon slug={c.slug} />{c.name}
+                <CategoryIcon slug={c.slug} />{CATEGORY_BN[c.slug] ? <Bi line bn={CATEGORY_BN[c.slug]} en={c.name} /> : c.name}
               </Link>
             ))}
           </div>
         ) : null}
       </div>
-      {!appliedQ.trim() ? <p className="hint muted">Popular right now. Type a name to search every medicine.</p> : null}
+      {!appliedQ.trim() ? <p className="hint muted"><T>Popular right now. Type a name to search every medicine.</T></p> : null}
       <div className="results">
         <ProductGrid q={appliedQ} category={category} />
       </div>
@@ -74,11 +75,11 @@ function SearchInner() {
         <div className="group more-help">
           <Link className="chev" href={`/requests?name=${encodeURIComponent(appliedQ.trim())}`}>
             <span className="row-ic" data-hue="amber"><Icon name="pill" size={19} /></span>
-            <span className="grow"><strong>Not the one you need?</strong><small>Ask us to get it for you</small></span>
+            <span className="grow"><strong><T>Not the one you need?</T></strong><small><T>Ask us to get it for you</T></small></span>
           </Link>
           <Link className="chev" href="/prescription">
             <span className="row-ic" data-hue="green"><Icon name="rx" size={19} /></span>
-            <span className="grow"><strong>Have a prescription?</strong><small>Send a photo and we pack it</small></span>
+            <span className="grow"><strong><T>Have a prescription?</T></strong><small><T>Send a photo and we pack it</T></small></span>
           </Link>
         </div>
       ) : null}
@@ -88,7 +89,7 @@ function SearchInner() {
 
 export default function SearchPage() {
   return (
-    <Suspense fallback={<div className="page muted">Loading…</div>}>
+    <Suspense fallback={<div className="page muted"><T>Loading…</T></div>}>
       <SearchInner />
     </Suspense>
   );

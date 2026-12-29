@@ -1,7 +1,7 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { CallPanel, ChatPanel, confirmAction, DocPages, fmtDate, fmtDay, fmtTime, haptic, invalidate, printPage, QrCard, SkeletonList, toast, useCall, plural } from '@albarakah/ui';
+import { Bi, CallPanel, ChatPanel, confirmAction, DocPages, fmtDate, fmtDay, fmtTime, haptic, invalidate, printPage, QrCard, SkeletonList, T, toast, useCall, plural } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -77,7 +77,7 @@ export default function SessionPage() {
   const photo = kept.current;
 
   async function cancel() {
-    if (!(await confirmAction({ title: 'Take this patient off the board?', message: 'Doctors will no longer see the request.', confirm: 'Cancel request', destructive: true }))) return;
+    if (!(await confirmAction({ title: 'Cancel this request?', message: 'Doctors will no longer see it.', confirm: 'Cancel request', destructive: true, both: true }))) return;
     setBusy(true);
     try {
       await api.post(`/partner/sessions/${id}/cancel`);
@@ -127,7 +127,7 @@ export default function SessionPage() {
   ) : null;
   const hasRx = !!rx?.items.length || s.rxPhotos.length > 0;
   const panel = s.doctor && (stage === 'live' || (stage === 'done' && call.phase !== 'idle')) ? (
-    <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText="The doctor calls you here. You can also call them." />
+    <CallPanel call={call} consultationId={id} peerName={s.doctor.name} peerPhoto={s.doctor.photoUrl} canCall={s.callOpen} size="big" idleText={<T>The doctor calls you here. You can also call them.</T>} />
   ) : null;
 
   return (
@@ -141,13 +141,13 @@ export default function SessionPage() {
         <section className={`finish no-print${justDone ? ' fresh' : ''}`}>
           <span className="finish-mark"><Face name={s.patientName} photo={photo} className="sess-me" /><Tick /></span>
           <span className="grow">
-            <h1>All done, {first}</h1>
-            <p>{hasRx ? 'Take the prescription with you: print it, or scan the code with a phone.' : 'The doctor has finished this visit. No medicine was prescribed.'}</p>
+            <h1><Bi bn={`দেখানো শেষ, ${first}`} en={`All done, ${first}`} /></h1>
+            <p><T>{hasRx ? 'Take the prescription with you: print it, or scan the code with a phone.' : 'The doctor has finished this visit. No medicine was prescribed.'}</T></p>
           </span>
           <span className="finish-do">
             {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn ghost">Profile</Link> : null}
-            <button type="button" className="btn" onClick={() => printPage()}>Print</button>
-            <button type="button" className="btn primary" onClick={() => goTo('close', () => router.push('/desk'))}>Next {noun.toLowerCase()}</button>
+            <button type="button" className="btn" onClick={() => printPage()}><T>Print</T></button>
+            <button type="button" className="btn primary" onClick={() => goTo('close', () => router.push('/desk'))}><Bi bn="পরের জন" en={`Next ${noun.toLowerCase()}`} /></button>
           </span>
         </section>
       ) : (
@@ -159,19 +159,19 @@ export default function SessionPage() {
               <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(', ')}</small>
             </span>
             {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">Profile</Link> : null}
-            <span className={`stage-chip ${stage}`}>{STAGE_LABEL[stage]}</span>
+            <span className={`stage-chip ${stage}`}><T line>{STAGE_LABEL[stage]}</T></span>
           </div>
 
           {step >= 0 ? (
             <ol className="sess-steps">
-              {STEPS.map((t, i) => <li key={t} className={i < step ? 'done' : i === step ? 'on' : undefined}><i />{t}</li>)}
+              {STEPS.map((t, i) => <li key={t} className={i < step ? 'done' : i === step ? 'on' : undefined}><i /><T>{t}</T></li>)}
             </ol>
           ) : null}
 
           {stage === 'live' && s.doctor ? <DoctorLine d={s.doctor} /> : null}
 
-          {stage === 'missed' ? <p className="sess-note">The doctor marked this call as missed. Send the {noun.toLowerCase()} again from the desk if they still need care.</p> : null}
-          {stage === 'cancelled' ? <p className="sess-note">This request was cancelled.</p> : null}
+          {stage === 'missed' ? <p className="sess-note"><Bi bn="ডাক্তার কল দিয়ে কাউকে পাননি। এখনো দরকার হলে ডেস্ক থেকে আবার শুরু করুন।" en={`The doctor marked this call as missed. Send the ${noun.toLowerCase()} again from the desk if they still need care.`} /></p> : null}
+          {stage === 'cancelled' ? <p className="sess-note"><T>This request was cancelled.</T></p> : null}
         </section>
       )}
 
@@ -253,8 +253,8 @@ export default function SessionPage() {
             <QrCard
               api={api}
               path={`/partner/sessions/${id}/share`}
-              title={`Hand the ${noun.toLowerCase()} their prescription`}
-              text={`They scan this with their phone camera to keep the prescription, scanned pages and ${s.nextCall ? 'their follow-up call' : 'any follow-up call'} on their own phone. No app or sign-in needed. It is printed on the slip too.`}
+              heading={<Bi bn="প্রেসক্রিপশন ফোনে নিন" en="Take the prescription on your phone" />}
+              text={<Bi bn="ফোনের ক্যামেরা দিয়ে এই কোড স্ক্যান করুন। প্রেসক্রিপশন আর ফলো-আপ কল আপনার ফোনেই থাকবে। কোনো অ্যাপ বা লগইন লাগবে না।" en="Scan this code with your phone camera. The prescription and any follow-up call stay on your phone. No app or sign-in needed." />}
             />
             {s.nextCall ? (
               <p className="notice" style={{ margin: 0 }}>

@@ -31,3 +31,5 @@ export { Count } from './Count.js';
 export { useFlip } from './useFlip.js';
 export { CodeBoxes } from './CodeBoxes.js';
 export { type Note, NoteDays } from './Notes.js';
+export { Bi, bnNum, T } from './Bi.js';
+export { bnOf } from './bn.js';

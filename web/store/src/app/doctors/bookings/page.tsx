@@ -1,6 +1,6 @@
 'use client';
 
-import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, glide, Link, Segmented, Skeleton, SkeletonList, statusLabel, statusTone } from '@albarakah/ui';
+import { DoctorPhoto, DoctorPortrait, EmptyState, fmtTime, glide, Link, Segmented, Skeleton, SkeletonList, statusLabel, statusTone, T } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Glyph } from '@/components/Glyph';
@@ -51,12 +51,12 @@ export default function BookingsPage() {
 
   return (
     <div className="page visits stack screen">
-      <h1 className="title">Your visits</h1>
+      <h1 className="title"><T>Your visits</T></h1>
       <Segmented
         label="Visits"
         value={tab}
         onChange={setTab}
-        options={[{ value: 'upcoming', label: 'Coming up', badge: upcoming.length || undefined }, { value: 'past', label: 'Past visits' }]}
+        options={[{ value: 'upcoming', label: <T>Coming up</T>, badge: upcoming.length || undefined }, { value: 'past', label: <T>Past visits</T> }]}
       />
       {error && !rows ? <p className="error" role="alert">{error.message}</p> : null}
       {pending ? <><Skeleton h={190} r={26} /><SkeletonList rows={2} /></> : null}
@@ -68,8 +68,8 @@ export default function BookingsPage() {
             {later.length ? <ul className="visit-list">{later.map((r) => <VisitRow key={r.id} r={r} now={now} />)}</ul> : null}
           </>
         ) : (
-          <EmptyState icon={<Glyph name="calendar" size={26} />} title="Nothing coming up" action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
-            Book a doctor and the call shows up here.
+          <EmptyState icon={<Glyph name="calendar" size={26} />} title={<T>Nothing coming up</T>} action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
+            <T>Book a doctor and the call shows up here.</T>
           </EmptyState>
         )
       ) : null}
@@ -80,8 +80,8 @@ export default function BookingsPage() {
             <ul className="visit-list">{list.map((r) => <VisitRow key={r.id} r={r} now={now} />)}</ul>
           </section>
         )) : (
-          <EmptyState icon={<Glyph name="rx" size={26} />} title="No past visits" action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
-            Every visit and its prescription is kept here.
+          <EmptyState icon={<Glyph name="rx" size={26} />} title={<T>No past visits</T>} action={<Link className="btn primary" href="/doctors">Find a doctor</Link>}>
+            <T>Every visit and its prescription is kept here.</T>
           </EmptyState>
         )
       ) : null}
@@ -114,10 +114,10 @@ function NextVisit({ r, now }: { r: Row; now: number }) {
         <strong>{who(r).name}</strong>
         <small>{r.doctor?.specialty ?? 'Instant visit'}{r.patientName ? `, for ${r.patientName}` : ''}</small>
         <span className="visit-next-when">
-          {instant ? (ready ? 'Your doctor is here' : 'You are next in line') : `${dayName(r.startsAt, now)}, ${fmtTime(r.startsAt)}`}
-          {instant ? null : <small>{r.status === 'HOLD' ? 'Waiting for your payment' : ms <= 0 ? 'Happening now' : `Starts in ${countdown(ms)}`}</small>}
+          {instant ? (ready ? <T>Your doctor is here</T> : <T>You are next in line</T>) : `${dayName(r.startsAt, now)}, ${fmtTime(r.startsAt)}`}
+          {instant ? null : <small>{r.status === 'HOLD' ? <T line>Waiting for your payment</T> : ms <= 0 ? <T line>Happening now</T> : `Starts in ${countdown(ms)}`}</small>}
         </span>
-        <span className={`btn small${ready || r.status === 'HOLD' ? ' primary' : ''}`}>{ready ? 'Join the call' : r.status === 'HOLD' ? 'Finish booking' : 'Open'}</span>
+        <span className={`btn small${ready || r.status === 'HOLD' ? ' primary' : ''}`}>{ready ? <T>Join the call</T> : r.status === 'HOLD' ? <T>Finish booking</T> : <T>Open</T>}</span>
       </span>
     </Link>
   );
@@ -134,7 +134,7 @@ function VisitRow({ r, now }: { r: Row; now: number }) {
           <small>{dayName(r.startsAt, now)}, {fmtTime(r.startsAt)}{r.patientName ? `, for ${r.patientName}` : ''}</small>
           <small>{r.doctor?.specialty ?? CHANNEL[r.channel].label}</small>
         </span>
-        {r.status === 'COMPLETED' ? (r.prescribedAt ? <span className="visit-has"><Glyph name="rx" size={18} />Prescription</span> : null) : <span className={`chip ${r.status === 'CONFIRMED' ? 'ok' : statusTone(r.status)}`}>{statusLabel(r.status)}</span>}
+        {r.status === 'COMPLETED' ? (r.prescribedAt ? <span className="visit-has"><Glyph name="rx" size={18} /><T>Prescription</T></span> : null) : <span className={`chip ${r.status === 'CONFIRMED' ? 'ok' : statusTone(r.status)}`}>{statusLabel(r.status)}</span>}
         <span className="chev" aria-hidden="true" />
       </Link>
     </li>

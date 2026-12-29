@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
+import { bnNum, T } from './Bi.js';
+import { type FaceBox, faceFinder, type Fit, fitOf } from './face.js';
 import { haptic, toast } from './feedback.js';
 
 /**
@@ -24,9 +26,13 @@ async function send(api: ApiClient, blob: Blob): Promise<string> {
   return key;
 }
 
-/** Square JPEG, 720 px: enough for the doctor to see a face or a rash, quick on mobile data. */
-async function square(src: CanvasImageSource, w: number, h: number, mirror: boolean): Promise<Blob> {
-  const side = Math.min(w, h);
+/** Square JPEG, up to 720 px: enough for the doctor to see a face or a rash, quick on mobile data. With a face in it, the square is cut around the face. */
+async function square(src: CanvasImageSource, w: number, h: number, mirror: boolean, face?: FaceBox | null): Promise<Blob> {
+  const full = Math.min(w, h);
+  const side = face ? full * Math.min(1, Math.max(0.55, face.size * 2.5)) : full;
+  const within = (middle: number, room: number) => Math.min(room - side, Math.max(0, middle - side / 2));
+  const left = within(w / 2 + (face ? face.x - 0.5 : 0) * full, w);
+  const top = within(h / 2 + (face ? face.y - 0.5 : 0) * full, h);
   const out = Math.min(720, side);
   const c = document.createElement('canvas');
   c.width = c.height = out;
@@ -35,15 +41,26 @@ async function square(src: CanvasImageSource, w: number, h: number, mirror: bool
     g.translate(out, 0);
     g.scale(-1, 1);
   }
-  g.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+  g.drawImage(src, left, top, side, side, 0, 0, out, out);
   const b = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/jpeg', 0.86));
   if (!b) throw new Error('The picture could not be saved.');
   return b;
 }
 
+/** What to do now, for each place the face can be. "blind" is a browser where the finder could not start. */
+const GUIDE: Record<Fit | 'blind', string> = {
+  none: 'Put your face inside the line. The picture takes itself.', far: 'Come a little closer', near: 'Move back a little', side: 'Move your face to the middle', good: 'Very good, stay still',
+  blind: 'Look at the camera, then press the button',
+};
+const LOOK_MS = 170;
+/** Looks in a row before the count starts, and before it stops because the face has gone. */
+const SETTLED = 3;
+const LOST = 4;
+
 /**
- * Takes the patient's picture with this device's own camera: live view, 3-2-1, then keep or retake. Without a camera
- * or permission it offers the system photo picker instead. `value` is the kept picture.
+ * Takes the patient's picture with this device's own camera. It watches for a face, says how to stand, and once the
+ * face is in place counts 3-2-1 and takes it by itself; the button is there for when that does not work. Without a
+ * camera or permission it offers the system photo picker instead. `value` is the kept picture.
  */
 export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: Blob | null) => void }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -55,6 +72,12 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
   const [flash, setFlash] = useState(false);
   const [facing, setFacing] = useState<'user' | 'environment'>('user');
   const [many, setMany] = useState(false);
+  const [fit, setFit] = useState<Fit | 'blind'>('none');
+  /** Nothing was taken for a while: the button steps forward. */
+  const [slow, setSlow] = useState(false);
+  const face = useRef<FaceBox | null>(null);
+  /** Who started the count. Only one that started by itself stops when the face goes. */
+  const by = useRef<'face' | 'hand' | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,7 +123,7 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
     setFlash(true);
     setTimeout(() => setFlash(false), 260);
     haptic('success');
-    onShot(await square(v, v.videoWidth, v.videoHeight, facing === 'user'));
+    onShot(await square(v, v.videoWidth, v.videoHeight, facing === 'user', face.current));
   }, [facing, onShot]);
 
   useEffect(() => {
@@ -111,6 +134,48 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
     }, 800);
     return () => clearTimeout(t);
   }, [count, shoot]);
+
+  const watching = !has && state === 'ready';
+  useEffect(() => {
+    if (!watching) return;
+    let off = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    face.current = null;
+    setFit('none');
+    setSlow(false);
+    const late = setTimeout(() => setSlow(true), 9_000);
+    // A breath first, so "Take it again" does not fire while the hand is still on the button.
+    const opened = Date.now() + 1_200;
+    faceFinder().then((find) => {
+      if (off) return;
+      let good = 0;
+      let bad = 0;
+      timer = setInterval(() => {
+        if (!video.current) return;
+        const f = find(video.current);
+        const now = fitOf(f);
+        if (f) face.current = f;
+        if (now === 'good') { good++; bad = 0; } else { bad++; good = 0; }
+        if (bad >= LOST) {
+          face.current = f;
+          if (by.current === 'face') { by.current = null; setCount(0); }
+        }
+        // One missed look is a blink, not a move.
+        if (now === 'good' || bad >= 2) setFit(now);
+        if (good >= SETTLED && !by.current && Date.now() > opened) {
+          by.current = 'face';
+          setCount(3);
+        }
+      }, LOOK_MS);
+    }).catch(() => { if (!off) { setFit('blind'); setSlow(true); } });
+    return () => {
+      off = true;
+      by.current = null;
+      clearTimeout(late);
+      clearInterval(timer);
+      setCount(0);
+    };
+  }, [watching, facing]);
 
   async function picked(f: File | undefined) {
     if (picker.current) picker.current.value = '';
@@ -126,28 +191,29 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
 
   return (
     <div className="cam">
-      <div className={`cam-view${facing === 'user' ? ' mirror' : ''}`} data-state={value ? 'taken' : state}>
+      {watching ? <p className="cam-say" role="status" data-fit={fit}><T>{by.current === 'face' && count ? GUIDE.good : GUIDE[fit]}</T></p> : null}
+      <div className={`cam-view${facing === 'user' ? ' mirror' : ''}`} data-state={value ? 'taken' : state} data-fit={watching ? fit : undefined}>
         {preview
           // eslint-disable-next-line @next/next/no-img-element -- local preview
           ? <img src={preview} alt="The picture just taken" />
           : state === 'none'
-            ? <p>{why}</p>
+            ? <p><T>{why}</T></p>
             : <video ref={video} playsInline muted aria-label="Camera view" />}
         {!value && state === 'ready' ? <span className="cam-guide" aria-hidden="true" /> : null}
-        {!value && state === 'starting' ? <p>Opening the camera…</p> : null}
-        {count ? <b className="cam-count" key={count} role="status">{count}</b> : null}
+        {!value && state === 'starting' ? <p><T>Opening the camera…</T></p> : null}
+        {count ? <b className="cam-count" key={count} lang="bn" aria-hidden="true">{bnNum(count)}</b> : null}
         {flash ? <span className="cam-flash" aria-hidden="true" /> : null}
       </div>
       <input ref={picker} type="file" hidden accept="image/*" capture="user" onChange={(e) => void picked(e.target.files?.[0])} />
       <div className="cam-actions">
         {value ? (
-          <button type="button" className="btn" onClick={() => onShot(null)}>Take it again</button>
+          <button type="button" className="btn" onClick={() => onShot(null)}><T line>Take it again</T></button>
         ) : state === 'none' ? (
-          <button type="button" className="btn primary" onClick={() => picker.current?.click()}>Add a photo</button>
+          <button type="button" className="btn primary" onClick={() => picker.current?.click()}><T line>Add a photo</T></button>
         ) : (
           <>
-            <button type="button" className="cam-shutter" aria-label="Take the picture" disabled={state !== 'ready' || count > 0} onClick={() => setCount(3)}><i /></button>
-            {many ? <button type="button" className="btn small ghost cam-flip" disabled={count > 0} onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}>Switch camera</button> : null}
+            <button type="button" className={`btn small ${slow ? 'primary' : 'ghost'}`} disabled={state !== 'ready' || count > 0} onClick={() => { by.current = 'hand'; setCount(3); }}><T line>Take the picture</T></button>
+            {many ? <button type="button" className="btn small ghost cam-flip" disabled={count > 0} onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))}><T line>Switch camera</T></button> : null}
           </>
         )}
       </div>

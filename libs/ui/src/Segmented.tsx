@@ -11,7 +11,7 @@ export function Segmented<T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string; badge?: number }[];
+  options: { value: T; label: React.ReactNode; badge?: number }[];
   label: string;
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value));

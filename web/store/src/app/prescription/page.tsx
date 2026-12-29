@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon, Link } from '@albarakah/ui';
+import { Icon, Link, T } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AddressPicks, TimePicks, useDelivery } from '@/components/Delivery';
@@ -48,12 +48,12 @@ export default function PrescriptionOrderPage() {
   if (ready && !user) {
     return (
       <div className="page stack">
-        <h1 className="title">Order by prescription</h1>
+        <h1 className="title"><T>Order by prescription</T></h1>
         <section className="rx-hero">
           <span className="rx-glyph" aria-hidden="true"><Icon name="rx" size={34} /></span>
-          <h2>Snap your prescription, we do the rest</h2>
-          <p className="muted">Our pharmacist reads it, packs every medicine and calls you with the price. Pay when it arrives.</p>
-          <Link className="btn primary" href="/login?next=/prescription">Sign in to upload</Link>
+          <h2><T>Snap your prescription, we do the rest</T></h2>
+          <p className="muted"><T>Our pharmacist reads it, packs every medicine and calls you with the price. Pay when it arrives.</T></p>
+          <Link className="btn primary" href="/login?next=/prescription"><T>Sign in to upload</T></Link>
         </section>
       </div>
     );
@@ -61,20 +61,20 @@ export default function PrescriptionOrderPage() {
 
   return (
     <div className="page stack">
-      <h1 className="title">Order by prescription</h1>
-      <p className="muted">Upload a clear photo. A pharmacist fills the order and calls you to confirm before packing. Cash on delivery.</p>
+      <h1 className="title"><T>Order by prescription</T></h1>
+      <p className="muted"><T>Upload a clear photo. A pharmacist fills the order and calls you to confirm before packing. Cash on delivery.</T></p>
 
       <RxUpload up={up} />
 
-      <h2 className="section-title">Deliver to</h2>
+      <h2 className="section-title"><T>Deliver to</T></h2>
       {d.error ? <p className="error" role="alert">{d.error}</p> : null}
       <AddressPicks d={d} />
 
-      <h2 className="section-title">When</h2>
+      <h2 className="section-title"><T>When</T></h2>
       <TimePicks d={d} />
 
       <label className="field">
-        <span>Notes for the pharmacist</span>
+        <span><T>Notes for the pharmacist</T></span>
         <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="e.g. only the first page, 7 days of each" />
       </label>
 
@@ -87,9 +87,9 @@ export default function PrescriptionOrderPage() {
       {error ? <p className="error" role="alert">{error}</p> : null}
 
       <div className="dock">
-        <span className="grow muted small">We confirm the price by phone. You pay cash on delivery.</span>
+        <span className="grow muted small"><T>We confirm the price by phone. You pay cash on delivery.</T></span>
         <button className="btn primary" type="button" disabled={!canPlace} onClick={() => void place()}>
-          {busy ? 'Sending…' : 'Send order'}
+          {busy ? <T>Sending…</T> : <T>Send order</T>}
         </button>
       </div>
     </div>

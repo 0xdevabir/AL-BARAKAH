@@ -1,10 +1,17 @@
 'use client';
 
-import { toast } from '@albarakah/ui';
+import { Bi, Icon, type IconName, toast } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
 
-const LABEL: Record<string, string> = { CUSTOMER: 'Customer', RIDER: 'Rider', DOCTOR: 'Doctor', PARTNER: 'Partner', KIOSK: 'Kiosk', ADMIN: 'Admin' };
+const LABEL: Record<string, { en: string; bn: string; icon: IconName }> = {
+  CUSTOMER: { en: 'Customer', bn: 'রোগী', icon: 'person' },
+  DOCTOR: { en: 'Doctor', bn: 'ডাক্তার', icon: 'stetho' },
+  RIDER: { en: 'Rider', bn: 'রাইডার', icon: 'bike' },
+  PARTNER: { en: 'Partner', bn: 'সেন্টার', icon: 'building' },
+  KIOSK: { en: 'Kiosk', bn: 'কিয়স্ক', icon: 'mobile' },
+  ADMIN: { en: 'Admin', bn: 'অ্যাডমিন', icon: 'lock' },
+};
 
 /** One-tap sign-in to each demo account the server allows; renders nothing when demo sign-in is off. */
 export function QuickDemo() {
@@ -15,7 +22,7 @@ export function QuickDemo() {
   useEffect(() => {
     api
       .get<{ roles: string[] }>('/auth/demo-accounts')
-      .then((r) => setRoles((r.roles ?? []).filter((x) => x in LABEL)))
+      .then((r) => setRoles(Object.keys(LABEL).filter((x) => r.roles?.includes(x))))
       .catch(() => setRoles([]));
   }, [api]);
 
@@ -33,15 +40,16 @@ export function QuickDemo() {
   }
 
   return (
-    <div className="stack" style={{ gap: 10, marginTop: 8 }}>
-      <p className="group-label">Quick demo sign-in</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+    <section className="qd" aria-labelledby="qd-h">
+      <h2 id="qd-h"><Bi bn="এক চাপে ঢুকুন" en="Quick sign-in for testing, no password" /></h2>
+      <div className="qd-roles">
         {roles.map((r) => (
-          <button key={r} type="button" className="btn block" disabled={!!busy} onClick={() => void signIn(r)}>
-            {busy === r ? 'Signing in…' : `Demo ${LABEL[r]}`}
+          <button key={r} type="button" className="qd-role" data-role={r} disabled={!!busy} aria-busy={busy === r || undefined} aria-label={`Demo ${LABEL[r]!.en}`} onClick={() => void signIn(r)}>
+            <span aria-hidden="true"><Icon name={LABEL[r]!.icon} size={24} /></span>
+            <Bi bn={LABEL[r]!.bn} en={LABEL[r]!.en} />
           </button>
         ))}
       </div>
-    </div>
+    </section>
   );
 }
