@@ -1,13 +1,14 @@
 /* The store's own Bangla and English pieces. The shared ones are in @albarakah/ui/bangla.css. */
-:root { --font: Geist, 'Anek Bangla', system-ui, sans-serif; --marigold: #ffc02e; --coral: #d8392b; --leaf: #0b6b4b; }
+:root { --font: Geist, 'Anek Bangla', system-ui, sans-serif; --leaf: #0b6b4b; }
 
 /* —— quick sign-in, for testing —— */
-.qd { padding: 18px; border-radius: 26px; background: var(--marigold); color: #1c1503; }
-.qd h2 { margin: 0 0 14px; font-size: 1.6rem; }
-.qd h2 > .bi .bi-en { font-size: 0.58em; color: #4a3800; }
-.qd-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.qd-role { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 68px; padding: 10px 12px; border: 0; border-radius: 18px; background: #fff; color: var(--ink); font: inherit; font-size: 1.12rem; text-align: left; cursor: pointer; transition: transform 0.3s var(--ease), background-color 0.2s var(--ease); }
-.qd-role:hover { background: #fff6df; }
+.qd { padding-top: 18px; border-top: 1px solid var(--line); }
+.qd h2 { margin: 0 0 12px; font-size: 1rem; }
+.qd h2 .bi-en { color: var(--muted); }
+.qd-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
+.qd-role { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 10px 4px; border: 0; border-radius: 16px; background: none; color: var(--ink); font: inherit; font-size: 1rem; text-align: center; cursor: pointer; transition: transform 0.3s var(--ease), background-color 0.2s var(--ease); }
+.qd-role .bi { gap: 0; justify-items: center; line-height: 1.2; }
+.qd-role:hover { background: var(--surface); }
 .qd-role:active { transform: scale(0.97); }
 .qd-role:disabled { cursor: wait; }
 .qd-role:disabled:not([aria-busy]) { opacity: 0.55; }
@@ -17,7 +18,6 @@
 .qd-role[data-role='RIDER'] { --c: #b3261c; }
 .qd-role[data-role='PARTNER'] { --c: #6a3fa0; }
 .qd-role .bi-en { color: var(--muted); }
-.qd-role:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @keyframes qd-wait { to { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .qd-role, .qd-role > span:first-child { animation: none !important; transition: none; } }
 
@@ -27,7 +27,14 @@
 .topbar-nav .bi-en { font-size: 0.72rem; }
 .area-chip .bi:not(.bi-line), .segmented .bi, .doc-sort .bi { gap: 0; justify-items: start; line-height: 1.15; }
 .area-chip .bi-bn { line-height: 1.25; }
-.login-head .title { font-size: clamp(2.2rem, 9vw, 2.9rem); }
+.login-head .title { font-size: clamp(2.1rem, 8vw, 2.7rem); }
+.login-main > .login-panel { gap: 20px; padding: clamp(20px, 5vw, 32px); border-radius: 28px; }
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+.login-blurb { display: grid; gap: 12px; margin-top: 4px; color: var(--muted); }
+.login-number { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; padding: 12px 14px; border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 1.1rem; }
+.login-number .link-btn { margin-left: auto; }
+.login-panel .field-row .link-btn .bi { justify-content: flex-end; text-align: right; }
+.link-btn.quiet { color: var(--muted); }
 
 .dock-say .bi-line, .slip dt .bi-line { gap: 0 0.4em; }
 .price-tag .bi, .slip .bi-line { align-items: baseline; }
@@ -39,14 +46,21 @@
 .flow-choices strong .bi { gap: 1px; }
 .flow-choices strong .bi-bn { font-size: 1.12em; }
 
-/* —— sign in: the same river morning as the front page —— */
-.login-screen .login-side { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(#58b7ea, #bfe6f8 62%); }
-.login-screen .login-side .sc-land { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: 44%; }
-.login-screen .login-side p > .bi { gap: 12px; }
-.login-screen .login-side p > .bi > .bi-bn { font-size: 1.15em; font-weight: 800; line-height: 1.2; }
-.login-side p .bi-en { font-size: 0.45em; font-weight: 600; }
-@media (max-width: 899px) { .login-screen .login-side { padding: 14px 16px 116px; } .login-screen .login-side .sc-land { height: 112px; } }
-@media (min-width: 900px) { .login-screen .login-side p { margin: 12px 0 auto; } .login-screen .login-side { justify-content: flex-start; min-height: 600px; } }
+/* —— sign in: the doctor and the cross from the front page, in the brand's blue —— */
+.login-screen .login-side { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(160deg, #0d6bcf, #084a94); color: #fff; }
+.login-side .login-cross { position: absolute; z-index: -1; right: -34px; top: 50%; width: 190px; translate: 0 -50%; fill: #fff; opacity: 0.13; }
+.login-screen .login-side .lockup svg { color: #fff; } .login-screen .login-side .lockup svg path { fill: #0b5cb5; }
+.login-side img { display: none; }
+.login-screen .login-side p > .bi { gap: 10px; }
+.login-screen .login-side p > .bi > .bi-bn { font-weight: 700; line-height: 1.2; }
+.login-side p .bi-en { color: #d8e8f8; font-size: 0.5em; font-weight: 500; }
+@media (max-width: 899px) { .login-screen .login-side { align-items: flex-start; padding: 22px 20px; } }
+@media (min-width: 900px) {
+  .login-screen .login-side { align-self: center; box-sizing: border-box; justify-content: flex-start; height: clamp(600px, 100dvh - 100px, 780px); }
+  .login-screen .login-side p { margin: 12px 0 auto; }
+  .login-side .login-cross { right: auto; left: 50%; top: auto; bottom: -96px; width: 540px; translate: -50% 0; }
+  .login-side img { position: absolute; z-index: -1; left: 50%; bottom: -3px; display: block; width: auto; max-width: none; height: 61%; translate: -50% 0; }
+}
 
 /* Words only a screen reader hears stay with their button, so a row that scrolls sideways does not grow around them. */
 :where(:has(> .sr-only)) { position: relative; }

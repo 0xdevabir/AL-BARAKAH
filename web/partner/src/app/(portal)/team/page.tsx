@@ -133,7 +133,7 @@ export default function TeamPage() {
             <span className="team-hello"><Face name={added.name} /><Tick /></span>
             <p>Tell {first} how to sign in the first time:</p>
             <ol>
-              <li>Open <b>barakabari.com/login</b> and choose <b>Create account</b>.</li>
+              <li>Open <b>barakabari.com/login</b>.</li>
               <li>Enter <b>{showPhone(added.phone)}</b> and the code we text to it.</li>
               <li>Choose a password. The portal opens by itself.</li>
             </ol>

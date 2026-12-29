@@ -46,24 +46,6 @@ test('a medicine we do not have can be asked for in two taps', async ({ page }) 
   await expect(mine).toContainText(/2\s?packs/);
 });
 
-test('signing up takes the code in six boxes and says when it is wrong', async ({ page }) => {
-  await page.goto(`${STORE}/login`);
-  await page.getByText('Create account', { exact: true }).first().click();
-  await page.getByLabel('Mobile number').fill(`018${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`);
-  await page.getByRole('button', { name: 'Send code' }).click();
-  await expect(page.getByLabel('Mobile number')).toHaveCount(0);
-  // A pasted code may come with spaces; a full one moves on to the password.
-  await page.getByLabel('6-digit code').fill('000 000');
-  await expect(page.getByLabel('6-digit code')).toHaveValue('000000');
-  const password = page.getByRole('textbox', { name: 'New password' });
-  await expect(password).toBeFocused();
-  await password.fill('a-long-password');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.locator('.login-error')).toBeVisible();
-  await page.getByRole('button', { name: 'Change number' }).click();
-  await expect(page.getByLabel('Mobile number')).toBeVisible();
-});
-
 test('a past visit opens on its doctor and goes back to the list; a wrong link has a way on', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

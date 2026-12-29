@@ -41,11 +41,11 @@ export function QuickDemo() {
 
   return (
     <section className="qd" aria-labelledby="qd-h">
-      <h2 id="qd-h"><Bi bn="এক চাপে ঢুকুন" en="Quick sign-in for testing, no password" /></h2>
+      <h2 id="qd-h"><Bi line bn="পরীক্ষার জন্য এক চাপে" en="Test accounts, one tap" /></h2>
       <div className="qd-roles">
         {roles.map((r) => (
           <button key={r} type="button" className="qd-role" data-role={r} disabled={!!busy} aria-busy={busy === r || undefined} aria-label={`Demo ${LABEL[r]!.en}`} onClick={() => void signIn(r)}>
-            <span aria-hidden="true"><Icon name={LABEL[r]!.icon} size={24} /></span>
+            <span aria-hidden="true"><Icon name={LABEL[r]!.icon} size={22} /></span>
             <Bi bn={LABEL[r]!.bn} en={LABEL[r]!.en} />
           </button>
         ))}

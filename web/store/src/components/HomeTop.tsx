@@ -2,17 +2,22 @@ import { formatTk } from '@albarakah/domain';
 import { Bi, bnNum, ChannelIcon, Link } from '@albarakah/ui';
 import { telHref } from '@/lib/tel';
 import { BrandLockup } from './BrandLockup';
-import { Land, Pond } from './Scene';
+import { Cross } from './Mark';
 
 /**
- * The opening: the sun comes up, the doctors step in, the words follow. It is switched on while the page is being read,
- * before the first paint, so nothing flashes; only on a real page load, once per visit.
+ * The opening. While the doctors' pictures load, the logo's cross draws itself in the middle of the screen; when they are
+ * ready the same cross grows into its place behind them. It is switched on while the page is being read, before the first
+ * paint, so nothing flashes; only on a real page load, once per visit, and it never waits longer than two seconds.
  */
 const OPENING = `(function(){try{
 if(scrollY>0||matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('bb-opened'))return;
 sessionStorage.setItem('bb-opened','1');
-var h=document.documentElement;h.dataset.open='';setTimeout(function(){delete h.dataset.open},2400);
-}catch(e){}})()`;
+var h=document.documentElement,r=document.querySelector('.ht-cross').getBoundingClientRect(),z=function(ms){return new Promise(function(ok){setTimeout(ok,ms)})};
+h.style.setProperty('--ox',innerWidth/2-r.left-r.width/2+'px');h.style.setProperty('--oy',innerHeight/2-r.top-r.height/2-26+'px');h.style.setProperty('--os',84/r.width);
+h.dataset.open='load';
+var ready=Promise.all([].map.call(document.querySelectorAll('.ht-docs img'),function(i){return i.decode().catch(function(){})}));
+Promise.all([z(1100),Promise.race([ready,z(2000)])]).then(function(){h.dataset.open='go';return z(2000)}).then(function(){delete h.dataset.open});
+}catch(e){delete document.documentElement.dataset.open}})()`;
 
 const DOCTORS = [
   { n: 1, w: [652, 1141], size: [1141, 1400] },
@@ -57,17 +62,15 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
   return (
     <div className="ht">
       <section className="ht-hero" aria-labelledby="fp-title">
-        <div className="ht-scene" aria-hidden="true">
-          <span className="ht-sun" />
-          <Land />
-        </div>
+        <Cross className="ht-cross" />
         <div className="ht-docs" role="img" aria-label="Three doctors in white coats">
           <Portrait n={1} /><Portrait n={3} /><Portrait n={2} />
         </div>
-        <Pond />
+        <span className="ht-floor" aria-hidden="true" />
+        <span className="ht-load" aria-hidden="true">BarakaBari</span>
         <div className="ht-in">
           <div className="ht-copy">
-            <div className="ht-brand"><BrandLockup size={30} tone="light" /></div>
+            <div className="ht-brand"><BrandLockup size={30} /></div>
             <h1 id="fp-title"><Bi bn={<>ঘরে বসেই <br />ডাক্তার দেখান</>} en="See a doctor from home" /></h1>
           </div>
           <div className="ht-go">

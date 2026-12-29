@@ -145,7 +145,7 @@ export class AuthService {
     const wrong = () => badRequest('INVALID_CREDENTIALS', 'Wrong mobile number or password');
     if (!user?.passwordHash) {
       await checkPassword(password, await DUMMY_HASH);
-      if (user) throw badRequest('NO_PASSWORD', 'This number has no password yet. Tap “First time here?” to verify it and set one.');
+      if (user) throw badRequest('NO_PASSWORD', 'This number has no password yet. Verify it with a code to set one.');
       throw wrong();
     }
     if (user.lockedUntil && user.lockedUntil > new Date()) {

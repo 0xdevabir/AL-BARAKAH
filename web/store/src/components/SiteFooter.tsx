@@ -5,7 +5,7 @@ import { telHref } from '@/lib/tel';
 const LINKS = [
   { title: 'See a doctor', bn: 'ডাক্তার দেখান', items: [['/doctors', 'All doctors', 'সব ডাক্তার'], ['/doctors?now=1', 'Talk to a doctor now', 'এখনই কথা বলুন'], ['/doctors/bookings', 'Your visits', 'আপনার ভিজিট']] },
   { title: 'Pharmacy', bn: 'ওষুধ', items: [['/search', 'Find a medicine', 'ওষুধ খুঁজুন'], ['/prescription', 'Upload a prescription', 'প্রেসক্রিপশন দিন'], ['/orders', 'My orders', 'আমার অর্ডার']] },
-  { title: 'Work with us', bn: 'আমাদের সাথে কাজ', items: [['/login', 'Doctor sign in', 'ডাক্তার লগইন'], ['/login', 'Medical centre sign in', 'সেন্টার লগইন'], ['/login', 'Rider sign in', 'রাইডার লগইন']] },
+  { title: 'Work with us', bn: 'আমাদের সাথে কাজ', items: [['/login', 'Doctors, centres and riders sign in', 'ডাক্তার, সেন্টার ও রাইডার লগইন']] },
 ] as const;
 
 /** The end of the public pages. The emergency line sits here so it is on every one of them. */

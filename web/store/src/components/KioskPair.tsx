@@ -1,8 +1,8 @@
 'use client';
 
-import { ApiError, haptic, T } from '@albarakah/ui';
+import { ApiError, Bi, haptic, T } from '@albarakah/ui';
 import { useRef, useState } from 'react';
-import { BrandLockup } from '@/components/BrandLockup';
+import { LoginFrame } from '@/components/LoginFrame';
 import { useApi } from '@/lib/api';
 
 const LENGTH = 8;
@@ -37,17 +37,14 @@ export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; on
   }
 
   return (
-    <div className="login-screen">
-      <header className="login-head">
-        <BrandLockup size={30} />
-        <h1 className="title">{state === 'done' ? <T>This device is ready</T> : <T>Set up a kiosk</T>}</h1>
-        <p className="muted">
-          {state === 'done' ? 'Opening your medical centre’s start screen.' : scanned
-            ? 'This device will become your medical centre’s kiosk, and patients will use it. Do this on the shared tablet, not on your own phone.'
-            : 'For a tablet or computer patients share at a medical centre. Your centre’s admin finds the code under Team.'}
-        </p>
-      </header>
-      <form className="login-panel" onSubmit={(e) => { e.preventDefault(); void pair(code); }}>
+    <LoginFrame
+      step={state === 'done' ? 'kiosk-done' : 'kiosk'}
+      title={state === 'done' ? <T>This device is ready</T> : <T>Set up a kiosk</T>}
+      blurb={state === 'done' ? <Bi bn="আপনার সেন্টারের শুরুর পাতা খুলছে।" en="Opening your medical centre’s start screen." /> : scanned
+            ? <Bi bn="এই যন্ত্রটি সেন্টারের কিয়স্ক হবে, রোগীরা ব্যবহার করবেন। নিজের ফোনে নয়, সেন্টারের ট্যাবলেটে করুন।" en="This device will become your medical centre’s kiosk, and patients will use it. Do this on the shared tablet, not on your own phone." />
+            : <Bi bn="সেন্টারে রোগীদের জন্য রাখা ট্যাবলেট বা কম্পিউটারে করুন। কোডটি সেন্টারের অ্যাডমিন Team পাতায় পাবেন।" en="For a tablet or computer patients share at a medical centre. Your centre’s admin finds the code under Team." />}
+    >
+      <form className="login-form" onSubmit={(e) => { e.preventDefault(); void pair(code); }}>
         <div className={`pair-code ${state}`}>
           <input
             ref={input} value={code} aria-label="Kiosk code, 8 letters and numbers" autoFocus={!scanned} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
@@ -61,8 +58,8 @@ export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; on
         <button type="submit" className="btn primary block" disabled={code.length !== LENGTH || state === 'busy' || state === 'done'}>
           {state === 'busy' ? 'Checking the code…' : state === 'done' ? 'Ready' : <T>Make this a kiosk</T>}
         </button>
-        {state === 'done' ? null : <div className="login-links"><button type="button" className="link-btn" onClick={onCancel}><T>Sign in with a phone number instead</T></button></div>}
+        {state === 'done' ? null : <div className="login-links"><button type="button" className="link-btn" data-back onClick={onCancel}><T>Sign in with a phone number instead</T></button></div>}
       </form>
-    </div>
+    </LoginFrame>
   );
 }

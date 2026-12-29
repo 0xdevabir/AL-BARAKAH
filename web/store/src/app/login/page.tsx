@@ -1,30 +1,28 @@
 'use client';
 
-import { ApiError, Bi, CodeBoxes, Icon, Segmented, T } from '@albarakah/ui';
+import { ApiError, Bi, bnNum, CodeBoxes, Icon, T } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { BrandLockup } from '@/components/BrandLockup';
 import { KioskPair } from '@/components/KioskPair';
-import { Land } from '@/components/Scene';
+import { LoginFrame } from '@/components/LoginFrame';
 import { QuickDemo } from '@/components/QuickDemo';
 import { useApi } from '@/lib/api';
 import { isPortalPath, portalHref, portalPath } from '@/lib/portal';
 
-/** login: phone + password. register / reset: the SMS code proves the number, then a password is set. */
-type Mode = 'login' | 'register' | 'reset';
+/**
+ * Everyone starts with their number. One we know goes on to its password; a new one is texted a code and chooses a
+ * password. 'reset' is the same code step for a number whose password was forgotten.
+ */
+type Step = 'number' | 'password' | 'register' | 'reset';
 
-const COPY: Record<Mode, { title: string; bn: string; blurb: string; blurbBn: string }> = {
-  login: { title: 'Sign in', bn: 'লগইন করুন', blurbBn: 'মোবাইল নম্বর আর পাসওয়ার্ড দিন।', blurb: 'Sign in with your mobile number and password.' },
-  register: { title: 'Create your account', bn: 'নতুন অ্যাকাউন্ট খুলুন', blurbBn: 'নম্বর যাচাইয়ের জন্য একবার কোড পাঠাব, তারপর পাসওয়ার্ড দেবেন।', blurb: 'We text a code once to verify your number, then you choose a password.' },
-  reset: { title: 'Reset password', bn: 'পাসওয়ার্ড বদলান', blurbBn: 'আপনার নম্বরে কোড পাঠাব, তারপর নতুন পাসওয়ার্ড দেবেন।', blurb: 'We text a code to your number so you can choose a new password.' },
-};
-
-/** Server errors that mean "you are on the wrong form": offer the right one in a tap. */
-const REDIRECTS: Record<string, { mode: Mode; label: string }> = {
-  ALREADY_REGISTERED: { mode: 'login', label: 'Sign in instead' },
-  NO_ACCOUNT: { mode: 'register', label: 'Create an account' },
-  NO_PASSWORD: { mode: 'register', label: 'Verify number and set a password' },
-  LOGIN_LOCKED: { mode: 'reset', label: 'Reset password' },
+/** What went wrong, in both languages, for the errors people meet while signing in. Others show the server's own words. */
+const SAY: Record<string, [bn: string, en: string]> = {
+  INVALID_CREDENTIALS: ['পাসওয়ার্ড ঠিক হয়নি। আবার দিন।', 'That password is not right. Try again.'],
+  LOGIN_LOCKED: ['অনেকবার ভুল হয়েছে। ১৫ মিনিট পরে চেষ্টা করুন, অথবা পাসওয়ার্ড বদলান।', 'Too many wrong passwords. Try again in 15 minutes, or reset your password.'],
+  OTP_INVALID: ['কোডটি ঠিক নয় বা সময় শেষ।', 'That code is wrong or has run out.'],
+  OTP_RATE_LIMITED: ['অনেকবার কোড চাওয়া হয়েছে। কয়েক মিনিট পরে চেষ্টা করুন।', 'Too many codes requested. Try again in a few minutes.'],
+  ACCOUNT_DISABLED: ['এই অ্যাকাউন্টটি বন্ধ আছে।', 'This account has been disabled.'],
+  OFFLINE: ['সংযোগ হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'Could not connect. Check your internet and try again.'],
 };
 
 const RESEND_AFTER = 30;
@@ -85,22 +83,23 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionReady, user]);
 
-  const [mode, setMode] = useState<Mode>('login');
+  const [step, setStep] = useState<Step>('number');
   const [phone, setPhone] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  /** The code already on its way, so going back and on again does not text a second one. */
+  const [texted, setTexted] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; code?: string } | null>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
   const normalized = normalizePhone(phone);
   const phoneInvalid = phoneTouched && phone.trim() !== '' && !normalized;
+  const withCode = step === 'register' || step === 'reset';
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -108,91 +107,97 @@ export default function LoginPage() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
-  useEffect(() => {
-    if (sent) codeRef.current?.focus();
-  }, [sent]);
-
-  function switchTo(next: Mode) {
-    setMode(next);
-    setSent(false);
+  function show(next: Step) {
+    setStep(next);
     setCode('');
     setPassword('');
     setShowPassword(false);
-    setCooldown(0);
     setError(null);
   }
 
-  async function run(fn: () => Promise<void>, fallback: string) {
+  async function run(fn: () => Promise<void>) {
     setBusy(true);
     setError(null);
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof ApiError ? { message: err.message, code: err.code } : { message: fallback });
+      setError(err instanceof ApiError ? { message: err.message, code: err.code } : { message: '', code: 'OFFLINE' });
     } finally {
       setBusy(false);
     }
   }
 
-  const signIn = () =>
-    run(async () => {
-      goOn(await api.login(normalized!, password), '/account');
-    }, 'Could not sign in. Check your connection and try again.');
+  async function text(purpose: 'register' | 'reset') {
+    await api.requestOtp(normalized!, purpose);
+    setTexted(`${purpose}:${normalized}`);
+    setCooldown(RESEND_AFTER);
+  }
 
-  const sendCode = () =>
+  /** The server texts a code only when the number is new, and says so when it already has a password. */
+  const findNumber = () =>
     run(async () => {
-      await api.requestOtp(normalized!, mode === 'reset' ? 'reset' : 'register');
-      setSent(true);
-      setCooldown(RESEND_AFTER);
-    }, 'Could not send the code. Try again in a moment.');
+      if (cooldown > 0 && texted === `register:${normalized}`) return show('register');
+      try {
+        await text('register');
+        show('register');
+      } catch (err) {
+        if (!(err instanceof ApiError && err.code === 'ALREADY_REGISTERED')) throw err;
+        show('password');
+      }
+    });
+
+  const forgot = () =>
+    run(async () => {
+      if (!(cooldown > 0 && texted === `reset:${normalized}`)) await text('reset');
+      show('reset');
+    });
+
+  const signIn = () => run(async () => goOn(await api.login(normalized!, password), '/account'));
 
   const finish = () =>
     run(async () => {
-      const u =
-        mode === 'register'
-          ? await api.register(normalized!, code, password, name.trim() || undefined)
-          : await api.resetPassword(normalized!, code, password);
-      goOn(u, '/account');
-    }, 'Could not verify the code.');
+      try {
+        goOn(
+          step === 'register'
+            ? await api.register(normalized!, code, password, name.trim() || undefined)
+            : await api.resetPassword(normalized!, code, password),
+          '/account',
+        );
+      } catch (err) {
+        if (err instanceof ApiError && err.code === 'ALREADY_REGISTERED') return show('password');
+        throw err;
+      }
+    });
 
   const verifyTwoFactor = () =>
     run(async () => {
       await api.totpVerify(code);
       goOn(api.user!, '/admin');
-    }, 'That code did not work. Enter the current code from your authenticator.');
+    });
 
   async function switchAccount() {
     await api.logout();
     twoFactorStarted.current = false;
     setTwoFactor(null);
-    setCode('');
-    setPassword('');
-    setError(null);
+    show('number');
   }
 
-  const ready =
-    !!normalized &&
-    (mode === 'login' ? password.length > 0 : !sent || (code.length === 6 && password.length >= 8));
+  const ready = !!normalized && (step === 'number' || (step === 'password' ? password.length > 0 : code.length === 6 && password.length >= 8));
 
   function submit() {
     setPhoneTouched(true);
     if (busy || !ready) return;
-    if (mode === 'login') void signIn();
-    else if (!sent) void sendCode();
+    if (step === 'number') void findNumber();
+    else if (step === 'password') void signIn();
     else void finish();
   }
 
-  const needsPassword = mode === 'login' || sent;
-  const redirect = error?.code ? REDIRECTS[error.code] : undefined;
-  const submitLabel = busy
-    ? <Bi bn="একটু অপেক্ষা করুন" en="Please wait…" />
-    : mode === 'login'
-      ? <Bi bn="লগইন" en="Sign in" />
-      : !sent
-        ? <Bi bn="কোড পাঠান" en="Send code" />
-        : mode === 'register'
-          ? <Bi bn="অ্যাকাউন্ট খুলুন" en="Create account" />
-          : <Bi bn="পাসওয়ার্ড সেভ করুন" en="Save new password" />;
+  const said = error?.code ? SAY[error.code] : undefined;
+  const problem = error ? (
+    <div className="login-error" role="alert">
+      <p>{said ? <Bi bn={said[0]} en={said[1]} /> : error.message}</p>
+    </div>
+  ) : null;
 
   if (kiosk !== null) {
     return (
@@ -207,19 +212,15 @@ export default function LoginPage() {
   if (twoFactor) {
     const { setup } = twoFactor;
     return (
-      <div className="login-screen">
-        <header className="login-head">
-          <BrandLockup size={30} />
-          <h1 className="title">{setup ? 'Set up two-step sign-in' : 'One more step'}</h1>
-          <p className="muted">
-            {setup
-              ? 'Admin accounts need an authenticator app. Add this key to it, then enter the 6-digit code it shows.'
-              : 'Open your authenticator app and enter the current code for BarakaBari.'}
-          </p>
-        </header>
-
+      <LoginFrame
+        step={setup ? 'setup' : 'totp'}
+        title={setup ? 'Set up two-step sign-in' : 'One more step'}
+        blurb={setup
+          ? 'Admin accounts need an authenticator app. Add this key to it, then enter the 6-digit code it shows.'
+          : 'Open your authenticator app and enter the current code for BarakaBari.'}
+      >
         <form
-          className="login-panel"
+          className="login-form"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -240,22 +241,14 @@ export default function LoginPage() {
               </div>
             </div>
           )}
-
           <label className="field">
             <Bi line bn="৬ সংখ্যার কোড" en="6-digit code" />
             <CodeBoxes value={code} onChange={setCode} autoFocus bad={!!error} />
           </label>
-
-          {error && (
-            <div className="login-error" role="alert">
-              <p>{error.message}</p>
-            </div>
-          )}
-
+          {problem}
           <button type="submit" className="btn primary block" disabled={busy || code.length !== 6}>
             {busy ? <T>Please wait…</T> : <T>Continue</T>}
           </button>
-
           <div className="login-links">
             {setup ? (
               <button type="button" className="link-btn" disabled={busy} onClick={() => setTwoFactor({ setup: null })}>
@@ -267,177 +260,152 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
-      </div>
+      </LoginFrame>
     );
   }
 
-  // The parcel on the picture gets further with every step that is done.
-  const step = sent ? 'code' : mode === 'reset' ? 'reset' : 'number';
+  const TITLE: Record<Step, React.ReactNode> = {
+    number: <Bi bn="লগইন করুন" en="Sign in" />,
+    password: <Bi bn="আবার স্বাগতম" en="Welcome back" />,
+    register: <Bi bn="নতুন অ্যাকাউন্ট" en="Create your account" />,
+    reset: <Bi bn="নতুন পাসওয়ার্ড দিন" en="Choose a new password" />,
+  };
 
   return (
-    <div className="login-screen two">
-      <aside className="login-side">
-        <BrandLockup size={30} />
-        <p><Bi bn="ডাক্তার ফোনে, ওষুধ দরজায়" en="A doctor on your phone, medicine at your door" /></p>
-        <Land />
-      </aside>
-      <div className="login-main">
-      {mode === 'login' ? <QuickDemo /> : null}
-      <header className="login-head" key={`${mode}${sent}`}>
-        <h1 className="title"><Bi bn={COPY[mode].bn} en={COPY[mode].title} /></h1>
-        <p className="muted">
-          {sent ? (
-            <>
-              <span lang="bn">কোড পাঠানো হয়েছে।</span> We sent a 6-digit code to <strong>{normalized}</strong>.{' '}
-              <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo(mode)}><T>Change number</T></button>
-            </>
-          ) : (
-            <Bi bn={COPY[mode].blurbBn} en={COPY[mode].blurb} />
-          )}
-        </p>
-      </header>
-
+    <LoginFrame
+      step={step}
+      title={TITLE[step]}
+      blurb={step === 'number' ? (
+        <Bi bn="মোবাইল নম্বর দিন। নতুন হলে অ্যাকাউন্টও এখানেই খুলবে।" en="Enter your mobile number. If you are new, this also opens your account." />
+      ) : (
+        <>
+          {withCode ? <Bi bn="এই নম্বরে ৬ সংখ্যার কোড পাঠিয়েছি।" en="We texted a 6-digit code to this number." /> : null}
+          <span className="login-number">
+            <Icon name="mobile" size={20} />
+            <strong>{`0${normalized?.slice(4)}`}</strong>
+            <button type="button" className="link-btn" data-back disabled={busy} onClick={() => show('number')}><T line>Change</T><span className="sr-only"> number</span></button>
+          </span>
+        </>
+      )}
+      foot={step === 'number' ? (
+        <div className="login-links">
+          <button type="button" className="link-btn quiet" onClick={() => { leaving.current = true; setKiosk(''); }}><Bi line bn="সেন্টারের কিয়স্ক চালু করুন" en="Set up a kiosk" /></button>
+        </div>
+      ) : null}
+    >
       <form
-        className="login-panel"
+        className="login-form"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
         }}
       >
-        {mode !== 'reset' && !sent && (
-          <Segmented
-            label="Sign in or create an account"
-            value={mode}
-            onChange={switchTo}
-            options={[
-              { value: 'login', label: <Bi bn="লগইন" en="Sign in" /> },
-              { value: 'register', label: <Bi bn="নতুন অ্যাকাউন্ট" en="Create account" /> },
-            ]}
-          />
-        )}
-
         <div className="login-step" key={step} data-step={step}>
-        {/* Kept on the page after the first step so password managers save the right number. */}
-        {sent ? <input className="sr-only" type="text" autoComplete="username" value={phone} readOnly tabIndex={-1} aria-hidden="true" /> : null}
-        {sent ? null : <label className="field">
-          <Bi line bn="মোবাইল নম্বর" en="Mobile number" />
-          <input
-            className="input"
-            type="tel"
-            value={phone}
-            placeholder="01XXXXXXXXX"
-            onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
-            onBlur={() => setPhoneTouched(true)}
-            inputMode="tel"
-            autoComplete={mode === 'login' ? 'username' : 'tel'}
-            autoFocus
-            maxLength={16}
-            aria-invalid={phoneInvalid || undefined}
-          />
-          {phoneInvalid && <span className="field-hint bad">সঠিক মোবাইল নম্বর দিন, যেমন 01712345678. Enter a Bangladeshi mobile number.</span>}
-        </label>}
+          {step === 'number' ? (
+            <label className="field">
+              <Bi line bn="মোবাইল নম্বর" en="Mobile number" />
+              <input
+                className="input"
+                type="tel"
+                value={phone}
+                placeholder="01XXXXXXXXX"
+                onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
+                onBlur={() => setPhoneTouched(true)}
+                inputMode="tel"
+                autoComplete="username"
+                autoFocus
+                maxLength={16}
+                aria-invalid={phoneInvalid || undefined}
+              />
+              {phoneInvalid && <span className="field-hint bad"><Bi bn="সঠিক মোবাইল নম্বর দিন, যেমন 01712345678।" en="Enter a Bangladeshi mobile number, like 01712345678." /></span>}
+            </label>
+          ) : (
+            // Kept on the page after the first step so password managers save the right number.
+            <input className="sr-only" type="text" autoComplete="username" value={phone} readOnly tabIndex={-1} aria-hidden="true" />
+          )}
 
-        {sent && (
-          <label className="field">
-            <Bi line bn="৬ সংখ্যার কোড" en="6-digit code" />
-            <CodeBoxes
-              inputRef={codeRef}
-              value={code}
-              bad={!!error && /CODE|OTP/.test(error.code ?? '')}
-              onChange={(v) => {
-                setCode(v);
-                if (v.length === 6) passwordRef.current?.focus();
-              }}
-            />
-          </label>
-        )}
+          {withCode && (
+            <label className="field">
+              <Bi line bn="৬ সংখ্যার কোড" en="6-digit code" />
+              <CodeBoxes
+                value={code}
+                autoFocus
+                bad={error?.code === 'OTP_INVALID'}
+                onChange={(v) => {
+                  setCode(v);
+                  if (v.length === 6) passwordRef.current?.focus();
+                }}
+              />
+            </label>
+          )}
 
-        {sent && mode === 'register' && (
-          <label className="field">
-            <Bi line bn="আপনার নাম" en="Your name (optional)" />
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
-          </label>
-        )}
-
-        {needsPassword && (
-          <div className="field">
-            <div className="field-row">
-              <label htmlFor="login-password">{mode === 'login' ? <Bi line bn="পাসওয়ার্ড" en="Password" /> : <Bi line bn="নতুন পাসওয়ার্ড" en="New password" />}</label>
-              {mode === 'login' && (
-                <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('reset')}>
-                  <Bi line bn="ভুলে গেছেন?" en="Forgot password?" />
+          {step !== 'number' && (
+            <div className="field">
+              <div className="field-row">
+                <label htmlFor="login-password">{step === 'password' ? <Bi line bn="পাসওয়ার্ড" en="Password" /> : <Bi line bn="নতুন পাসওয়ার্ড" en="New password" />}</label>
+                {step === 'password' && (
+                  <button type="button" className="link-btn" disabled={busy} onClick={() => void forgot()}>
+                    <Bi line bn="ভুলে গেছেন?" en="Forgot password?" />
+                  </button>
+                )}
+              </div>
+              <div className="pw-wrap">
+                <input
+                  ref={passwordRef}
+                  id="login-password"
+                  className="input"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={step === 'password' ? 'current-password' : 'new-password'}
+                  autoFocus={step === 'password'}
+                  maxLength={128}
+                />
+                <button
+                  type="button"
+                  className="pw-toggle"
+                  onClick={() => setShowPassword((s) => !s)}
+                >
+                  {showPassword ? <T line>Hide</T> : <T line>Show</T>}<span className="sr-only"> password</span>
                 </button>
+              </div>
+              {withCode && (
+                <span className={`field-hint${password.length >= 8 ? ' ok' : ''}`}>
+                  {password.length >= 8 ? <Icon name="check" size={14} /> : null}<Bi line bn="কমপক্ষে ৮ অক্ষর" en="At least 8 characters" />
+                </span>
               )}
             </div>
-            <div className="pw-wrap">
-              <input
-                ref={passwordRef}
-                id="login-password"
-                className="input"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                maxLength={128}
-              />
-              <button
-                type="button"
-                className="pw-toggle"
-                onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <T line>Hide</T> : <T line>Show</T>}
-              </button>
-            </div>
-            {mode !== 'login' && (
-              <span className={`field-hint${password.length >= 8 ? ' ok' : ''}`}>
-                {password.length >= 8 ? <Icon name="check" size={14} /> : null}<Bi line bn="কমপক্ষে ৮ অক্ষর" en="At least 8 characters" />
-              </span>
-            )}
-          </div>
-        )}
+          )}
+
+          {step === 'register' && (
+            <label className="field">
+              <Bi line bn="আপনার নাম" en="Your name (optional)" />
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} />
+            </label>
+          )}
         </div>
 
-        {error && (
-          <div className="login-error" role="alert">
-            <p>{error.message}</p>
-            {redirect && redirect.mode !== mode && (
-              <button type="button" className="link-btn" onClick={() => switchTo(redirect.mode)}>
-                {redirect.label}
-              </button>
-            )}
-          </div>
-        )}
+        {problem}
 
         <button type="submit" className="btn primary block" disabled={busy || !ready}>
-          {submitLabel}
+          {busy ? <T>Please wait…</T>
+            : step === 'number' ? <T>Continue</T>
+              : step === 'password' ? <Bi bn="লগইন" en="Sign in" />
+                : step === 'register' ? <Bi bn="অ্যাকাউন্ট খুলুন" en="Create account" />
+                  : <Bi bn="সেভ করে ঢুকুন" en="Save and sign in" />}
         </button>
 
-        {sent && (
+        {withCode && (
           <div className="login-links">
-            <button type="button" className="link-btn" disabled={busy || cooldown > 0} onClick={() => void sendCode()}>
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
-            </button>
-          </div>
-        )}
-
-        {mode === 'reset' && !sent && (
-          <div className="login-links">
-            <button type="button" className="link-btn" disabled={busy} onClick={() => switchTo('login')}>
-              <T>Back to sign in</T>
+            <button type="button" className="link-btn" disabled={busy || cooldown > 0} onClick={() => void run(() => text(step))}>
+              {cooldown > 0 ? <Bi line bn={`${bnNum(cooldown)} সেকেন্ড পরে আবার কোড`} en={`Resend code in ${cooldown}s`} /> : <T line>Resend code</T>}
             </button>
           </div>
         )}
       </form>
-
-      {mode === 'login' && (
-        <div className="login-links">
-          <button type="button" className="link-btn" onClick={() => { leaving.current = true; setKiosk(''); }}><Bi line bn="সেন্টারের কিয়স্ক চালু করুন" en="Set up a kiosk for a medical centre" /></button>
-        </div>
-      )}
-      </div>
-    </div>
+      {step === 'number' ? <QuickDemo /> : null}
+    </LoginFrame>
   );
 }
 

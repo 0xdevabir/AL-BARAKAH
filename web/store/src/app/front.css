@@ -35,7 +35,7 @@
 .fp-any > strong .bi-en { font-size: 0.62em; }
 .fp-any > span:not([class]) { color: #d3ece1; line-height: 1.5; font-size: 0.98rem; }
 .fp-any > span:not([class]) .bi-bn { font-weight: 500; }
-.fp-any .btn { align-self: stretch; margin-top: 10px; background: var(--marigold); color: #1c1503; box-shadow: none; }
+.fp-any .btn { align-self: stretch; margin-top: 10px; background: #fff; color: var(--leaf); box-shadow: none; }
 .fp-any-ring { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: auto; border-radius: 50%; background: #fff; color: var(--leaf); }
 
 /* Help areas: each in its own colour, so the one you use is found again by sight. */
@@ -51,8 +51,8 @@
 /* The pharmacy: a shop front, its shelves inside. */
 .fp-shop { padding: 28px 16px 20px; border-radius: 30px; background: var(--leaf); color: #fff; }
 .fp-shop h2 > .bi .bi-en { color: #cfeadf; }
-.fp-shop .fp-head a { background: var(--marigold); box-shadow: none; color: #1c1503; }
-.fp-shop .fp-head a:hover { background: #ffd05f; color: #1c1503; }
+.fp-shop .fp-head a { background: #fff; box-shadow: none; color: var(--leaf); }
+.fp-shop .fp-head a:hover { background: #d6eee3; color: var(--leaf); }
 .fp-shop .cat-rail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 10px; margin: 0; padding: 0; overflow: visible; }
 .fp-shop .cat-tile { flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border-radius: 18px; background: #fff; box-shadow: none; color: var(--ink); }
 .fp-shop .cat-tile strong { font-size: 1.14rem; white-space: normal; }
@@ -77,7 +77,7 @@
 .site-foot { max-width: 1240px; margin: 0 auto; padding: 0 16px calc(var(--chrome-h) + 44px + env(safe-area-inset-bottom)); }
 .site-999 { margin: 0 0 32px; padding: 22px; border-radius: 24px; background: #b3261c; color: #fff; font-size: 1.06rem; line-height: 1.5; }
 .site-999 > strong { display: block; font-size: 1.5rem; font-weight: 800; }
-.site-999 a { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; text-decoration-color: var(--marigold); }
+.site-999 a { color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; text-decoration-color: rgb(255 255 255 / 0.6); }
 .site-999 small { display: block; margin-top: 8px; font-size: 0.86rem; }
 .site-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 20px; padding-top: 30px; border-top: 1px solid rgb(15 34 54 / 0.12); }
 .site-brand { grid-column: 1 / -1; }
