@@ -1,7 +1,7 @@
 'use client';
 
-import { CARE_AREAS, type CareAreaKey, careArea, findAreas, formatTk, searchText } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, Bi, bnNum, Icon, Link, SearchField, Skeleton, T } from '@albarakah/ui';
+import { CARE_AREAS, type CareAreaKey, careArea, findAreas, searchText } from '@albarakah/domain';
+import { AREA_HUE, AreaIcon, Bi, Icon, Link, num, say, SearchField, Skeleton, T, useLang } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { DoctorTile } from '@/components/DoctorTile';
@@ -35,6 +35,7 @@ const isArea = (v: string | null): v is CareAreaKey => !!v && CARE_AREAS.some((a
 interface Mine { id: string; startsAt: string; endsAt: string; status: string; doctor: { user: { name: string } } | null }
 
 export default function DoctorsPage() {
+  useLang();
   const router = useRouter();
   const { user } = useApi();
   const { data: doctors, pending, error } = useGet<Doctor[]>('/doctors', { staleMs: 60_000 });
@@ -119,16 +120,16 @@ export default function DoctorsPage() {
             <span className="small" style={{ display: 'block', opacity: 0.8 }}><Bi line bn="আপনার পরের ভিজিট" en="Your next visit" /></span>
             <strong className="ellipsis" style={{ display: 'block' }}>{upcoming.doctor?.user.name ?? <T>Finding your doctor…</T>}</strong>
           </span>
-          <span className="doc-upnext-when">{new Date(upcoming.startsAt).getTime() <= now ? 'Join now' : `in ${countdown(new Date(upcoming.startsAt).getTime() - now)}`}</span>
+          <span className="doc-upnext-when">{new Date(upcoming.startsAt).getTime() <= now ? say('Join now') : say`in ${countdown(new Date(upcoming.startsAt).getTime() - now)}`}</span>
         </Link>
       ) : null}
 
       <InstantConsult autoStart={talkNow} area={area} />
 
       <div className="doc-filters">
-        <SearchField value={q} onChange={(v) => { setQ(v); setParams({ q: v.trim() || null }); }} placeholder="ডাক্তার বা সমস্যা, যেমন জ্বর / fever" />
+        <SearchField value={q} onChange={(v) => { setQ(v); setParams({ q: v.trim() || null }); }} placeholder={say('Doctor or problem, such as fever')} />
         {areas.length ? (
-          <div className="area-chips" role="toolbar" aria-label="Filter by care area">
+          <div className="area-chips" role="toolbar" aria-label={say('Filter by care area')}>
             <button type="button" className={`area-chip${!area ? ' on' : ''}`} aria-pressed={!area} onClick={() => setArea(null)}>
               <Bi line bn="সব" en="All" />
             </button>
@@ -143,7 +144,7 @@ export default function DoctorsPage() {
               >
                 <AreaIcon area={a.key} />
                 <Bi bn={a.bn} en={a.label} />
-                {a.n ? <span className="area-chip-n">{a.n}</span> : null}
+                {a.n ? <span className="area-chip-n">{num(a.n)}</span> : null}
               </button>
             ))}
           </div>
@@ -152,12 +153,12 @@ export default function DoctorsPage() {
 
       <div className="doc-toolbar" hidden={(doctors?.length ?? 0) < 2}>
         <span className="doc-count" aria-live="polite">
-          {doctors ? <><b lang="bn">{bnNum(list.length)}</b> <span lang="bn">জন ডাক্তার</span></> : ' '}
+          {doctors ? <><b>{num(list.length)}</b> {say(list.length === 1 ? 'doctor' : 'doctors')}</> : ' '}
         </span>
         <button type="button" className={`doc-today${today ? ' on' : ''}`} aria-pressed={today} onClick={() => setToday(!today)}>
           <span className="doc-today-dot" aria-hidden="true" /> <Bi line bn="আজ ফ্রি" en="Free today" />
         </button>
-        <div className="doc-sort" role="radiogroup" aria-label="Sort" style={{ '--i': SORTS.findIndex((s) => s.key === sort) } as React.CSSProperties}>
+        <div className="doc-sort" role="radiogroup" aria-label={say('Sort')} style={{ '--i': SORTS.findIndex((s) => s.key === sort) } as React.CSSProperties}>
           <span className="doc-sort-thumb" aria-hidden="true" />
           {SORTS.map((s) => (
             <button key={s.key} type="button" role="radio" aria-checked={sort === s.key} onClick={() => setSort(s.key)}><Bi bn={s.bn} en={s.label} /></button>
@@ -165,7 +166,7 @@ export default function DoctorsPage() {
         </div>
       </div>
 
-      {error ? <p className="error">{error.message}</p> : null}
+      {error ? <p className="error">{say(error.message)}</p> : null}
       {pending && !doctors ? <div className="doc-list" aria-busy="true">{[0, 1, 2].map((i) => <Skeleton key={i} h={220} r={24} />)}</div> : null}
 
       {doctors && !list.length ? (
@@ -176,8 +177,8 @@ export default function DoctorsPage() {
           <strong>{doctors.length ? <Bi bn="এমন ডাক্তার পাওয়া যায়নি" en="No doctor matches" /> : <Bi bn="এখনো কোনো ডাক্তার নেই" en="No doctors listed yet" />}</strong>
           <p>
             {areaInfo
-              ? `No ${areaInfo.specialty.toLowerCase()} doctor matches right now, but a general doctor online can still see you and refer you on.`
-              : today ? 'Nobody has a free slot left today. Try another day, or talk to a doctor who is online now.' : 'Try a different name, specialty or symptom.'}
+              ? say`No ${areaInfo.specialty.toLowerCase()} doctor matches right now, but a general doctor online can still see you and refer you on.`
+              : today ? say('Nobody has a free slot left today. Try another day, or talk to a doctor who is online now.') : say('Try a different name, specialty or symptom.')}
           </p>
           <div className="row" style={{ gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
             {filtered ? <button type="button" className="btn small" onClick={() => { setQ(''); setArea(null); setToday(false); setParams({ q: null }); }}><Bi line bn="সব মুছুন" en="Clear filters" /></button> : null}

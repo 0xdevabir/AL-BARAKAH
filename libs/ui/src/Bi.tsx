@@ -1,23 +1,21 @@
 import { bnOf } from './bn.js';
 
+export { bnNum } from './lang.js';
+
 /**
- * One thing said in both languages: Bangla first and larger, English under it. The space between them keeps the two apart
- * for screen readers and in copied text. `line` puts them side by side where there is only one line of room.
+ * One thing in Bangla and in English. Both are in the page and the style sheet shows the one that is chosen
+ * (html[data-lang]), so the server's page is right from the first moment. `line` keeps it on one line beside other text.
  */
 export function Bi({ bn, en, line }: { bn: React.ReactNode; en: React.ReactNode; line?: boolean }) {
   return (
     <span className={line ? 'bi bi-line' : 'bi'}>
-      <span className="bi-bn" lang="bn">{bn}</span>{' '}
-      <span className="bi-en">{en}</span>
+      <span className="bi-bn" lang="bn">{bn}</span>
+      <span className="bi-en" lang="en">{en}</span>
     </span>
   );
 }
 
-const DIGITS = '০১২৩৪৫৬৭৮৯';
-/** 12 -> ১২ */
-export const bnNum = (n: number | string) => String(n).replace(/\d/g, (d) => DIGITS[Number(d)]!);
-
-/** One of our phrases, written in English and shown in both. For words that change, `Bi`. */
+/** One of our phrases, written in English. For words that change, `Bi`; for plain text such as a label, `say`. */
 export function T({ children, line }: { children: string; line?: boolean }) {
   const bn = bnOf(children);
   return bn ? <Bi bn={bn} en={children} line={line} /> : <>{children}</>;

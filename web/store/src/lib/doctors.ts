@@ -1,5 +1,5 @@
 import { doctorSuits, searchText } from '@albarakah/domain';
-import { type DoctorPublic, fmtTime } from '@albarakah/ui';
+import { type DoctorPublic, fmtPart, fmtTime, say } from '@albarakah/ui';
 
 export type Channel = 'GOOGLE_MEET' | 'WHATSAPP' | 'IN_APP';
 export interface Slot { start: string; end: string }
@@ -26,12 +26,12 @@ export const CHANNEL: Record<Channel, { label: string; hint: string }> = {
 export const dhakaDay = (d: string | number | Date) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 const dhakaHour = (d: string | Date) => Number(new Date(d).toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Asia/Dhaka' }));
 
-/** "Today", "Tomorrow" or "Fri 7 Nov". */
-export function dayName(d: string | Date, now = Date.now()) {
+/** "Today", "Tomorrow" or "Fri 7 Nov"; `short` leaves the date out: "Fri". */
+export function dayName(d: string | Date, now = Date.now(), short = false) {
   const k = dhakaDay(d);
-  if (k === dhakaDay(now)) return 'Today';
-  if (k === dhakaDay(now + 86_400_000)) return 'Tomorrow';
-  return new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Dhaka' });
+  if (k === dhakaDay(now)) return say('Today');
+  if (k === dhakaDay(now + 86_400_000)) return say('Tomorrow');
+  return fmtPart(d, short ? { weekday: 'short' } : { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 /** Short "next free" line for a doctor card. */
@@ -59,13 +59,13 @@ export const partsOf = (slots: Slot[]) =>
 
 /** "2 h 10 min", "3 days": a friendly countdown. */
 export function countdown(ms: number) {
-  if (ms <= 0) return 'now';
+  if (ms <= 0) return say('now');
   const m = Math.ceil(ms / 60_000);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return say`${m} min`;
   const h = Math.floor(m / 60);
-  if (h < 24) return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+  if (h < 24) return m % 60 ? say`${h} h ${m % 60} min` : say`${h} h`;
   const days = Math.round(h / 24);
-  return `${days} day${days === 1 ? '' : 's'}`;
+  return say`${days} day${days === 1 ? '' : 's'}`;
 }
 
 /** A stable soft colour per doctor so avatars are easy to tell apart. */

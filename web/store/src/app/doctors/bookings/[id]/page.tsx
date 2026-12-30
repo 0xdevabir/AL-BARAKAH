@@ -1,7 +1,7 @@
 'use client';
 
-import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, glide, haptic, invalidate, Link, type Meeting, move, plural, printPage, QrCard, Skeleton, statusLabel, statusTone, T, toast, useCall, useRouter } from '@albarakah/ui';
-import { formatTk, pieceNoun } from '@albarakah/domain';
+import { Back, CallCard, CallPanel, ChannelIcon, ChatPanel, DocPages, DoctorPortrait, EmptyState, fmtDay, fmtTime, formatTk, glide, haptic, invalidate, Link, type Meeting, move, plural, printPage, QrCard, say, Skeleton, statusLabel, statusTone, T, toast, useCall, useLang, useRouter } from '@albarakah/ui';
+import { pieceNoun } from '@albarakah/domain';
 import { useParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -53,15 +53,16 @@ interface Booking {
 const rxText = (b: Booking) => {
   const rx = b.prescription!;
   return [
-    b.doctor ? `${b.doctor.name}, ${b.doctor.specialty}, BMDC ${b.doctor.bmdcNo}` : '',
-    rx.diagnosis && `Diagnosis: ${rx.diagnosis}`,
+    b.doctor ? `${b.doctor.name}, ${say(b.doctor.specialty)}, BMDC ${b.doctor.bmdcNo}` : '',
+    rx.diagnosis && say`Diagnosis: ${rx.diagnosis}`,
     ...rx.items.map((i, n) => `${n + 1}. ${i.medicine} ${i.dose}: ${rxLine(i)}`),
-    rx.advice && `Advice: ${rx.advice}`,
-    rx.followUpDays ? `Follow up in ${plural(rx.followUpDays, 'day')}` : '',
+    rx.advice && say`Advice: ${rx.advice}`,
+    rx.followUpDays ? say`Follow up in ${plural(rx.followUpDays, 'day')}` : '',
   ].filter(Boolean).join('\n');
 };
 
 export default function BookingDetailPage() {
+  useLang();
   const { id } = useParams<{ id: string }>();
   const user = useSignedIn(`/doctors/bookings/${id}`);
   const [fast, setFast] = useState(false);
@@ -75,7 +76,7 @@ export default function BookingDetailPage() {
   useEffect(() => {
     if (wasSeeking.current && b?.callOpen) {
       haptic('success');
-      toast(`${b.doctor?.name ?? 'Your doctor'} is here and will call you now`);
+      toast(say`${b.doctor?.name ?? say('Your doctor')} is here and will call you now`);
     }
     wasSeeking.current = seeking;
   }, [seeking, b]);
@@ -113,7 +114,7 @@ export default function BookingDetailPage() {
     return (
       <div className="page stack">
         {back}
-        <EmptyState icon={<Glyph name="calendar" size={26} />} title={<T>We could not open this visit</T>} action={<Link className="btn primary" href="/doctors/bookings"><T>See your visits</T></Link>}>{error.message}</EmptyState>
+        <EmptyState icon={<Glyph name="calendar" size={26} />} title={<T>We could not open this visit</T>} action={<Link className="btn primary" href="/doctors/bookings"><T>See your visits</T></Link>}>{say(error.message)}</EmptyState>
       </div>
     );
   }
@@ -123,7 +124,7 @@ export default function BookingDetailPage() {
       <div className="page visit" aria-busy="true">
         {back}
         {from ? (
-          <header className="visit-who"><DoctorPortrait d={from} eager /><div><h1>{from.name}</h1><p>{from.specialty}</p></div></header>
+          <header className="visit-who"><DoctorPortrait d={from} eager /><div><h1>{from.name}</h1><p>{say(from.specialty)}</p></div></header>
         ) : <div className="visit-who"><Skeleton h={132} r={26} /></div>}
         <div className="visit-main"><Skeleton h={220} r={26} /><Skeleton h={320} r={26} /></div>
       </div>
@@ -138,8 +139,8 @@ export default function BookingDetailPage() {
   const showChat = chatOpen || (instant && visitOn);
   const newMsgs = unread?.byConsultation[b.id] ?? 0;
   const outside = b.status !== 'CONFIRMED' ? null
-    : b.videoLink ? { href: b.videoLink, label: 'Open Google Meet' }
-      : doc?.whatsapp ? { href: `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}`, label: 'Open WhatsApp' } : null;
+    : b.videoLink ? { href: b.videoLink, label: say('Open Google Meet') }
+      : doc?.whatsapp ? { href: `https://wa.me/${doc.whatsapp.replace(/\D/g, '')}`, label: say('Open WhatsApp') } : null;
   const startsIn = new Date(b.startsAt).getTime() - now;
   const ended = new Date(b.endsAt).getTime() <= now;
   // An instant request is not "happening" until a doctor has picked it up.
@@ -154,7 +155,7 @@ export default function BookingDetailPage() {
 
   function orderRx() {
     if (!b) return;
-    const added = addRxToCart(rxLines, { consultationId: b.id, code: b.code, doctor: b.doctor?.name ?? 'Doctor', validUntil: b.rxValidUntil });
+    const added = addRxToCart(rxLines, { consultationId: b.id, code: b.code, doctor: b.doctor?.name ?? say('Doctor'), validUntil: b.rxValidUntil });
     announceRxAdded(added, rxLines.length);
     if (added) router.push('/cart');
   }
@@ -162,10 +163,10 @@ export default function BookingDetailPage() {
   // Only what is still to come, said plainly. Once the visit is over the prescription speaks for itself.
   const waiting = b.status === 'HOLD' || (b.status === 'CONFIRMED' && !ended && !live);
   const steps = [
-    ...(b.status === 'HOLD' ? [{ t: 'Pay with bKash', d: 'The doctor is told as soon as it is paid.' }] : []),
-    { t: 'Get ready', d: 'Keep old prescriptions and test reports nearby, and find a quiet spot with good light.' },
-    { t: whatsapp ? 'Answer the WhatsApp call' : 'Answer the doctor’s call', d: whatsapp ? 'The doctor calls your number at the time.' : instant ? 'This app rings as soon as a doctor picks up.' : 'This app rings at your time.' },
-    { t: 'Read your prescription', d: 'It appears on this page when the doctor finishes, with a plan for each day.' },
+    ...(b.status === 'HOLD' ? [{ t: say('Pay with bKash'), d: say('The doctor is told as soon as it is paid.') }] : []),
+    { t: say('Get ready'), d: say('Keep old prescriptions and test reports nearby, and find a quiet spot with good light.') },
+    { t: whatsapp ? say('Answer the WhatsApp call') : say('Answer the doctor’s call'), d: whatsapp ? say('The doctor calls your number at the time.') : instant ? say('This app rings as soon as a doctor picks up.') : say('This app rings at your time.') },
+    { t: say('Read your prescription'), d: say('It appears on this page when the doctor finishes, with a plan for each day.') },
   ];
 
   // A doctor is on an instant visit right now: the call and the chat are the whole job, so they come first.
@@ -178,16 +179,16 @@ export default function BookingDetailPage() {
         <button type="button" className="visit-chat press" onClick={() => setChatOpen(true)}>
           <span className="cell-icon" aria-hidden="true"><Glyph name="chat" /></span>
           <span className="grow">
-            <strong style={{ display: 'block' }}>Message {doc!.name}</strong>
+            <strong style={{ display: 'block' }}>{say`Message ${doc!.name}`}</strong>
             <span className="muted small"><T>Ask a question or send a photo of a report. Private to this visit.</T></span>
           </span>
-          {newMsgs ? <span className="chip live">{newMsgs} new</span> : <span className="chev" />}
+          {newMsgs ? <span className="chip live">{say`${newMsgs} new`}</span> : <span className="chev" />}
         </button>
       )}
     </section>
   ) : null;
 
-  const who = { id: b.doctorId ?? b.id, name: doc?.name ?? 'Doctor on call', photoUrl: doc?.photoUrl };
+  const who = { id: b.doctorId ?? b.id, name: doc?.name ?? say('Doctor on call'), photoUrl: doc?.photoUrl };
   return (
     <div className={`page visit screen${inVisit ? ' in-visit' : ''}`}>
       {back}
@@ -195,10 +196,10 @@ export default function BookingDetailPage() {
       <header className={`visit-who${live ? ' live' : ''}`}>
         {doc ? <DoctorPortrait d={who} eager /> : <span className="visit-seek" aria-hidden="true"><Glyph name="search" size={34} /></span>}
         <div>
-          <span className={`chip ${live ? 'live' : b.status === 'CONFIRMED' ? 'ok' : statusTone(b.status)}`}>{live ? <T line>Happening now</T> : b.status === 'COMPLETED' ? `Seen ${fmtDay(b.startsAt)}` : statusLabel(b.status)}</span>
+          <span className={`chip ${live ? 'live' : b.status === 'CONFIRMED' ? 'ok' : statusTone(b.status)}`}>{live ? <T line>Happening now</T> : b.status === 'COMPLETED' ? say`Seen ${fmtDay(b.startsAt)}` : statusLabel(b.status)}</span>
           <h1>{doc ? doc.name : seeking ? <T>Finding a doctor</T> : <T>Doctor on call</T>}</h1>
-          <p>{doc ? doc.specialty : b.areaLabel ?? 'Any available doctor'}</p>
-          {b.patientName ? <p>For {b.patientName}</p> : null}
+          <p>{doc ? doc.specialty : b.areaLabel ?? say('Any available doctor')}</p>
+          {b.patientName ? <p>{say`For ${b.patientName}`}</p> : null}
         </div>
       </header>
 
@@ -212,12 +213,12 @@ export default function BookingDetailPage() {
         ) : null}
 
         {!instant && (b.status === 'CONFIRMED' || b.status === 'HOLD') && !ended ? (
-          <section className={`visit-when${live ? ' live' : ''}`} aria-label="Your time">
+          <section className={`visit-when${live ? ' live' : ''}`} aria-label={say('Your time')}>
             <p>{dayName(b.startsAt, now)}</p>
             <strong>{fmtTime(b.startsAt)}</strong>
-            <p>{b.status === 'HOLD' ? 'Held for you while you pay' : live ? `Until ${fmtTime(b.endsAt)}` : `Starts in ${countdown(startsIn)}`}</p>
+            <p>{b.status === 'HOLD' ? say('Held for you while you pay') : live ? say`Until ${fmtTime(b.endsAt)}` : say`Starts in ${countdown(startsIn)}`}</p>
             {b.status === 'CONFIRMED' && startsIn > 10 * 60_000 ? (
-              <a className="btn small" href={calendarLink(`Doctor call with ${doc?.name ?? 'your doctor'}`, b.startsAt, b.endsAt, `${CHANNEL[b.channel].label}. Open BarakaBari to answer. Booking ${b.code}`)} target="_blank" rel="noreferrer">
+              <a className="btn small" href={calendarLink(`Doctor call with ${doc?.name ?? 'your doctor'}`, b.startsAt, b.endsAt, `${say(CHANNEL[b.channel].label)}. Open BarakaBari to answer. Booking ${b.code}`)} target="_blank" rel="noreferrer">
                 <Glyph name="calendar" size={18} /> <T>Add to my calendar</T>
               </a>
             ) : null}
@@ -229,11 +230,11 @@ export default function BookingDetailPage() {
           <CallPanel
             call={call}
             consultationId={b.id}
-            peerName={doc?.name ?? 'Your doctor'}
+            peerName={doc?.name ?? say('Your doctor')}
             peerPhoto={doc?.photoUrl}
             canCall={joinable && b.callOpen}
             size={joinable || call.phase !== 'idle' ? 'big' : 'bar'}
-            idleText={joinable ? 'The doctor calls you here. You can also call them.' : 'The doctor will ring you here at your time'}
+            idleText={joinable ? say('The doctor calls you here. You can also call them.') : say('The doctor will ring you here at your time')}
           />
         ) : null}
         {seeking && !seekHidden ? (
@@ -252,7 +253,7 @@ export default function BookingDetailPage() {
         {inVisit ? chat : null}
 
         {waiting && !inVisit ? (
-          <ol className="visit-steps" aria-label="What happens next">
+          <ol className="visit-steps" aria-label={say('What happens next')}>
             {steps.map((x) => <li key={x.t}><strong><T>{x.t}</T></strong><span><T>{x.d}</T></span></li>)}
           </ol>
         ) : null}
@@ -278,22 +279,22 @@ export default function BookingDetailPage() {
           <section className="visit-card">
             <div>
               <h2 className="visit-h">{rx ? <T>Handwritten prescription</T> : <T>Prescription</T>}</h2>
-              <p className="muted small">Written by {doc?.name ?? 'your doctor'} on paper and photographed. Show it at any pharmacy, or tap a page to open and save it.</p>
+              <p className="muted small">{say`Written by ${doc?.name ?? say('your doctor')} on paper and photographed. Show it at any pharmacy, or tap a page to open and save it.`}</p>
             </div>
             {b.rxPhotos.filter((p) => p.contentType === 'application/pdf').map((p) => (
-              <DocPages key={p.id} url={p.url} name={p.name ?? 'Prescription'} />
+              <DocPages key={p.id} url={p.url} name={p.name ?? say('Prescription')} />
             ))}
             {b.rxPhotos.some((p) => p.contentType !== 'application/pdf') ? (
               <div className="rx-photos">
                 {b.rxPhotos.filter((p) => p.contentType !== 'application/pdf').map((p, n) => (
                   <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="rx-photo">
                     {/* eslint-disable-next-line @next/next/no-img-element -- short-lived signed link, not optimisable */}
-                    <img src={p.url} alt={`Prescription page ${n + 1}`} loading="lazy" />
+                    <img src={p.url} alt={say`Prescription page ${n + 1}`} loading="lazy" />
                   </a>
                 ))}
               </div>
             ) : null}
-            {b.rxValidUntil ? <p className="muted small">Valid for follow-up until {fmtDay(b.rxValidUntil)}.</p> : null}
+            {b.rxValidUntil ? <p className="muted small">{say`Valid for follow-up until ${fmtDay(b.rxValidUntil)}.`}</p> : null}
           </section>
         ) : null}
 
@@ -307,7 +308,7 @@ export default function BookingDetailPage() {
                     <span>
                       {l.medicine ? <Link href={`/medicine/${l.medicine.slug}`}>{rx!.items[n]?.medicine}</Link> : <strong>{rx!.items[n]?.medicine}</strong>}
                       <small>
-                        {!l.medicine ? 'Not sold online. Any licensed pharmacy can help.' : !l.inStock ? 'Out of stock' : !l.qty ? '' : l.unit === 'PIECE' ? `${l.qty} ${pieceNoun(l.medicine.form, l.qty)}` : `${l.qty} pack${l.qty === 1 ? '' : 's'}`}
+                        {!l.medicine ? say('Not sold online. Any licensed pharmacy can help.') : !l.inStock ? say('Out of stock') : !l.qty ? '' : l.unit === 'PIECE' ? `${l.qty} ${pieceNoun(l.medicine.form, l.qty)}` : say`${l.qty} pack${l.qty === 1 ? '' : 's'}`}
                       </small>
                     </span>
                     {l.medicine && l.inStock && l.qty ? <b className="price">{formatTk(rxLinePrice(l))}</b> : null}
@@ -318,9 +319,9 @@ export default function BookingDetailPage() {
             {buyable.length ? (
               <>
                 <button type="button" className="btn primary block" onClick={orderRx}>
-                  Order {buyable.length === rxLines.length ? 'all of them' : `${buyable.length} of ${rxLines.length}`} for {formatTk(rxTotal)}
+                  {say`Order ${buyable.length === rxLines.length ? say('all of them') : say`${buyable.length} of ${rxLines.length}`} for ${formatTk(rxTotal)}`}
                 </button>
-                <p className="muted small">{rxValid ? `Enough for the full course, delivered. Prescription valid until ${fmtDay(b.rxValidUntil!)}.` : 'Over-the-counter medicines from your prescription, delivered.'}</p>
+                <p className="muted small">{rxValid ? say`Enough for the full course, delivered. Prescription valid until ${fmtDay(b.rxValidUntil!)}.` : say('Over-the-counter medicines from your prescription, delivered.')}</p>
               </>
             ) : null}
             {b.orders.length ? (
@@ -334,7 +335,7 @@ export default function BookingDetailPage() {
 
         {b.status === 'COMPLETED' && b.followUpAt && !calls.length && new Date(b.followUpAt).getTime() > now ? (
           <section className="visit-follow">
-            <span><strong>See your doctor again {dayName(b.followUpAt, now) === 'Today' ? 'today' : dayName(b.followUpAt, now) === 'Tomorrow' ? 'tomorrow' : `on ${fmtDay(b.followUpAt)}`}</strong><small>We remind you the day before.</small></span>
+            <span><strong>{say`See your doctor again: ${dayName(b.followUpAt, now)}`}</strong><small>{say('We remind you the day before.')}</small></span>
             <Link className="btn small primary" href={b.doctorId ? `/doctors/${b.doctorId}` : '/doctors'}><T>Choose a time</T></Link>
           </section>
         ) : null}
@@ -345,14 +346,14 @@ export default function BookingDetailPage() {
 
       <aside className="visit-side">
         <dl className="visit-facts">
-          <div><dt><T line>Call</T></dt><dd><ChannelIcon c={b.channel} size={16} /> {CHANNEL[b.channel].label}</dd></div>
+          <div><dt><T line>Call</T></dt><dd><ChannelIcon c={b.channel} size={16} /> {say(CHANNEL[b.channel].label)}</dd></div>
           {b.status === 'COMPLETED' || ended ? <div><dt><T>When</T></dt><dd>{fmtDay(b.startsAt)}, {fmtTime(b.startsAt)}</dd></div> : null}
           <div><dt><T>Fee</T></dt><dd className="price">{formatTk(b.feePoisha)}</dd></div>
           <div><dt><T>Booking</T></dt><dd>{b.code}</dd></div>
           {b.reason ? <div className="long"><dt><T>What you told us</T></dt><dd>{b.reason}</dd></div> : null}
         </dl>
         {b.status === 'COMPLETED' && (rx || b.rxPhotos?.length) ? (
-          <QrCard api={api} path={`/consultations/${b.id}/share`} title="Show it at a pharmacy" text="Opens this prescription on any phone, without signing in. Show the code or share the link." />
+          <QrCard api={api} path={`/consultations/${b.id}/share`} title={say('Show it at a pharmacy')} text={say('Opens this prescription on any phone, without signing in. Show the code or share the link.')} />
         ) : null}
       </aside>
     </div>

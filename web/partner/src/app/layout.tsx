@@ -1,4 +1,4 @@
-import { ActionSheetHost, NativeShell, Toaster } from '@albarakah/ui';
+import { ActionSheetHost, LANG_SCRIPT, NativeShell, Toaster } from '@albarakah/ui';
 import type { Metadata, Viewport } from 'next';
 import '@albarakah/ui/styles.css';
 import '@albarakah/ui/bangla.css';
@@ -22,7 +22,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>{/* The Android app writes its notch sizes on this element before React starts. */}
+    <html lang="bn" data-lang="bn" suppressHydrationWarning>{/* The Android app writes its notch sizes on this element before React starts. */}
+      <head><script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} /><link rel="preload" href="/fonts/anek-bangla.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
       <body>
         {children}
         <Toaster />

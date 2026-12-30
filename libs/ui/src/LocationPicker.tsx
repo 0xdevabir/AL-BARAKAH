@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { currentPosition, DHAKA, type GeoError, geoErrorText, isInBangladesh, type LatLng, type Place, reverseGeocode, searchPlaces } from './geo.js';
@@ -29,6 +31,7 @@ export function LocationPicker({
   autoLocate?: boolean;
   className?: string;
 }) {
+  useLang();
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<Leaflet.Map | null>(null);
   const accuracyRef = useRef<Leaflet.Circle | null>(null);
@@ -175,19 +178,19 @@ export function LocationPicker({
           type="search"
           inputMode="search"
           enterKeyHint="search"
-          placeholder="Search area, road or landmark"
+          placeholder={say('Search area, road or landmark')}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
-          aria-label="Search for a place"
+          aria-label={say('Search for a place')}
         />
-        {q && <button type="button" className="picker-clear" aria-label="Clear search" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
+        {q && <button type="button" className="picker-clear" aria-label={say('Clear search')} onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
       </div>
       {showResults && (
         <div className="picker-results" role="listbox">
-          {searching && !results.length && <div className="picker-result muted">Searching…</div>}
-          {!searching && !results.length && <div className="picker-result muted">No places found. Move the map to your spot instead.</div>}
+          {searching && !results.length && <div className="picker-result muted">{say('Searching…')}</div>}
+          {!searching && !results.length && <div className="picker-result muted">{say('No places found. Move the map to your spot instead.')}</div>}
           {results.map((r, i) => (
             <button type="button" role="option" aria-selected={false} key={`${r.lat},${r.lng},${i}`} className="picker-result" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.4" /></svg>
@@ -207,21 +210,21 @@ export function LocationPicker({
           <span className="picker-pin-stem" />
           <span className="picker-pin-shadow" />
         </div>
-        <button type="button" className="map-btn picker-locate" onClick={() => locate()} aria-label="Use my current location" disabled={locating}>
+        <button type="button" className="map-btn picker-locate" onClick={() => locate()} aria-label={say('Use my current location')} disabled={locating}>
           {locating ? <span className="spin" /> : (
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" /></svg>
           )}
         </button>
-        <div className="picker-hint">{moving ? 'Release to set the pin' : 'Move the map to place the pin on your door'}</div>
+        <div className="picker-hint">{moving ? say('Release to set the pin') : say('Move the map to place the pin on your door')}</div>
       </div>
 
       <div className="picker-place" aria-live="polite">
         {outside ? (
-          <span className="error">We only deliver inside Bangladesh. Move the pin.</span>
+          <span className="error">{say('We only deliver inside Bangladesh. Move the pin.')}</span>
         ) : (
           <>
-            <b className={naming ? 'is-loading' : ''}>{naming && !place ? 'Finding the address…' : place?.title ?? 'Pinned location'}</b>
-            <small className="muted">{place?.subtitle || (naming ? '' : 'Add the house and road in the next step')}</small>
+            <b className={naming ? 'is-loading' : ''}>{naming && !place ? say('Finding the address…') : place?.title ?? say('Pinned location')}</b>
+            <small className="muted">{place?.subtitle || (naming ? '' : say('Add the house and road in the next step'))}</small>
           </>
         )}
         {geoError && <span className="error small">{geoErrorText[geoError]}</span>}

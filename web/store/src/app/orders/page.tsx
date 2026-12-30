@@ -1,7 +1,6 @@
 'use client';
 
-import { EmptyState, fmtDay, fmtSpan, fmtWhen, Link, ORDER_STEPS, Segmented, SkeletonList, statusLabel, statusTone, T, useRouter } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { EmptyState, fmtDay, fmtSpan, fmtWhen, formatTk, Link, ORDER_STEPS, say, Segmented, SkeletonList, statusLabel, statusTone, T, useLang, useRouter } from '@albarakah/ui';
 import { useState } from 'react';
 import { useApi, useGet } from '@/lib/api';
 import { reorder } from '@/lib/reorder';
@@ -12,6 +11,7 @@ interface Row {
 }
 
 export default function OrdersPage() {
+  useLang();
   const { user, ready } = useApi();
   const router = useRouter();
   const [scope, setScope] = useState<'active' | 'past'>('active');
@@ -31,7 +31,7 @@ export default function OrdersPage() {
     <div className="page stack">
       <h1 className="title"><T>Orders</T></h1>
       <Segmented
-        label="Orders"
+        label={say('Orders')}
         value={scope}
         onChange={(v) => {
           setScope(v);
@@ -39,7 +39,7 @@ export default function OrdersPage() {
         }}
         options={[{ value: 'active', label: <T>In progress</T> }, { value: 'past', label: <T>Past</T> }]}
       />
-      {error ? <p className="error" role="alert">{error.message}</p> : null}
+      {error ? <p className="error" role="alert">{say(error.message)}</p> : null}
       {pending || !ready ? <SkeletonList rows={3} /> : null}
       {orders && orders.length === 0 && page === 1 ? (
         <EmptyState
@@ -61,9 +61,9 @@ export default function OrdersPage() {
               </span>
             ) : null}
             <strong className="order-items">{o.items.map((i) => `${i.nameSnapshot} × ${i.qty}`).join(', ') || o.code}</strong>
-            {o.addressSnapshot?.line ? <span className="muted small">{o.addressSnapshot.label}, {o.addressSnapshot.line}</span> : null}
+            {o.addressSnapshot?.line ? <span className="muted small">{say(o.addressSnapshot.label ?? '')}, {o.addressSnapshot.line}</span> : null}
             <span className="row between">
-              <span className="muted small">{scope === 'past' ? fmtWhen(o.createdAt) : `Arriving ${o.slotStart && o.slotEnd ? `${fmtDay(o.slotStart)}, ${fmtSpan(o.slotStart, o.slotEnd)}` : `by ${fmtWhen(o.promisedBy)}`}`}</span>
+              <span className="muted small">{scope === 'past' ? fmtWhen(o.createdAt) : say`Arriving ${o.slotStart && o.slotEnd ? `${fmtDay(o.slotStart)}, ${fmtSpan(o.slotStart, o.slotEnd)}` : say`by ${fmtWhen(o.promisedBy)}`}`}</span>
               {scope === 'past' && o.status !== 'PLACED' ? (
                 <button
                   type="button"
@@ -83,7 +83,7 @@ export default function OrdersPage() {
       {orders && (page > 1 || orders.length >= 30) ? (
         <div className="row between">
           <button className="btn small" disabled={page === 1} onClick={() => setPage((p) => p - 1)}><T>Newer</T></button>
-          <span className="muted small">Page {page}</span>
+          <span className="muted small">{say`Page ${page}`}</span>
           <button className="btn small" disabled={orders.length < 30} onClick={() => setPage((p) => p + 1)}><T>Older</T></button>
         </div>
       ) : null}

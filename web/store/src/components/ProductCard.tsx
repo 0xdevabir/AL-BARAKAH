@@ -1,7 +1,7 @@
 'use client';
 
-import { glide, haptic, Link, T } from '@albarakah/ui';
-import { formatTk, pieceNoun } from '@albarakah/domain';
+import { formatTk, glide, haptic, Link, say, T, useLang } from '@albarakah/ui';
+import { pieceNoun } from '@albarakah/domain';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { cart, type Medicine } from '@/lib/cart';
@@ -14,11 +14,12 @@ import { lineFor, UnitToggle, useUnit } from './UnitToggle';
 function packLabel(pack?: string) {
   const [, n, rest = ''] = /^(\d+)\s*(.*)$/.exec(pack?.trim() ?? '') ?? [];
   if (/^(ml|l|g|gm|mg|kg)\b/i.test(rest)) return `${n} ${rest}`;
-  return Number(n) > 1 ? `${n} per pack` : '';
+  return Number(n) > 1 ? say`${n} per pack` : '';
 }
 
 /** `plain` is for cards already on a medicine's page: only one picture can travel at a time. */
 export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: boolean }) {
+  useLang();
   const router = useRouter();
   const [here] = useState(() => !plain && typeof window !== 'undefined' && openedMedicine()?.id === medicine.id);
   const href = `/medicine/${medicine.slug}`;
@@ -30,7 +31,7 @@ export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: b
   );
   const [photoFailed, setPhotoFailed] = useState(false);
   const form = medicine.form?.trim() || '';
-  const detail = [form, medicine.strength?.trim(), packLabel(medicine.packSize)].filter(Boolean).join(', ');
+  const detail = [form && say(form), medicine.strength?.trim(), packLabel(medicine.packSize)].filter(Boolean).join(', ');
   const generic = medicine.genericName?.trim();
   const loose = unit === 'PIECE';
   const available = loose ? medicine.looseInStock : medicine.inStock;
@@ -55,8 +56,8 @@ export function ProductCard({ medicine, plain }: { medicine: Medicine; plain?: b
             <FormGlyph form={medicine.form} />
           )}
           {medicine.isRx ? (
-            <span className="product-rx" title="Prescription needed">
-              Rx
+            <span className="product-rx" title={say('Prescription needed')}>
+              {say('Rx')}
             </span>
           ) : null}
         </span>

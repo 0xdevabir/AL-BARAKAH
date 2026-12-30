@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, T, bnNum } from '@albarakah/ui';
+import { Bi, bnNum, say, T, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PushAsk } from '@/components/PushAsk';
@@ -9,6 +9,7 @@ import { PushAsk } from '@/components/PushAsk';
 export function Seeking({ since, minutes, photoUrl, initial, onHide }: {
   since: string | null; minutes: number; photoUrl?: string | null; initial: string; onHide: () => void;
 }) {
+  useLang();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1_000);
@@ -30,7 +31,7 @@ export function Seeking({ since, minutes, photoUrl, initial, onHide }: {
           : <Bi bn={`অনলাইনে থাকা ডাক্তারদের কল যাচ্ছে। সাধারণত ${bnNum(minutes)} মিনিটের মধ্যে কেউ ধরেন।`} en={`Every suitable doctor online is being rung now. Someone usually answers within ${minutes} minutes.`} />}
       </p>
       <strong className="seeking-time" aria-hidden="true">{String(Math.floor(sec / 60)).padStart(2, '0')}:{String(sec % 60).padStart(2, '0')}</strong>
-      <PushAsk className="seeking-push" text="Leaving this screen? Let your phone ring when the doctor calls." />
+      <PushAsk className="seeking-push" text={say('Leaving this screen? Let your phone ring when the doctor calls.')} />
       <button type="button" className="seeking-hide" onClick={onHide}><T>Details or cancel</T></button>
     </div>,
     document.body,

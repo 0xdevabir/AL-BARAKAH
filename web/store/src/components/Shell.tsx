@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, bnNum, CallAlerts, haptic, Link, NavPill, usePageMotion, useRouter, useScrollChrome } from '@albarakah/ui';
+import { Bi, CallAlerts, haptic, LangButton, Link, NavPill, num, plural, say, useLang, usePageMotion, useRouter, useScrollChrome } from '@albarakah/ui';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -90,6 +90,7 @@ function tabFor(pathname: string) {
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
+  useLang();
   const pathname = usePathname();
   const router = useRouter();
   const { user } = useApi();
@@ -118,6 +119,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const hideBar = pathname.startsWith('/login') || pathname.startsWith('/checkout') || pathname === '/r' || pathname === '/c';
   const showCart = !hideBar && count > 0 && !pathname.startsWith('/cart') && !pathname.startsWith('/orders/');
   const activeIndex = tabFor(pathname);
+  const atTab = !hideBar && tabs.some((tab) => tab.href === pathname);
   // Doctor screens carry their own doctor search, so the medicine search stays out of the way there.
   const showMedSearch = pathname !== '/' && !pathname.startsWith('/doctors') && !pathname.startsWith('/search');
 
@@ -137,22 +139,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {!hideBar && (
         <header className="topbar">
           <div className="topbar-in">
-            <Link href="/" className="topbar-brand" aria-label="BarakaBari home">
+            <Link href="/" className="topbar-brand" aria-label={say('BarakaBari home')}>
               <BrandLockup size={30} />
             </Link>
             <div className="topbar-search">{showMedSearch && <SearchBox />}</div>
-            <nav className="topbar-nav" aria-label="Main">
+            <nav className="topbar-nav" aria-label={say('Main')}>
               <NavPill at={pathname} />
               {hotline ? (
-                <a className="topbar-hotline" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
+                <a className="topbar-hotline" href={telHref(hotline)} aria-label={say`Call hotline ${hotline}`}>
                   <PhoneIcon />
                   <span className="mono">{hotline}</span>
                 </a>
               ) : null}
               {user ? (
-                <Link href="/notifications" className="topbar-bell" aria-label={unread ? `${unread} unread notifications` : 'Notifications'} aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}>
+                <Link href="/notifications" className="topbar-bell" aria-label={unread ? say`${unread} unread notifications` : say('Notifications')} aria-current={pathname.startsWith('/notifications') ? 'page' : undefined}>
                   <BellIcon />
-                  {unread ? <span className="bell-dot mono">{unread > 9 ? '9+' : unread}</span> : null}
+                  {unread ? <span className="bell-dot mono">{num(unread > 9 ? '9+' : unread)}</span> : null}
                 </Link>
               ) : null}
               {tabs
@@ -171,31 +173,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <Bi bn="ব্যাগ" en="Cart" />
                 {count > 0 && (
                   <span className="topbar-count mono" key={count}>
-                    {count}
+                    {num(count)}
                   </span>
                 )}
               </Link>
+              <LangButton />
             </nav>
           </div>
         </header>
       )}
       <main className="shell-main">
         <div className="screen" key={pathname}>
-          {!hideBar && tabs.some((tab) => tab.href === pathname) ? (
-            <div className="corner">
-            {user ? (
-              <Link href="/notifications" className="corner-btn glass" aria-label={unread ? `${unread} unread notifications` : 'Notifications'}>
+          {/* The other language is one tap away on every screen; the bell and the phone only where a tab starts. */}
+          <div className={`corner${hideBar ? ' always' : ''}`}>
+            <LangButton className="glass" />
+            {atTab && user ? (
+              <Link href="/notifications" className="corner-btn glass" aria-label={unread ? say`${unread} unread notifications` : say('Notifications')}>
                 <BellIcon />
-                {unread ? <span className="bell-dot mono">{unread > 9 ? '9+' : unread}</span> : null}
+                {unread ? <span className="bell-dot mono">{num(unread > 9 ? '9+' : unread)}</span> : null}
               </Link>
             ) : null}
-            {hotline ? (
-              <a className="corner-btn glass" href={telHref(hotline)} aria-label={`Call hotline ${hotline}`}>
+            {atTab && hotline ? (
+              <a className="corner-btn glass" href={telHref(hotline)} aria-label={say`Call hotline ${hotline}`}>
                 <PhoneIcon />
               </a>
             ) : null}
-            </div>
-          ) : null}
+          </div>
           {children}
         </div>
       </main>
@@ -209,7 +212,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       />
       {!hideBar && farDown ? (
         <div className="fabs">
-          <button type="button" className="fab glass" aria-label="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <button type="button" className="fab glass" aria-label={say('Back to top')} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" /></svg>
           </button>
         </div>
@@ -224,13 +227,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
                 </svg>
                 <span className="cart-dock-count mono" key={count}>
-                  {count}
+                  {num(count)}
                 </span>
               </span>
               <span className="grow">
                 <strong><Bi line bn="ব্যাগ" en="Cart" /></strong>
                 <span className="muted small">
-                  <span lang="bn">{bnNum(count)}টি ওষুধ</span>
+                  {plural(count, 'medicine')}
                 </span>
               </span>
               <span className="cart-dock-go"><Bi line bn="দেখুন" en="View" /></span>
@@ -238,7 +241,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           )}
           <nav
             className="tabbar glass"
-            aria-label="Primary"
+            aria-label={say('Primary')}
             style={{ '--n': tabs.length, '--i': Math.max(0, activeIndex) } as React.CSSProperties}
           >
             <span className="tab-lens" data-on={activeIndex >= 0} aria-hidden="true" />
@@ -256,7 +259,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   }}
                 >
                   {tab.icon}
-                  <span className="tab-label" lang="bn">{tab.bn}</span><span className="sr-only">{tab.label}</span>
+                  <span className="tab-label"><Bi line bn={tab.bn} en={tab.label} /></span>
                 </Link>
               );
             })}
@@ -269,6 +272,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 /** Shown while a staff or partner account moves to its portal; the Android app links out to the website instead. */
 function PortalElsewhere({ path }: { path: string }) {
+  useLang();
   const to = portalHref(path);
   if (to.go) {
     return (
@@ -280,10 +284,10 @@ function PortalElsewhere({ path }: { path: string }) {
   return (
     <div className="page stack screen" style={{ minHeight: '100dvh', justifyContent: 'center', textAlign: 'center', alignItems: 'center' }}>
       <BrandLockup size={34} />
-      <h1 className="title" style={{ margin: '12px 0 0' }}>Your portal is on the website</h1>
-      <p className="muted" style={{ maxWidth: '38ch' }}>This number belongs to a BarakaBari team or partner account. Open the website to continue to your portal.</p>
-      <a className="btn primary" href={to.href}>Open my portal</a>
-      <button type="button" className="btn ghost small" onClick={() => void signOutHere()}>Sign out here</button>
+      <h1 className="title" style={{ margin: '12px 0 0' }}>{say('Your portal is on the website')}</h1>
+      <p className="muted" style={{ maxWidth: '38ch' }}>{say('This number belongs to a BarakaBari team or partner account. Open the website to continue to your portal.')}</p>
+      <a className="btn primary" href={to.href}>{say('Open my portal')}</a>
+      <button type="button" className="btn ghost small" onClick={() => void signOutHere()}>{say('Sign out here')}</button>
     </div>
   );
 }

@@ -1,11 +1,11 @@
 'use client';
 
 import { type CareAreaKey, careArea, findAreas, searchText } from '@albarakah/domain';
-import { AreaIcon, Bi, bnNum, DoctorPhoto, Icon, useRouter } from '@albarakah/ui';
+import { AreaIcon, Bi, DoctorPhoto, Icon, say, useLang, useRouter } from '@albarakah/ui';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Doctor, doctorHaystack, doctorInArea, nextLine } from '@/lib/doctors';
 
-const HINTS = ['জ্বর', 'skin rash', 'শিশু ডাক্তার', 'gastric', 'প্রেশার', 'ঘুম', 'eye pain'];
+const HINTS = ['Fever', 'Skin rash', 'Child doctor', 'Gastric', 'Pressure', 'Sleep', 'Eye pain'];
 
 type Hit =
   | { kind: 'area'; key: CareAreaKey; sub: React.ReactNode; href: string }
@@ -16,6 +16,7 @@ type Hit =
  * right kind of doctor (the same care areas the instant desk routes by), names jump to the profile.
  */
 export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]; autoFocus?: boolean }) {
+  useLang();
   const router = useRouter();
   const listId = useId();
   const box = useRef<HTMLFormElement>(null);
@@ -49,7 +50,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
         const n = doctors.filter((d) => doctorInArea(d, a.key)).length;
         return {
           kind: 'area', key: a.key, href: `/doctors?area=${a.key}`,
-          sub: n ? `${bnNum(n)} জন ডাক্তার, ${a.specialty}` : a.specialty,
+          sub: n ? say`${n} doctors, ${a.specialty}` : say(a.specialty),
         };
       }),
       ...docs.map((d): Hit => ({ kind: 'doctor', d, href: `/doctors/${d.id}` })),
@@ -84,7 +85,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
           type="search"
           value={q}
           autoFocus={autoFocus}
-          aria-label="Search doctors, specialties or symptoms"
+          aria-label={say('Search doctors, specialties or symptoms')}
           aria-expanded={open && hits.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
@@ -108,11 +109,11 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
         />
         {!q ? (
           <span className="finder-ph" aria-hidden="true">
-            লিখুন <span key={hint} className="finder-ph-word">“{HINTS[hint]}”</span>
+            {say('Type')} <span key={hint} className="finder-ph-word">“{say(HINTS[hint]!)}”</span>
           </span>
         ) : null}
         <button type="submit" className="finder-go">
-          <span><Bi line bn="খুঁজুন" en="Find" /><span className="sr-only"> doctors</span></span>
+          <span><Bi line bn="খুঁজুন" en="Find" /><span className="sr-only">{' '}{say('doctors')}</span></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
       </div>
@@ -136,7 +137,7 @@ export function DoctorFinder({ doctors, autoFocus = false }: { doctors: Doctor[]
                       <DoctorPhoto d={h.d} size={40} />
                       <span className="grow">
                         <strong>{h.d.name}</strong>
-                        <small>{h.d.specialty}{h.d.nextSlot ? `, free ${nextLine(h.d.nextSlot)}` : ''}</small>
+                        <small>{say(h.d.specialty)}{h.d.nextSlot ? say`, free ${nextLine(h.d.nextSlot)}` : ''}</small>
                       </span>
                     </>
                   )}

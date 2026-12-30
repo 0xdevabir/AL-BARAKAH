@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, bnNum, bnOf, fmtTime, haptic, T } from '@albarakah/ui';
+import { Bi, bnNum, bnOf, fmtTime, haptic, num, say, T, useLang } from '@albarakah/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -15,8 +15,9 @@ import { goTo, handOver } from '@/lib/motion';
  * only the start button and who was seen today. A visit left open by mistake can still be reopened.
  */
 export default function DeskPage() {
+  useLang();
   const me = useMe();
-  const noun = me.org.patientNoun || 'Patient';
+  const noun = say(me.org.patientNoun || 'Patient');
 
   const router = useRouter();
   const { data: rows, pending } = useGet<SessionRow[]>('/partner/sessions', { staleMs: 5_000, pollMs: 8_000 });
@@ -76,7 +77,7 @@ export default function DeskPage() {
           <header>
             <span className="lane-dot" aria-hidden="true" />
             <h2><T line>Seen today</T></h2>
-            <span className="lane-n">{by.done.length}</span>
+            <span className="lane-n">{num(by.done.length)}</span>
           </header>
           {by.done.length ? (
             <ul>
@@ -89,7 +90,7 @@ export default function DeskPage() {
                     </span>
                     <span className="grow" style={{ minWidth: 0 }}>
                       <strong>{r.patientName ?? noun}{r.memberId ? <small className="mono"> {r.memberId}</small> : null}</strong>
-                      <small>{r.areaLabel}, {fmtTime(r.createdAt)}</small>
+                      <small>{say(r.areaLabel)}, {fmtTime(r.createdAt)}</small>
                     </span>
                     <span className="ticket-tag done"><Tick /></span>
                   </Link>
@@ -102,7 +103,7 @@ export default function DeskPage() {
 
       {rows && me.user.partnerRole !== 'KIOSK' && (by.missed.length || by.cancelled.length) ? (
         <p className="muted small center">
-          Also today: {by.missed.length} missed, {by.cancelled.length} cancelled. <Link href="/history">See history</Link>
+          {say`Also today: ${by.missed.length} missed, ${by.cancelled.length} cancelled.`}{' '}<Link href="/history">{say('See history')}</Link>
         </p>
       ) : null}
 

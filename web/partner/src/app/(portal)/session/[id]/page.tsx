@@ -1,7 +1,7 @@
 'use client';
 
 import { DURATION_LABEL, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { Bi, CallPanel, ChatPanel, confirmAction, DocPages, fmtDate, fmtDay, fmtTime, haptic, invalidate, printPage, QrCard, SkeletonList, T, toast, useCall, plural } from '@albarakah/ui';
+import { Bi, CallPanel, ChatPanel, confirmAction, DocPages, fmtDate, fmtDay, fmtTime, haptic, invalidate, plural, printPage, QrCard, say, SkeletonList, T, toast, useCall, useLang } from '@albarakah/ui';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -31,10 +31,11 @@ const STEPS = ['Sent to doctors', 'Doctor on the call', 'Prescription ready'];
 
 /** One patient's session: the full-screen search for a doctor, our own call with the chat beside it, then a prescription on the centre's letterhead, ready to print. */
 export default function SessionPage() {
+  useLang();
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const router = useRouter();
-  const noun = me.org.patientNoun || 'Patient';
+  const noun = say(me.org.patientNoun || 'Patient');
   const [final, setFinal] = useState(false);
   const { data: s, error } = useGet<Session>(`/partner/sessions/${id}`, { staleMs: 3_000, pollMs: final ? 60_000 : 5_000 });
   const [now, setNow] = useState(() => Date.now());
@@ -77,7 +78,7 @@ export default function SessionPage() {
   const photo = kept.current;
 
   async function cancel() {
-    if (!(await confirmAction({ title: 'Cancel this request?', message: 'Doctors will no longer see it.', confirm: 'Cancel request', destructive: true, both: true }))) return;
+    if (!(await confirmAction({ title: 'Cancel this request?', message: 'Doctors will no longer see it.', confirm: 'Cancel request', destructive: true }))) return;
     setBusy(true);
     try {
       await api.post(`/partner/sessions/${id}/cancel`);
@@ -93,7 +94,7 @@ export default function SessionPage() {
 
   const away = () => goTo('away', () => router.push('/desk'));
 
-  if (error) return <div className="page"><p className="error">{error.message}</p><Link href="/desk" className="btn">Back to the desk</Link></div>;
+  if (error) return <div className="page"><p className="error">{say(error.message)}</p><Link href="/desk" className="btn">{say('Back to the desk')}</Link></div>;
   if (!s || !stage) {
     if (hand) return <Seek name={hand.name} photo={photo} code={hand.code} online={null} minutes={null} waitedMs={0} danger={false} doctor={null} busy={busy} onAway={away} onCancel={() => void cancel()} onContinue={join} />;
     return <div className="page"><SkeletonList rows={4} /></div>;
@@ -115,13 +116,13 @@ export default function SessionPage() {
 
   const sent = s.triage ? (
     <section className="card-soft no-print">
-      <h3>Sent to the doctor</h3>
+      <h3>{say('Sent to the doctor')}</h3>
       <dl className="kv">
-        <dt>Problem</dt><dd>{[...s.triage.symptoms].join(', ') || s.areaLabel}</dd>
-        <dt>Since</dt><dd>{DURATION_LABEL[s.triage.duration]}, {SEVERITY_LABEL[s.triage.severity].toLowerCase()}</dd>
-        {s.triage.redFlags.length ? <><dt>Warning signs</dt><dd className="error">{s.triage.redFlags.join(', ')}</dd></> : null}
-        {s.reason && !(s.triage.symptoms.length && s.reason.endsWith(s.triage.symptoms.join(', '))) ? <><dt>Notes</dt><dd>{s.reason}</dd></> : null}
-        <dt>Sent by</dt><dd>{s.sentBy}, {fmtTime(s.createdAt)} ({since(s.createdAt, now)} ago)</dd>
+        <dt>{say('Problem')}</dt><dd>{s.triage.symptoms.map((x) => say(x)).join(', ') || say(s.areaLabel)}</dd>
+        <dt>{say('Since')}</dt><dd>{say(DURATION_LABEL[s.triage.duration])}, {say(SEVERITY_LABEL[s.triage.severity]).toLowerCase()}</dd>
+        {s.triage.redFlags.length ? <><dt>{say('Warning signs')}</dt><dd className="error">{s.triage.redFlags.map((x) => say(x)).join(', ')}</dd></> : null}
+        {s.reason && !(s.triage.symptoms.length && s.reason.endsWith(s.triage.symptoms.join(', '))) ? <><dt>{say('Notes')}</dt><dd>{s.reason}</dd></> : null}
+        <dt>{say('Sent by')}</dt><dd>{say`${s.sentBy}, ${fmtTime(s.createdAt)} (${since(s.createdAt, now)} ago)`}</dd>
       </dl>
     </section>
   ) : null;
@@ -133,7 +134,7 @@ export default function SessionPage() {
   return (
     <div className="page stack">
       <div className="crumbs no-print">
-        <Link href="/desk">‹ Desk</Link>
+        <Link href="/desk">{say('‹ Desk')}</Link>
         <span className="mono muted">{s.code}</span>
       </div>
 
@@ -145,7 +146,7 @@ export default function SessionPage() {
             <p><T>{hasRx ? 'Take the prescription with you: print it, or scan the code with a phone.' : 'The doctor has finished this visit. No medicine was prescribed.'}</T></p>
           </span>
           <span className="finish-do">
-            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn ghost">Profile</Link> : null}
+            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn ghost">{say('Profile')}</Link> : null}
             <button type="button" className="btn" onClick={() => printPage()}><T>Print</T></button>
             <button type="button" className="btn primary" onClick={() => goTo('close', () => router.push('/desk'))}><Bi bn="পরের জন" en={`Next ${noun.toLowerCase()}`} /></button>
           </span>
@@ -156,9 +157,9 @@ export default function SessionPage() {
             <Face name={s.patientName} photo={photo} className="sess-me" />
             <span className="grow" style={{ minWidth: 0 }}>
               <strong>{s.patientName ?? noun}</strong>
-              <small>{[s.memberId, s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : null, s.areaLabel].filter(Boolean).join(', ')}</small>
+              <small>{[s.memberId, s.triage ? say`${s.triage.age} years, ${s.triage.sex.toLowerCase()}` : null, say(s.areaLabel)].filter(Boolean).join(', ')}</small>
             </span>
-            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">Profile</Link> : null}
+            {s.patientId ? <Link href={`/patients/${s.patientId}`} className="btn small ghost">{say('Profile')}</Link> : null}
             <span className={`stage-chip ${stage}`}><T line>{STAGE_LABEL[stage]}</T></span>
           </div>
 
@@ -190,19 +191,19 @@ export default function SessionPage() {
               <BrandMark brand={me.org} size={52} />
               <span className="grow">
                 <strong>{brandName(me.org)}</strong>
-                <small>{me.org.tagline || 'Telemedicine consultation'}{me.org.supportPhone ? `, ${me.org.supportPhone}` : ''}</small>
+                <small>{me.org.tagline || say('Telemedicine consultation')}{me.org.supportPhone ? `, ${me.org.supportPhone}` : ''}</small>
               </span>
-              <span className="rx-code"><small>Ref</small><b className="mono">{s.code}</b></span>
+              <span className="rx-code"><small>{say('Ref')}</small><b className="mono">{s.code}</b></span>
             </header>
             <div className="rx-meta">
               <div><small>{noun}</small><b>{s.patientName}</b>{s.memberId ? <span className="mono">{s.memberId}</span> : null}</div>
-              <div><small>Age / sex</small><b>{s.triage ? `${s.triage.age} y, ${s.triage.sex.toLowerCase()}` : '—'}</b></div>
-              <div><small>Date</small><b>{fmtDate(s.startsAt)}</b><span>{fmtTime(s.startsAt)}</span></div>
+              <div><small>{say('Age / sex')}</small><b>{s.triage ? say`${s.triage.age} years, ${s.triage.sex.toLowerCase()}` : '—'}</b></div>
+              <div><small>{say('Date')}</small><b>{fmtDate(s.startsAt)}</b><span>{fmtTime(s.startsAt)}</span></div>
             </div>
             {s.triage ? (
-              <p className="rx-cc"><small>Complaint</small>{[...s.triage.symptoms, s.reason && !s.triage.symptoms.length ? s.reason : null].filter(Boolean).join(', ') || s.areaLabel}, {DURATION_LABEL[s.triage.duration]}, {SEVERITY_LABEL[s.triage.severity]}</p>
+              <p className="rx-cc"><small>{say('Complaint')}</small>{(s.triage.symptoms.length ? s.triage.symptoms.map((x) => say(x)).join(', ') : s.reason) || say(s.areaLabel)}, {say(DURATION_LABEL[s.triage.duration])}, {say(SEVERITY_LABEL[s.triage.severity])}</p>
             ) : null}
-            {rx?.diagnosis ? <p className="rx-dx"><small>Diagnosis</small>{rx.diagnosis}</p> : null}
+            {rx?.diagnosis ? <p className="rx-dx"><small>{say('Diagnosis')}</small>{rx.diagnosis}</p> : null}
             {rx?.items.length ? (
               <>
                 <p className="rx-symbol" aria-hidden="true">℞</p>
@@ -211,41 +212,41 @@ export default function SessionPage() {
                     <li key={i}>
                       <strong>{it.medicine}</strong>
                       <span>{[it.dose, it.frequency, it.days ? plural(it.days, 'day') : null].filter(Boolean).join(', ')}</span>
-                      {it.instructions ? <em>{it.instructions}</em> : null}
+                      {it.instructions ? <em>{say(it.instructions)}</em> : null}
                     </li>
                   ))}
                 </ol>
               </>
             ) : null}
-            {rx?.advice ? <p className="rx-advice"><small>Advice</small>{rx.advice}</p> : null}
-            {rx?.followUpDays ? <p className="rx-advice"><small>Follow-up</small>In {plural(rx.followUpDays, 'day')}</p> : null}
+            {rx?.advice ? <p className="rx-advice"><small>{say('Advice')}</small>{rx.advice}</p> : null}
+            {rx?.followUpDays ? <p className="rx-advice"><small>{say('Follow-up')}</small>{say`In ${plural(rx.followUpDays, 'day')}`}</p> : null}
             {s.rxPhotos.length ? (
               <div className="rx-photos">
                 {s.rxPhotos.map((p) => (
                   p.contentType === 'application/pdf'
                     ? <DocPages key={p.id} url={p.url} name="Scanned prescription" />
-                    : <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt="Handwritten prescription" /></a>
+                    : <a key={p.id} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={say('Handwritten prescription')} /></a>
                 ))}
               </div>
             ) : null}
-            {!rx?.items.length && !s.rxPhotos.length ? <p className="muted">The doctor did not prescribe medicine for this call.</p> : null}
+            {!rx?.items.length && !s.rxPhotos.length ? <p className="muted">{say('The doctor did not prescribe medicine for this call.')}</p> : null}
             <footer className="rx-foot">
               {share ? (
                 <span className="rx-qr">
-                  <span role="img" aria-label="QR code" dangerouslySetInnerHTML={{ __html: share.qrSvg }} />
-                  <small>Scan to keep it on your phone</small>
+                  <span role="img" aria-label={say('QR code')} dangerouslySetInnerHTML={{ __html: share.qrSvg }} />
+                  <small>{say('Scan to keep it on your phone')}</small>
                 </span>
               ) : null}
               {s.doctor ? (
                 <span className="rx-sign">
                   <b>{s.doctor.name}</b>
                   <small>{[s.doctor.qualifications, s.doctor.specialty].filter(Boolean).join(', ')}</small>
-                  <small>BMDC Reg. {s.doctor.bmdcNo}</small>
+                  <small>{say`BMDC Reg. ${s.doctor.bmdcNo}`}</small>
                 </span>
               ) : null}
               <span className="rx-valid">
-                {s.rxValidUntil ? <>Valid until {fmtDate(s.rxValidUntil)}</> : null}
-                <small>Online consultation via BarakaBari</small>
+                {s.rxValidUntil ? <>{say`Valid until ${fmtDate(s.rxValidUntil)}`}</> : null}
+                <small>{say('Online consultation via BarakaBari')}</small>
               </span>
             </footer>
           </article>
@@ -258,7 +259,7 @@ export default function SessionPage() {
             />
             {s.nextCall ? (
               <p className="notice" style={{ margin: 0 }}>
-                Follow-up call booked for {fmtDay(s.nextCall.startsAt)}, {fmtTime(s.nextCall.startsAt)}. The {noun.toLowerCase()} joins from the QR page{s.patientPhone ? ' and gets an SMS' : ''}.
+                {say`Follow-up call booked for ${fmtDay(s.nextCall.startsAt)}, ${fmtTime(s.nextCall.startsAt)}. The ${noun.toLowerCase()} joins from the QR page${s.patientPhone ? say(' and gets an SMS') : ''}.`}
               </p>
             ) : null}
             {sent}
@@ -270,13 +271,14 @@ export default function SessionPage() {
 }
 
 function DoctorLine({ d }: { d: NonNullable<Session['doctor']> }) {
+  useLang();
   return (
     <div className="doc-line">
       <Face name={d.name} photo={d.photoUrl} className="doc-photo" />
       <span className="grow" style={{ minWidth: 0 }}>
         <strong>{d.name}</strong>
         <small>{[d.specialty, d.qualifications].filter(Boolean).join(', ')}</small>
-        <small className="verified">✓ BMDC {d.bmdcNo}</small>
+        <small className="verified">{say`✓ BMDC ${d.bmdcNo}`}</small>
       </span>
     </div>
   );

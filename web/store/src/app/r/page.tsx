@@ -1,6 +1,6 @@
 'use client';
 
-import { CallCard, DocPages, type Meeting, printPage, Skeleton } from '@albarakah/ui';
+import { CallCard, DocPages, type Meeting, printPage, say, Skeleton, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -30,6 +30,7 @@ interface Shared {
  * date and any call the doctor booked. No sign-in; the link itself is the key.
  */
 export default function SharedRx() {
+  useLang();
   const [s, setS] = useState<Shared | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -54,7 +55,7 @@ export default function SharedRx() {
     return (
       <div className="page stack" style={{ paddingTop: 48 }}>
         <BrandLockup size={30} />
-        <div className="empty"><span className="empty-icon" aria-hidden="true"><Glyph name="lock" size={26} /></span><strong className="empty-title">Prescription not found</strong><p>{err}</p></div>
+        <div className="empty"><span className="empty-icon" aria-hidden="true"><Glyph name="lock" size={26} /></span><strong className="empty-title">{say('Prescription not found')}</strong><p>{say(err)}</p></div>
       </div>
     );
   }
@@ -73,15 +74,15 @@ export default function SharedRx() {
         ) : <BrandLockup size={28} />}
         <span className="grow">
           {s.organization ? <strong>{s.organization.name}</strong> : null}
-          <small>Doctor consultation {s.code}</small>
+          <small>{say`Doctor consultation ${s.code}`}</small>
         </span>
       </header>
 
       {calls.length ? (
         <section className="stack" style={{ gap: 8 }}>
-          <h2 className="section" style={{ margin: 0 }}>Your follow-up call</h2>
+          <h2 className="section" style={{ margin: 0 }}>{say('Your follow-up call')}</h2>
           {calls.map((m) => <CallCard key={m.id} m={m} now={now} />)}
-          <p className="muted small" style={{ margin: 0 }}>Keep this page saved. {calls.some((m) => !m.own) ? 'Open it at the time and tap Join.' : 'The doctor will ring you at that time.'}</p>
+          <p className="muted small" style={{ margin: 0 }}>{say`Keep this page saved. ${calls.some((m) => !m.own) ? say('Open it at the time and tap Join.') : say('The doctor will ring you at that time.')}`}</p>
         </section>
       ) : null}
 
@@ -89,22 +90,22 @@ export default function SharedRx() {
         doctor={s.doctor} writtenAt={s.prescribedAt ?? s.startsAt} patient={s.patientName} memberId={s.memberId} area={s.areaLabel}
         rx={s.status === 'COMPLETED' ? rx ?? { diagnosis: '', items: [], advice: '', followUpDays: 0 } : null} followUpOn={s.followUpOn} validUntil={s.rxValidUntil}
       >
-        {s.status !== 'COMPLETED' ? <p className="muted">The doctor has not finished this visit yet. This page updates by itself.</p> : null}
+        {s.status !== 'COMPLETED' ? <p className="muted">{say('The doctor has not finished this visit yet. This page updates by itself.')}</p> : null}
         {s.files.map((f) =>
           f.contentType === 'application/pdf'
             ? <DocPages key={f.id} url={f.url} name={f.name} />
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link
             : <a key={f.id} href={f.url} target="_blank" rel="noreferrer"><img src={f.url} alt={f.name} style={{ width: '100%', borderRadius: 8 }} /></a>,
         )}
-        {s.status === 'COMPLETED' && !rx?.items.length && !s.files.length ? <p className="muted">No medicine was prescribed at this visit.</p> : null}
+        {s.status === 'COMPLETED' && !rx?.items.length && !s.files.length ? <p className="muted">{say('No medicine was prescribed at this visit.')}</p> : null}
       </RxPad>
 
       <div className="stack" style={{ gap: 8 }}>
-        {s.status === 'COMPLETED' ? <button type="button" className="btn block" onClick={() => printPage()}>Print or save as PDF</button> : null}
-        <a className="btn primary block" href={s.bookAgainUrl}>{s.followUpOn ? 'Book a follow-up' : 'See a doctor again'}</a>
-        {s.organization?.supportPhone ? <a className="btn ghost block" href={`tel:${s.organization.supportPhone}`}>Call {s.organization.name}</a> : null}
+        {s.status === 'COMPLETED' ? <button type="button" className="btn block" onClick={() => printPage()}>{say('Print or save as PDF')}</button> : null}
+        <a className="btn primary block" href={s.bookAgainUrl}>{s.followUpOn ? say('Book a follow-up') : say('See a doctor again')}</a>
+        {s.organization?.supportPhone ? <a className="btn ghost block" href={`tel:${s.organization.supportPhone}`}>{say`Call ${s.organization.name}`}</a> : null}
       </div>
-      <p className="muted small" style={{ textAlign: 'center' }}>Anyone with this link can see this prescription. Share it only with people you trust.</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>{say('Anyone with this link can see this prescription. Share it only with people you trust.')}</p>
     </div>
   );
 }

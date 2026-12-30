@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Icon } from './Icon.js';
 
@@ -21,12 +23,13 @@ function Road() {
 
 /** A page that does not exist, or no longer does. */
 export function Lost({ title = 'We can’t find that page', children, action }: { title?: string; children?: ReactNode; action?: ReactNode }) {
+  useLang();
   return (
     <main className="trouble">
       <Road />
-      <h1>{title}</h1>
-      <p>{children ?? 'The link may be old, or the address may have a typing mistake.'}</p>
-      <div className="trouble-do">{action ?? <button type="button" className="btn primary" onClick={() => location.assign(start())}>Go to the home page</button>}</div>
+      <h1>{say(title)}</h1>
+      <p>{children ?? say('The link may be old, or the address may have a typing mistake.')}</p>
+      <div className="trouble-do">{action ?? <button type="button" className="btn primary" onClick={() => location.assign(start())}>{say('Go to the home page')}</button>}</div>
     </main>
   );
 }
@@ -36,6 +39,7 @@ const start = () => /^\/(partner|admin|doctor|delivery)(?=\/|$)/.exec(location.p
 
 /** What people see when a page breaks while they use it. Give it to Next as `error.tsx`. */
 export function Crashed({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useLang();
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     console.error(error);
@@ -55,11 +59,11 @@ export function Crashed({ error, reset }: { error: Error & { digest?: string }; 
   return (
     <main className="trouble" role="alert">
       <span className="trouble-mark"><Icon name={offline ? 'phone' : 'undo'} size={30} /></span>
-      <h1>{offline ? 'You are offline' : 'This page stopped working'}</h1>
-      <p>{offline ? 'Check your internet. The page opens again by itself when you are back.' : 'Try again. If it happens a second time, start from the home page.'}</p>
+      <h1>{offline ? say('You are offline') : say('This page stopped working')}</h1>
+      <p>{offline ? say('Check your internet. The page opens again by itself when you are back.') : say('Try again. If it happens a second time, start from the home page.')}</p>
       <div className="trouble-do">
-        <button type="button" className="btn primary" onClick={reset}>Try again</button>
-        <button type="button" className="btn" onClick={() => location.assign(start())}>Go to the home page</button>
+        <button type="button" className="btn primary" onClick={reset}>{say('Try again')}</button>
+        <button type="button" className="btn" onClick={() => location.assign(start())}>{say('Go to the home page')}</button>
       </div>
     </main>
   );

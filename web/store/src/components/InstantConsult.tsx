@@ -1,9 +1,7 @@
 'use client';
 
-import { AREA_HUE, AreaIcon, Bi, bnNum, CameraShot, confirmAction, haptic, Icon, invalidate, move, plural, T, uploadVisitPhoto, useRouter } from '@albarakah/ui';
-import {
-  CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, formatTk, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage,
-} from '@albarakah/domain';
+import { AREA_HUE, AreaIcon, Bi, bnNum, CameraShot, confirmAction, formatTk, haptic, Icon, invalidate, LangButton, move, plural, say, T, uploadVisitPhoto, useLang, useRouter } from '@albarakah/ui';
+import { CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, RED_FLAGS, routeArea, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { api, useApi, useGet } from '@/lib/api';
@@ -31,6 +29,7 @@ const yearsSince = (dob: string) => {
  * suitable doctor who is live and the first to pick it up calls the patient in the app.
  */
 export function InstantConsult({ autoStart = false, area = null }: { autoStart?: boolean; area?: CareAreaKey | null }) {
+  useLang();
   const router = useRouter();
   const { user, ready } = useApi();
   const [open, setOpen] = useState(false);
@@ -68,6 +67,7 @@ export function InstantConsult({ autoStart = false, area = null }: { autoStart?:
 
 /** The whole-screen questions. On a phone it is the screen; on a wider one, a card in the middle of it. */
 function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose: () => void }) {
+  useLang();
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>({ ...BLANK, area: presetArea });
@@ -123,7 +123,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
   };
   async function stop() {
     if (busy) return;
-    if (step === 0 || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true, both: true }))) onClose();
+    if (step === 0 || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true }))) onClose();
   }
   function next() {
     if (!ok) return setTried(true);
@@ -164,37 +164,38 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
   const area = routed ? careArea(routed) : null;
   const you = self ? 'you' : 'them';
   const missing = !tried || ok ? '' : [
-    !self && d.name.trim().length < 2 ? 'Write their full name.' : 'Fill in the age and sex, so the doctor can choose safe medicine.',
+    !self && d.name.trim().length < 2 ? say('Write their full name.') : say('Fill in the age and sex, so the doctor can choose safe medicine.'),
     '',
-    d.area ? 'Tap at least one, or write it.' : 'Choose the closest one.',
-    'Choose one.',
-    d.severity ? 'Read the warning, then tick the box.' : 'Choose how bad it is.',
+    d.area ? say('Tap at least one, or write it.') : say('Choose the closest one.'),
+    say('Choose one.'),
+    d.severity ? say('Read the warning, then tick the box.') : say('Choose how bad it is.'),
     '',
   ][step];
   return (
-    <div className="flow" role="dialog" aria-modal="true" aria-label="Talk to a doctor">
+    <div className="flow" role="dialog" aria-modal="true" aria-label={say('Talk to a doctor')}>
       <form className="flow-card" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
         <header className="flow-bar">
-          <button type="button" className="flow-round" aria-label="Back" disabled={busy} onClick={back}><Icon name="back" size={18} /></button>
-          <span className="flow-progress" role="progressbar" aria-label="Progress" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></span>
-          <button type="button" className="flow-round" aria-label="Close" disabled={busy} onClick={() => void stop()}><Icon name="close" size={18} /></button>
+          <button type="button" className="flow-round" aria-label={say('Back')} disabled={busy} onClick={back}><Icon name="back" size={18} /></button>
+          <span className="flow-progress" role="progressbar" aria-label={say('Progress')} aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}><i style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} /></span>
+          <LangButton />
+          <button type="button" className="flow-round" aria-label={say('Close')} disabled={busy} onClick={() => void stop()}><Icon name="close" size={18} /></button>
         </header>
 
         <div className="flow-body" key={step} ref={heading}>
           {step === 0 ? (
             <>
               <h1 tabIndex={-1}><T>Who needs the doctor?</T></h1>
-              <div className="flow-row" role="radiogroup" aria-label="Who needs the doctor?">
+              <div className="flow-row" role="radiogroup" aria-label={say('Who needs the doctor?')}>
                 {(['SELF', 'OTHER'] as const).map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={d.forWhom === v} onClick={() => { if (d.forWhom === v) return; ageTouched.current = false; setD((x) => ({ ...x, forWhom: v, age: '', sex: null, photo: null })); }}>{v === 'SELF' ? <T>Me</T> : <T>Someone else</T>}</button>
                 ))}
               </div>
               {self ? null : <label className="field"><T>Their full name</T><input className="input" value={d.name} maxLength={80} autoComplete="off" onChange={(e) => set('name', e.target.value)} /></label>}
               <label className="field">{self ? <T>Your age</T> : <T>Their age</T>}
-                <input className="input" inputMode="numeric" value={d.age} placeholder="Years" onChange={(e) => { ageTouched.current = true; set('age', e.target.value.replace(/\D/g, '').slice(0, 3)); }} />
+                <input className="input" inputMode="numeric" value={d.age} placeholder={say('Years')} onChange={(e) => { ageTouched.current = true; set('age', e.target.value.replace(/\D/g, '').slice(0, 3)); }} />
               </label>
               <div className="field"><T>Sex</T>
-                <div className="flow-row" role="radiogroup" aria-label="Sex">
+                <div className="flow-row" role="radiogroup" aria-label={say('Sex')}>
                   {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
                     <button key={v} type="button" role="radio" aria-checked={d.sex === v} onClick={() => set('sex', v)}>{v === 'MALE' ? <T>Male</T> : v === 'FEMALE' ? <T>Female</T> : <T>Other</T>}</button>
                   ))}
@@ -215,7 +216,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
             <>
               <p className="flow-q"><T>Question 1 of 3</T></p>
               <h1 tabIndex={-1}><T>{`What is bothering ${you}?`}</T></h1>
-              <div className="flow-choices" role="radiogroup" aria-label="Main problem">
+              <div className="flow-choices" role="radiogroup" aria-label={say('Main problem')}>
                 {CARE_AREAS.filter((a) => !d.area || a.key === d.area).map((a) => (
                   <button key={a.key} type="button" role="radio" aria-checked={d.area === a.key} className="flow-area" style={{ '--hue': AREA_HUE[a.key], viewTransitionName: near === a.key ? 'area' : undefined } as CSSProperties}
                     onClick={() => { haptic('light'); flushSync(() => setNear(a.key)); glideTo('flow-pick', () => { setTried(false); setD((x) => ({ ...x, area: x.area === a.key ? null : a.key, symptoms: [] })); }); }}>
@@ -232,8 +233,8 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
                       <button key={x} type="button" aria-pressed={d.symptoms.includes(x)} className={d.symptoms.includes(x) ? 'on' : undefined} onClick={() => set('symptoms', toggle(d.symptoms, x))}><T>{x}</T></button>
                     ))}
                   </div>
-                  <label className="field"><span><T>Something else?</T> <small className="muted">(না দিলেও চলে, optional)</small></span>
-                    <textarea className="input" rows={2} maxLength={500} value={d.note} placeholder="e.g. took paracetamol last night" onChange={(e) => set('note', e.target.value)} />
+                  <label className="field"><span><T>Something else?</T> <small className="muted"><T>(optional)</T></small></span>
+                    <textarea className="input" rows={2} maxLength={500} value={d.note} placeholder={say('e.g. took paracetamol last night')} onChange={(e) => set('note', e.target.value)} />
                   </label>
                 </>
               ) : null}
@@ -244,7 +245,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
             <>
               <p className="flow-q"><T>Question 2 of 3</T></p>
               <h1 tabIndex={-1}><T>How long has it been?</T></h1>
-              <div className="flow-choices one" role="radiogroup" aria-label="How long">
+              <div className="flow-choices one" role="radiogroup" aria-label={say('How long')}>
                 {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={d.duration === k} onClick={() => { set('duration', k); haptic('light'); go(4); }}><strong><T>{DURATION_LABEL[k]}</T></strong></button>
                 ))}
@@ -256,7 +257,7 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
             <>
               <p className="flow-q"><T>Question 3 of 3</T></p>
               <h1 tabIndex={-1}><T>How bad is it now?</T></h1>
-              <div className="flow-choices one" role="radiogroup" aria-label="How bad">
+              <div className="flow-choices one" role="radiogroup" aria-label={say('How bad')}>
                 {(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={d.severity === k} onClick={() => set('severity', k)}><strong><T>{SEVERITY_LABEL[k]}</T></strong>{self ? <small><T>{SEVERITY_HINT[k]}</T></small> : null}</button>
                 ))}
@@ -274,10 +275,10 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
             <>
               <h1 tabIndex={-1}><T>Ready to find your doctor</T></h1>
               <dl className="flow-sum">
-                <div><dt><T>Patient</T></dt><dd>{self ? 'Me' : d.name.trim()}, {age} years, {d.sex?.toLowerCase()}</dd></div>
-                <div><dt><T>Problem</T></dt><dd>{[...d.symptoms, d.note.trim()].filter(Boolean).join(', ') || careArea(d.area).label}</dd></div>
-                <div><dt><T>How long</T></dt><dd>{d.duration ? DURATION_LABEL[d.duration] : ''}{d.severity ? `, ${SEVERITY_LABEL[d.severity].toLowerCase()}` : ''}</dd></div>
-                <div><dt><T>Doctor</T></dt><dd>{area?.specialty}</dd></div>
+                <div><dt><T>Patient</T></dt><dd>{say`${self ? 'Myself' : d.name.trim()}, ${age} years, ${(d.sex ?? '').toLowerCase()}`}</dd></div>
+                <div><dt><T>Problem</T></dt><dd>{[...d.symptoms, d.note.trim()].filter(Boolean).map((x) => say(x)).join(', ') || say(careArea(d.area).label)}</dd></div>
+                <div><dt><T>How long</T></dt><dd>{[d.duration ? DURATION_LABEL[d.duration] : '', d.severity ? SEVERITY_LABEL[d.severity] : ''].filter(Boolean).map((x) => say(x)).join(', ')}</dd></div>
+                <div><dt><T>Doctor</T></dt><dd>{say(area?.specialty ?? '')}</dd></div>
                 <div className="total"><dt><T>Fee</T></dt><dd>{fee}</dd></div>
               </dl>
               {routed !== d.area ? <p className="muted small"><T>Patients under 13 are sent to a child doctor first.</T></p> : null}
@@ -295,15 +296,17 @@ function Flow({ presetArea, onClose }: { presetArea: CareAreaKey | null; onClose
           {step === 4 && d.redFlags.length ? (
             <div className="triage-alarm" role="alert">
               <strong><T>This may be an emergency.</T></strong>
-              <span lang="bn"><a href="tel:999">৯৯৯</a> নম্বরে কল দিন বা এখনই কাছের হাসপাতালে যান।</span>
-              <span>Call <a href="tel:999">999</a> or go to the nearest hospital now. An online call cannot examine or treat this.</span>
+              <span><Bi
+                bn={<><a href="tel:999">৯৯৯</a> নম্বরে কল দিন বা এখনই কাছের হাসপাতালে যান। অনলাইন কলে এর চিকিৎসা হয় না।</>}
+                en={<>Call <a href="tel:999">999</a> or go to the nearest hospital now. An online call cannot examine or treat this.</>}
+              /></span>
               <label className="row" style={{ gap: 8, alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
                 <span className="small"><T>I understand. I still want a doctor’s advice while I arrange help.</T></span>
               </label>
             </div>
           ) : null}
-          {error ? <p className="notice bad" role="alert">{error}</p> : null}
+          {error ? <p className="notice bad" role="alert">{say(error)}</p> : null}
           {missing ? <p className="error" role="alert"><T>{missing}</T></p> : null}
           <button type="submit" className="btn primary block" disabled={busy || (step === 5 && !ok)}>
             {busy ? <T>One moment…</T> : step === 1 ? (d.photo ? <T>Use this picture</T> : <T>Skip the picture</T>) : step === 5 ? <Bi bn={`বিকাশে ${fee} দিন`} en={`Pay ${fee} with bKash`} /> : <T>Next</T>}

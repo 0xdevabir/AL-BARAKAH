@@ -1,5 +1,7 @@
 'use client';
 
+import { say, num } from './lang.js';
+import { useLang } from './LangButton.js';
 import { type ReactNode, useState } from 'react';
 import { initials } from './format.js';
 
@@ -53,8 +55,9 @@ export const StarIcon = ({ size = 14 }: { size?: number }) => (
 
 /** A score out of five, drawn. */
 export function Stars({ n, size = 14 }: { n: number; size?: number }) {
+  useLang();
   return (
-    <span className="stars-row" role="img" aria-label={`${n} out of 5`}>
+    <span className="stars-row" role="img" aria-label={say`${n} out of 5`}>
       {[1, 2, 3, 4, 5].map((i) => <span key={i} className={i <= n ? 'on' : undefined}><StarIcon size={size} /></span>)}
     </span>
   );
@@ -62,9 +65,10 @@ export function Stars({ n, size = 14 }: { n: number; size?: number }) {
 
 /** An average with its star: "4.8 (12)". */
 export function Rating({ value, count }: { value: number; count?: number }) {
+  useLang();
   return (
-    <span className="rating" role="img" aria-label={`Rated ${value.toFixed(1)} out of 5${count ? ` by ${count}` : ''}`}>
-      <StarIcon size={14} />{value.toFixed(1)}{count ? <small>({count})</small> : null}
+    <span className="rating" role="img" aria-label={say`Rated ${value.toFixed(1)} out of 5${count ? say` by ${count}` : ''}`}>
+      <StarIcon size={14} />{num(value.toFixed(1))}{count ? <small>({num(count)})</small> : null}
     </span>
   );
 }
@@ -143,29 +147,31 @@ export function DoctorPortrait({ d, className = '', eager = false }: { d: Pick<D
   );
 }
 
-const years = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
+const years = (n: number) => say`${n} year${n === 1 ? '' : 's'}`;
 
-const Verified = ({ d }: { d: DoctorPublic }) => (
-  <span className="dc-verified" title="We checked this number with the Bangladesh Medical & Dental Council"><VerifiedIcon /> BMDC {d.bmdcNo}</span>
-);
+function Verified({ d }: { d: DoctorPublic }) {
+  useLang();
+  return <span className="dc-verified" title={say('We checked this number with the Bangladesh Medical & Dental Council')}><VerifiedIcon />{' '}BMDC {d.bmdcNo}</span>;
+}
 
 /**
  * The doctor card in the store list. `link` wraps the picture and text, so the app can use its own link; `footer`
  * carries the booking row. Without them the same card is a doctor's "how patients see you" preview.
  */
 export function DoctorCard({ d, link, footer, className = '' }: { d: DoctorPublic; link?: (children: ReactNode, className: string) => ReactNode; footer?: ReactNode; className?: string }) {
+  useLang();
   const head = (
     <>
       <DoctorPortrait d={d} />
       <span className="dc-body">
-        <strong className="dc-name">{d.name || 'Your name'}</strong>
-        <span className="dc-spec">{d.specialty}</span>
+        <strong className="dc-name">{d.name || say('Your name')}</strong>
+        <span className="dc-spec">{say(d.specialty)}</span>
         {d.qualifications ? <span className="dc-qual">{d.qualifications}</span> : null}
         {d.workplace ? <span className="dc-work">{d.workplace}</span> : null}
         {(d.rating && d.ratings) || d.experienceYears ? (
           <span className="dc-facts">
-            {d.rating && d.ratings ? <span className="dc-rating" aria-label={`Rated ${d.rating.toFixed(1)} out of 5 by ${d.ratings} patients`}><StarIcon /> {d.rating.toFixed(1)} <small>({d.ratings})</small></span> : null}
-            {d.experienceYears ? <span>{years(d.experienceYears)} of practice</span> : null}
+            {d.rating && d.ratings ? <span className="dc-rating" aria-label={say`Rated ${num(d.rating.toFixed(1))} out of 5 by ${d.ratings} patients`}><StarIcon /> {d.rating.toFixed(1)} <small>({d.ratings})</small></span> : null}
+            {d.experienceYears ? <span>{say`${years(d.experienceYears)} of practice`}</span> : null}
           </span>
         ) : null}
         <Verified d={d} />
@@ -181,12 +187,13 @@ export function DoctorCard({ d, link, footer, className = '' }: { d: DoctorPubli
 }
 
 /** The full profile a patient reads before booking. `children` is the booking area, right under the doctor's name. */
-export function DoctorProfileView({ d, heading: H = 'h2', share, say = (en) => en, children }: { d: DoctorPublic; heading?: 'h1' | 'h2'; share?: ReactNode; /** How a phrase is shown, e.g. in two languages. */ say?: (en: string) => ReactNode; children?: ReactNode }) {
+export function DoctorProfileView({ d, heading: H = 'h2', share, children }: { d: DoctorPublic; heading?: 'h1' | 'h2'; share?: ReactNode; children?: ReactNode }) {
+  useLang();
   const facts = [
     ['Works at', d.workplace],
     ['Experience', d.experienceYears ? years(d.experienceYears) : null],
-    ['Speaks', d.languages?.length ? d.languages.join(', ') : null],
-    ['Calls completed here', d.consultations ? String(d.consultations) : null],
+    ['Speaks', d.languages?.length ? d.languages.map((l) => say(l)).join(', ') : null],
+    ['Calls completed here', d.consultations ? num(d.consultations) : null],
   ].filter((f): f is [string, string] => !!f[1]);
   const most = Math.max(1, ...(d.stars ?? []));
   return (
@@ -195,12 +202,12 @@ export function DoctorProfileView({ d, heading: H = 'h2', share, say = (en) => e
         <div className="dp-side"><DoctorPortrait d={d} className="dp-portrait" eager />{share}</div>
         <div className="dp-main">
           <header className="dp-head">
-            <H className="dp-name">{d.name || 'Your name'}</H>
-            <span className="dc-spec">{d.specialty}</span>
+            <H className="dp-name">{d.name || say('Your name')}</H>
+            <span className="dc-spec">{say(d.specialty)}</span>
             {d.qualifications ? <span className="dc-qual">{d.qualifications}</span> : null}
             <span className="dp-trust">
               <Verified d={d} />
-              {d.rating && d.ratings ? <span className="dc-rating"><StarIcon /> {d.rating.toFixed(1)} <small>from {d.ratings} patient{d.ratings === 1 ? '' : 's'}</small></span> : null}
+              {d.rating && d.ratings ? <span className="dc-rating"><StarIcon /> {d.rating.toFixed(1)} <small>{say`from ${d.ratings} patient${d.ratings === 1 ? '' : 's'}`}</small></span> : null}
             </span>
           </header>
           {children}
@@ -225,10 +232,10 @@ export function DoctorProfileView({ d, heading: H = 'h2', share, say = (en) => e
                 {[5, 4, 3, 2, 1].map((n) => {
                   const count = d.stars?.[n - 1] ?? 0;
                   return (
-                    <li key={n} aria-label={`${n} star${n === 1 ? '' : 's'}: ${count}`}>
-                      <span>{n} <StarIcon size={12} /></span>
+                    <li key={n} aria-label={say`${n} star${n === 1 ? '' : 's'}: ${count}`}>
+                      <span>{num(n)} <StarIcon size={12} /></span>
                       <i><b style={{ width: `${(count / most) * 100}%` }} /></i>
-                      <span>{count}</span>
+                      <span>{num(count)}</span>
                     </li>
                   );
                 })}

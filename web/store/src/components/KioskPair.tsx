@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, Bi, haptic, T } from '@albarakah/ui';
+import { ApiError, Bi, haptic, say, T, useLang } from '@albarakah/ui';
 import { useRef, useState } from 'react';
 import { LoginFrame } from '@/components/LoginFrame';
 import { useApi } from '@/lib/api';
@@ -13,6 +13,7 @@ const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 
  * it is complete; a scanned one waits for a tap, because the person scanning may be holding their own phone.
  */
 export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; onPaired: (u: { role: string }) => void; onCancel: () => void }) {
+  useLang();
   const { api, user } = useApi();
   const [code, setCode] = useState(() => clean(scanned));
   const [state, setState] = useState<'' | 'busy' | 'bad' | 'done'>('');
@@ -47,16 +48,16 @@ export function KioskPair({ scanned, onPaired, onCancel }: { scanned: string; on
       <form className="login-form" onSubmit={(e) => { e.preventDefault(); void pair(code); }}>
         <div className={`pair-code ${state}`}>
           <input
-            ref={input} value={code} aria-label="Kiosk code, 8 letters and numbers" autoFocus={!scanned} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+            ref={input} value={code} aria-label={say('Kiosk code, 8 letters and numbers')} autoFocus={!scanned} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
             readOnly={state === 'busy' || state === 'done'} aria-invalid={state === 'bad' || undefined}
             onChange={(e) => { const c = clean(e.target.value); setCode(c); if (state === 'bad') { setState(''); setError(''); } if (c.length === LENGTH) void pair(c); }}
           />
           {Array.from({ length: LENGTH }, (_, i) => <span key={i} aria-hidden="true" data-at={i === Math.min(code.length, LENGTH - 1) || undefined} style={{ '--i': i } as React.CSSProperties}>{code[i] ? <b>{code[i]}</b> : null}</span>)}
         </div>
-        {error ? <div className="login-error" role="alert"><p>{error}</p></div> : null}
-        {user && scanned && state !== 'done' ? <p className="muted small">You will be signed out of your own account on this device.</p> : null}
+        {error ? <div className="login-error" role="alert"><p>{say(error)}</p></div> : null}
+        {user && scanned && state !== 'done' ? <p className="muted small">{say('You will be signed out of your own account on this device.')}</p> : null}
         <button type="submit" className="btn primary block" disabled={code.length !== LENGTH || state === 'busy' || state === 'done'}>
-          {state === 'busy' ? 'Checking the code…' : state === 'done' ? 'Ready' : <T>Make this a kiosk</T>}
+          {state === 'busy' ? say('Checking the code…') : state === 'done' ? say('Ready') : <T>Make this a kiosk</T>}
         </button>
         {state === 'done' ? null : <div className="login-links"><button type="button" className="link-btn" data-back onClick={onCancel}><T>Sign in with a phone number instead</T></button></div>}
       </form>

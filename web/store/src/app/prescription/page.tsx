@@ -1,6 +1,6 @@
 'use client';
 
-import { Icon, Link, T } from '@albarakah/ui';
+import { Icon, Link, say, T, useLang } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AddressPicks, TimePicks, useDelivery } from '@/components/Delivery';
@@ -13,6 +13,7 @@ import { telHref, usePublicSettings } from '@/lib/settings';
  * to confirm the price before packing. Payment is cash on delivery because the total is not known yet.
  */
 export default function PrescriptionOrderPage() {
+  useLang();
   const router = useRouter();
   const { user, ready } = useApi();
   const settings = usePublicSettings();
@@ -75,16 +76,16 @@ export default function PrescriptionOrderPage() {
 
       <label className="field">
         <span><T>Notes for the pharmacist</T></span>
-        <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="e.g. only the first page, 7 days of each" />
+        <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder={say('e.g. only the first page, 7 days of each')} />
       </label>
 
       {hotline ? (
         <p className="muted small">
-          Prefer to talk? Call <a href={telHref(hotline)}>{hotline}</a>.
+          {say('Prefer to talk? Call')}{' '}<a href={telHref(hotline)}>{hotline}</a>.
         </p>
       ) : null}
 
-      {error ? <p className="error" role="alert">{error}</p> : null}
+      {error ? <p className="error" role="alert">{say(error)}</p> : null}
 
       <div className="dock">
         <span className="grow muted small"><T>We confirm the price by phone. You pay cash on delivery.</T></span>

@@ -60,7 +60,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.locator('.hero-btn').click();
 
     await heading('Tell us who you are');
-    await page.getByRole('button', { name: / Next$/ }).click();
+    await page.getByRole('button', { name: /^Next$/ }).click();
     await expect(page.getByText('Write the full name')).toBeVisible();
     await shot('info-errors');
     const patient = `Salma ${Date.now().toString(36).slice(-4)}`;
@@ -72,7 +72,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.getByRole('radio', { name: 'Female' }).click();
     await fits(page);
     await shot('info');
-    await page.getByRole('button', { name: / Next$/ }).click();
+    await page.getByRole('button', { name: /^Next$/ }).click();
 
     await heading(/Look at the camera/);
     await shot('camera', 1500);
@@ -92,7 +92,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.locator('.kiosk-pills button').nth(2).click();
     await fits(page);
     await shot('feel');
-    await page.getByRole('button', { name: / Next$/ }).click();
+    await page.getByRole('button', { name: /^Next$/ }).click();
     await heading('How long have you felt this?');
     await shot('since', 1300);
     await page.locator('.kiosk-choices button').nth(1).click();
@@ -103,7 +103,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await page.getByRole('button', { name: 'Back' }).click();
     await heading('How long have you felt this?');
     await expect(page.locator('.kiosk-choices button').nth(1)).toHaveAttribute('aria-checked', 'true');
-    await page.getByRole('button', { name: / Next$/ }).click();
+    await page.getByRole('button', { name: /^Next$/ }).click();
     await heading('How bad is it now?');
     await page.locator('.kiosk-choices button').nth(1).click();
 
@@ -170,7 +170,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     await expect(page.locator('.finish')).toBeHidden();
     await shot('print');
     await page.emulateMedia({ media: 'screen' });
-    await page.getByRole('button', { name: / Next \w+$/ }).click();
+    await page.getByRole('button', { name: /^Next \w+$/ }).click();
     await page.waitForURL(/\/desk$/, { timeout: 20_000 });
     await expect(page.locator('.hero-btn')).toBeVisible();
     await shot('desk-after', 1500);

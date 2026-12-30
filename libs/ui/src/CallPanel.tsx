@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Call } from './call.js';
 import { Icon } from './Icon.js';
@@ -131,15 +133,17 @@ function SelfView({ call, big }: { call: Call; big: boolean }) {
 }
 
 function Control({ icon, label, onClick, tone, pressed, disabled }: { icon: React.ReactNode; label: string; onClick: () => void; tone?: 'end' | 'go'; pressed?: boolean; disabled?: boolean }) {
+  useLang();
   return (
     <button type="button" className={`vc-btn${tone ? ` ${tone}` : ''}${pressed ? ' on' : ''}`} aria-pressed={pressed} disabled={disabled} onClick={onClick}>
-      <i>{icon}</i><span>{label}</span>
+      <i>{icon}</i><span>{say(label)}</span>
     </button>
   );
 }
 
 /** The picture call: the other person edge to edge, you in a corner, glass controls that step aside while you talk. */
 function Stage({ call, who, photo, wide, setWide, ended }: { call: Call; who: string; photo?: string | null; wide: boolean; setWide: (v: boolean) => void; ended: string | null }) {
+  useLang();
   const root = useRef<HTMLDivElement>(null);
   const settle = useRef<(() => void) | null>(null);
   const [quiet, setQuiet] = useState(false);
@@ -206,13 +210,13 @@ function Stage({ call, who, photo, wide, setWide, ended }: { call: Call; who: st
     return () => clearTimeout(timer.current);
   }, [wake]);
 
-  const status = ended ?? (phase === 'incoming' ? 'Video call' : phase === 'outgoing' ? 'Ringing…' : phase === 'connecting' ? 'Connecting…' : call.weak ? 'Weak connection, reconnecting…' : null);
+  const status = ended ?? (phase === 'incoming' ? say('Video call') : phase === 'outgoing' ? say('Ringing…') : phase === 'connecting' ? say('Connecting…') : call.weak ? say('Weak connection, reconnecting…') : null);
   return (
     <div
       ref={root}
       className={`vcall ${ended ? 'ended' : phase}${wide ? ' wide' : ''}${quiet && !call.error ? ' quiet' : ''}${seeing ? ' seeing' : ''}`}
       role={wide ? 'dialog' : 'group'}
-      aria-label={`Video call with ${who}`}
+      aria-label={say`Video call with ${who}`}
       tabIndex={-1}
       onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}
       onPointerDown={wake}
@@ -225,7 +229,7 @@ function Stage({ call, who, photo, wide, setWide, ended }: { call: Call; who: st
       <div className="vc-who" aria-hidden={seeing || undefined}>
         <Face who={who} photo={photo} className="vc-face" />
         <strong>{who}</strong>
-        <span>{status ?? (live ? 'Camera is off' : '')}</span>
+        <span>{status ?? (live ? say('Camera is off') : '')}</span>
       </div>
 
       <header className="vc-top">
@@ -233,29 +237,29 @@ function Stage({ call, who, photo, wide, setWide, ended }: { call: Call; who: st
           <strong>{who}</strong>
           <small>
             {live && !call.weak && call.liveAt ? <Clock from={call.liveAt} /> : status}
-            {live && call.peerMuted ? <em><Mic off />Muted</em> : null}
+            {live && call.peerMuted ? <em><Mic off />{say('Muted')}</em> : null}
           </small>
         </span>
-        {live ? <span className={`vc-bars q${call.weak ? 1 : call.quality}`} role="img" aria-label={call.weak || call.quality === 1 ? 'Poor connection' : call.quality === 2 ? 'Fair connection' : 'Good connection'}><i /><i /><i /></span> : null}
-        {ended ? null : <button type="button" className="vc-size" aria-label={wide ? 'Make the call smaller' : 'Full screen'} onClick={() => resize(!wide)}><Grow out={!wide} /></button>}
+        {live ? <span className={`vc-bars q${call.weak ? 1 : call.quality}`} role="img" aria-label={call.weak || call.quality === 1 ? say('Poor connection') : call.quality === 2 ? say('Fair connection') : say('Good connection')}><i /><i /><i /></span> : null}
+        {ended ? null : <button type="button" className="vc-size" aria-label={wide ? say('Make the call smaller') : say('Full screen')} onClick={() => resize(!wide)}><Grow out={!wide} /></button>}
       </header>
 
-      {call.error && !ended ? <p className="vc-note" role="alert">{call.error}<button type="button" aria-label="Dismiss" onClick={call.clearError}><Icon name="close" size={16} /></button></p> : null}
+      {call.error && !ended ? <p className="vc-note" role="alert">{call.error}<button type="button" aria-label={say('Dismiss')} onClick={call.clearError}><Icon name="close" size={16} /></button></p> : null}
 
       {ended ? null : (
         <div className="vc-controls">
           {phase === 'incoming' ? (
             <>
-              <Control icon={<Phone down />} label="Decline" tone="end" onClick={call.hangup} />
-              <Control icon={<Phone />} label="Sound only" disabled={call.opening} onClick={() => void call.accept(false)} />
-              <Control icon={<Cam />} label="Answer" tone="go" disabled={call.opening} onClick={() => void call.accept(true)} />
+              <Control icon={<Phone down />} label={say('Decline')} tone="end" onClick={call.hangup} />
+              <Control icon={<Phone />} label={say('Sound only')} disabled={call.opening} onClick={() => void call.accept(false)} />
+              <Control icon={<Cam />} label={say('Answer')} tone="go" disabled={call.opening} onClick={() => void call.accept(true)} />
             </>
           ) : (
             <>
-              <Control icon={<Mic off={call.muted} />} label={call.muted ? 'Unmute' : 'Mute'} pressed={call.muted} onClick={call.toggleMute} />
-              <Control icon={<Cam off={!call.localVideo} />} label={call.localVideo ? 'Camera off' : 'Camera on'} pressed={!call.localVideo} disabled={call.camBusy} onClick={call.toggleCamera} />
-              {call.canFlip && call.localVideo ? <Control icon={<Flip />} label="Flip" disabled={call.camBusy} onClick={call.flipCamera} /> : null}
-              <Control icon={<Phone down />} label={phase === 'outgoing' ? 'Cancel' : 'End'} tone="end" onClick={call.hangup} />
+              <Control icon={<Mic off={call.muted} />} label={call.muted ? say('Unmute') : say('Mute')} pressed={call.muted} onClick={call.toggleMute} />
+              <Control icon={<Cam off={!call.localVideo} />} label={call.localVideo ? say('Camera off') : say('Camera on')} pressed={!call.localVideo} disabled={call.camBusy} onClick={call.toggleCamera} />
+              {call.canFlip && call.localVideo ? <Control icon={<Flip />} label={say('Flip')} disabled={call.camBusy} onClick={call.flipCamera} /> : null}
+              <Control icon={<Phone down />} label={phase === 'outgoing' ? say('Cancel') : say('End')} tone="end" onClick={call.hangup} />
             </>
           )}
         </div>
@@ -279,6 +283,7 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
   immersive?: boolean;
   idleText?: React.ReactNode;
 }) {
+  useLang();
   const { phase } = call;
   const who = peerName || call.name;
   const active = phase !== 'idle' && phase !== 'elsewhere';
@@ -295,7 +300,7 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
   useEffect(() => {
     if (picture && phase === 'live') shown.current = call.liveAt ?? Date.now();
     else if (!active && shown.current) {
-      setEnded(`Call ended after ${clock(shown.current, Date.now())}`);
+      setEnded(say`Call ended after ${clock(shown.current, Date.now())}`);
       shown.current = null;
     }
   }, [picture, phase, active, call.liveAt]);
@@ -306,22 +311,22 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
   }, [ended]);
 
   const status =
-    phase === 'incoming' ? (call.video ? 'wants to video call you' : 'is calling you')
-      : phase === 'outgoing' ? 'Ringing…'
-        : phase === 'connecting' ? 'Connecting…'
-          : phase === 'live' ? (call.weak ? 'Weak connection, reconnecting…' : null)
-            : phase === 'elsewhere' ? 'Call is on another device'
-              : call.error ?? idleText ?? (canCall ? 'Video or audio call' : 'The call opens when the visit starts');
+    phase === 'incoming' ? (call.video ? say('wants to video call you') : say('is calling you'))
+      : phase === 'outgoing' ? say('Ringing…')
+        : phase === 'connecting' ? say('Connecting…')
+          : phase === 'live' ? (call.weak ? say('Weak connection, reconnecting…') : null)
+            : phase === 'elsewhere' ? say('Call is on another device')
+              : call.error ?? idleText ?? (canCall ? say('Video or audio call') : say('The call opens when the visit starts'));
   const stage = picture || (ended && !active);
   return (
-    <section className={stage ? 'acall-stage' : `acall ${size} ${phase}`} data-call={consultationId} data-phase={phase} aria-label="Call">
+    <section className={stage ? 'acall-stage' : `acall ${size} ${phase}`} data-call={consultationId} data-phase={phase} aria-label={say('Call')}>
       {stage ? <Stage call={call} who={who} photo={peerPhoto} wide={wide} setWide={setWide} ended={active ? null : ended} /> : (
         <>
           <Face who={who} photo={peerPhoto} className="acall-face" />
           <span className="acall-text" role="status">
             <strong>{who}</strong>
             <small className={!active && call.error ? 'bad' : undefined}>
-              {phase === 'live' && !call.weak && call.liveAt ? <>{call.muted ? 'Muted, ' : ''}<Clock from={call.liveAt} /></> : status}
+              {phase === 'live' && !call.weak && call.liveAt ? <>{call.muted ? say('Muted, ') : ''}<Clock from={call.liveAt} /></> : status}
             </small>
             {active && call.error ? <small className="bad">{call.error}</small> : null}
           </span>
@@ -329,24 +334,24 @@ export function CallPanel({ call, consultationId, peerName, peerPhoto, canCall, 
           <span className="acall-actions">
             {phase === 'incoming' ? (
               <>
-                <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>Decline</span></button>
-                {call.video ? <button type="button" className="acall-btn" disabled={call.opening} aria-label="Answer with sound only" onClick={() => void call.accept(false)}><Phone /></button> : null}
-                <button type="button" className="acall-btn go pulse" disabled={call.opening} onClick={() => void call.accept(call.video)}>{call.video ? <Cam /> : <Phone />}<span>Answer</span></button>
+                <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>{say('Decline')}</span></button>
+                {call.video ? <button type="button" className="acall-btn" disabled={call.opening} aria-label={say('Answer with sound only')} onClick={() => void call.accept(false)}><Phone /></button> : null}
+                <button type="button" className="acall-btn go pulse" disabled={call.opening} onClick={() => void call.accept(call.video)}>{call.video ? <Cam /> : <Phone />}<span>{say('Answer')}</span></button>
               </>
             ) : active ? (
               <>
                 {phase !== 'outgoing' ? (
                   <>
-                    <button type="button" className={`acall-btn${call.muted ? ' on' : ''}`} aria-pressed={call.muted} onClick={call.toggleMute}><Mic off={call.muted} /><span>{call.muted ? 'Unmute' : 'Mute'}</span></button>
-                    <button type="button" className="acall-btn" disabled={call.camBusy} onClick={call.toggleCamera}><Cam /><span>Camera</span></button>
+                    <button type="button" className={`acall-btn${call.muted ? ' on' : ''}`} aria-pressed={call.muted} onClick={call.toggleMute}><Mic off={call.muted} /><span>{call.muted ? say('Unmute') : say('Mute')}</span></button>
+                    <button type="button" className="acall-btn" disabled={call.camBusy} onClick={call.toggleCamera}><Cam /><span>{say('Camera')}</span></button>
                   </>
                 ) : null}
-                <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>{phase === 'outgoing' ? 'Cancel' : 'End'}</span></button>
+                <button type="button" className="acall-btn end" onClick={call.hangup}><Phone down /><span>{phase === 'outgoing' ? say('Cancel') : say('End')}</span></button>
               </>
             ) : !canCall && size === 'bar' ? null : (
               <>
-                <button type="button" className="acall-btn" disabled={!canCall || call.opening} onClick={() => void call.start(false)}><Phone /><span>Audio</span></button>
-                <button type="button" className={`acall-btn go${call.opening ? ' opening' : ''}`} disabled={!canCall || call.opening} onClick={() => void call.start(true)}><Cam /><span>{call.opening ? 'Opening…' : 'Video call'}</span></button>
+                <button type="button" className="acall-btn" disabled={!canCall || call.opening} onClick={() => void call.start(false)}><Phone /><span>{say('Audio')}</span></button>
+                <button type="button" className={`acall-btn go${call.opening ? ' opening' : ''}`} disabled={!canCall || call.opening} onClick={() => void call.start(true)}><Cam /><span>{call.opening ? say('Opening…') : say('Video call')}</span></button>
               </>
             )}
           </span>

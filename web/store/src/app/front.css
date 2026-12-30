@@ -31,10 +31,7 @@
 .fp-any { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 8px; padding: 24px; border-radius: 26px; background: var(--leaf); color: #fff; transition: transform 0.45s var(--ease); }
 .fp-any:active { transform: scale(0.98); }
 .fp-any > strong { font-size: 1.6rem; line-height: 1.25; }
-.fp-any > strong .bi { gap: 6px; }
-.fp-any > strong .bi-en { font-size: 0.62em; }
 .fp-any > span:not([class]) { color: #d3ece1; line-height: 1.5; font-size: 0.98rem; }
-.fp-any > span:not([class]) .bi-bn { font-weight: 500; }
 .fp-any .btn { align-self: stretch; margin-top: 10px; background: #fff; color: var(--leaf); box-shadow: none; }
 .fp-any-ring { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: auto; border-radius: 50%; background: #fff; color: var(--leaf); }
 
@@ -45,18 +42,15 @@
 .fp-area-ico { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: hsl(var(--h) 60% 32%); color: #fff; }
 .fp-areas .area-icon { width: 29px; height: 29px; }
 .fp-areas strong { display: block; font-size: 1.3rem; }
-.fp-areas .bi-en { font-size: 0.68em; color: hsl(var(--h) 40% 26%); }
 .fp-areas small { position: absolute; top: 18px; right: 14px; color: hsl(var(--h) 45% 25%); font-size: 0.86rem; font-weight: 600; }
 
 /* The pharmacy: a shop front, its shelves inside. */
 .fp-shop { padding: 28px 16px 20px; border-radius: 30px; background: var(--leaf); color: #fff; }
-.fp-shop h2 > .bi .bi-en { color: #cfeadf; }
 .fp-shop .fp-head a { background: #fff; box-shadow: none; color: var(--leaf); }
 .fp-shop .fp-head a:hover { background: #d6eee3; color: var(--leaf); }
 .fp-shop .cat-rail { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; gap: 10px; margin: 0; padding: 0; overflow: visible; }
 .fp-shop .cat-tile { flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; padding: 14px; border-radius: 18px; background: #fff; box-shadow: none; color: var(--ink); }
 .fp-shop .cat-tile strong { font-size: 1.14rem; white-space: normal; }
-.fp-shop .cat-tile .bi-en { font-size: 0.7em; color: var(--muted); }
 .fp-shop .cat-glyph { width: 46px; height: 46px; border-radius: 50%; background: #d6eee3; color: var(--leaf); }
 
 /* Questions */
@@ -64,12 +58,10 @@
 .fp-faq details { border-top: 1px solid rgb(15 34 54 / 0.12); }
 .fp-faq details:last-child { border-bottom: 1px solid rgb(15 34 54 / 0.12); }
 .fp-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 2px; font-size: 1.24rem; cursor: pointer; list-style: none; }
-.fp-faq summary .bi-en { font-size: 0.74em; color: var(--muted); }
 .fp-faq summary::-webkit-details-marker { display: none; }
 .fp-faq summary::after { content: ''; flex: none; width: 10px; height: 10px; margin: -5px 6px 0 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.35s var(--ease), margin 0.35s var(--ease); }
 .fp-faq details[open] summary::after { margin-top: 5px; transform: rotate(-135deg); }
 .fp-faq p { margin: 0; padding: 0 40px 22px 2px; max-width: 64ch; color: var(--muted); line-height: 1.6; }
-.fp-faq p[lang='bn'] { padding-bottom: 8px; color: var(--ink); font-size: 1.08rem; }
 .fp-faq details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 0.38s var(--ease), opacity 0.25s var(--ease), content-visibility 0.38s allow-discrete; }
 .fp-faq details[open]::details-content { height: auto; opacity: 1; }
 
@@ -84,12 +76,8 @@
 .site-brand p { max-width: 34ch; margin: 12px 0; color: var(--muted); line-height: 1.5; }
 .site-hotline { color: var(--accent-ink); font-variant-numeric: tabular-nums; }
 .site-cols h2 { margin: 0 0 10px; font-size: 1.2rem; letter-spacing: 0; }
-.site-cols h2 > .bi .bi-en { font-size: 0.7em; }
-.site-cols .bi-bn { font-weight: 600; }
-.site-cols h2 .bi-bn { font-weight: 800; }
 .site-cols ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .site-cols li a { display: inline-block; padding: 7px 0; color: var(--ink); font-size: 1rem; }
-.site-cols li .bi-en { color: var(--muted); }
 .site-cols li a:hover { color: var(--accent-ink); }
 
 /* The doctors list */
@@ -110,6 +98,7 @@
 .dp-day > span { color: var(--muted); font-size: 0.9rem; }
 .dp-times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .dp-times button { min-height: 46px; padding: 0 4px; border: 0; border-radius: 13px; background: var(--sage-soft); color: var(--accent-ink); font: inherit; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.35s var(--spring); }
+html[data-lang='bn'] .dp-times { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
 .dp-times button:hover { background: var(--accent); color: #fff; }
 .dp-times button:active { transform: scale(0.94); }
 .book-bar { position: fixed; z-index: 40; left: 12px; right: 12px; bottom: calc(var(--chrome-h) + 10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 9px 9px 18px; border-radius: 22px; opacity: 0; transform: translateY(28px) scale(0.96); pointer-events: none; transition: transform 0.45s var(--spring), opacity 0.25s var(--ease); }

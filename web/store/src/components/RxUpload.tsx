@@ -1,6 +1,6 @@
 'use client';
 
-import { haptic, Icon, T } from '@albarakah/ui';
+import { haptic, Icon, say, T, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 
@@ -38,7 +38,8 @@ export function useRxUpload() {
   return { file, preview, key, uploading, error, pick };
 }
 
-export function RxUpload({ up, title = 'Add a photo or file' }: { up: ReturnType<typeof useRxUpload>; title?: string }) {
+export function RxUpload({ up, title = say('Add a photo or file') }: { up: ReturnType<typeof useRxUpload>; title?: string }) {
+  useLang();
   return (
     <>
       <label className={`rx-drop${up.file ? ' has' : ''}${up.uploading ? ' busy' : ''}`}>
@@ -52,10 +53,10 @@ export function RxUpload({ up, title = 'Add a photo or file' }: { up: ReturnType
             if (f) void up.pick(f);
           }}
         />
-        {up.preview ? <img src={up.preview} alt="Your prescription" /> : <span className="rx-glyph" aria-hidden="true"><Icon name="rx" size={30} /></span>}
+        {up.preview ? <img src={up.preview} alt={say('Your prescription')} /> : <span className="rx-glyph" aria-hidden="true"><Icon name="rx" size={30} /></span>}
         <span className="rx-drop-text" aria-live="polite">
           <strong>{up.uploading ? <T>Uploading…</T> : up.key ? <T>Prescription added</T> : <T>{title}</T>}</strong>
-          <span className="muted small">{up.key ? <T>Tap to replace it</T> : 'JPEG, PNG, WebP or PDF, up to 8\u00a0MB'}</span>
+          <span className="muted small">{up.key ? <T>Tap to replace it</T> : say('JPEG, PNG, WebP or PDF, up to 8\u00a0MB')}</span>
         </span>
         {up.key ? <span className="rx-ok" aria-hidden="true"><Icon name="check" size={16} /></span> : null}
       </label>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Back, fmtRelative, haptic, Icon, invalidate, Link, plural, T, toast } from '@albarakah/ui';
+import { Back, fmtRelative, haptic, Icon, invalidate, Link, plural, say, T, toast, useLang } from '@albarakah/ui';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useRef, useState } from 'react';
 import { Stepper } from '@/components/Stepper';
@@ -17,6 +17,7 @@ const STATUS: Record<Request['status'], { label: string; tone: string; says: str
 };
 
 function RequestsInner() {
+  useLang();
   const params = useSearchParams();
   const { user, ready } = useApi();
   const [name, setName] = useState(params.get('name') ?? '');
@@ -70,16 +71,16 @@ function RequestsInner() {
       {head}
       <form className="card ask" onSubmit={(e) => void submit(e)}>
         <label className="field"><T>Medicine name and strength</T>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} placeholder="e.g. Rivotril 0.5 mg" />
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} placeholder={say('e.g. Rivotril 0.5 mg')} />
         </label>
         <div className="ask-qty">
           <span><T>Packs needed</T></span>
-          <Stepper min={1} qty={qty} label="packs" onChange={setQty} />
+          <Stepper min={1} qty={qty} label={say('packs')} onChange={setQty} />
         </div>
         <label className="field"><T>Anything we should know (optional)</T>
-          <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="e.g. Another brand is fine" />
+          <textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder={say('e.g. Another brand is fine')} />
         </label>
-        {error ? <p className="error" role="alert">{error}</p> : null}
+        {error ? <p className="error" role="alert">{say(error)}</p> : null}
         <button className="btn primary block" type="submit" disabled={busy || name.trim().length < 2}>{busy ? <T>Sending…</T> : <T>Send request</T>}</button>
       </form>
       {mine?.length ? (
@@ -96,7 +97,7 @@ function RequestsInner() {
                     <span className={`chip ${s.tone}`}><T line>{s.label}</T></span>
                   </span>
                   {at >= 0 ? <span className="order-steps three" aria-hidden="true">{STEPS.map((st, i) => <i key={st} className={i <= at ? 'on' : undefined} />)}</span> : null}
-                  <span className="muted small">{s.says} You asked for {plural(r.qty, 'pack')} {fmtRelative(r.createdAt)}.</span>
+                  <span className="muted small">{say`${s.says} You asked for ${plural(r.qty, 'pack')} ${fmtRelative(r.createdAt)}.`}</span>
                   {r.status === 'FULFILLED' ? <Link className="btn small primary" href={`/search?q=${encodeURIComponent(r.name)}`}><Icon name="search" size={16} /><T>Find it in the pharmacy</T></Link> : null}
                 </li>
               );

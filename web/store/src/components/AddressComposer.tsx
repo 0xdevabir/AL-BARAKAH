@@ -1,7 +1,6 @@
 'use client';
 
-import { haptic, hasPoint, invalidate, type LatLng, LocationPicker, MapView, type PickedLocation, type Place, T, toast } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { formatTk, haptic, hasPoint, invalidate, type LatLng, LocationPicker, MapView, type PickedLocation, type Place, say, T, toast, useLang } from '@albarakah/ui';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 
@@ -30,6 +29,7 @@ const placeLine = (p: Place | null) => (p ? [p.title, p.subtitle].filter(Boolean
  * then confirm the written details. The pin is what the rider navigates to.
  */
 export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: Address; defaultPhone: string; onSaved: (a: Address) => void }) {
+  useLang();
   const { data: zones } = useGet<Zone[]>('/zones', { staleMs: 300_000 });
   const { data: settings } = useGet<PublicSettings>('/settings/public', { staleMs: 600_000 });
   const startPin = initial && hasPoint(initial) ? { lat: initial.lat!, lng: initial.lng! } : null;
@@ -38,7 +38,7 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
   const [draftPin, setDraftPin] = useState<PickedLocation | null>(null);
   const [skipped, setSkipped] = useState(false);
   const [d, setD] = useState({
-    label: initial?.label ?? 'Home',
+    label: say(initial?.label ?? 'Home'),
     line: initial?.line ?? '',
     zoneId: initial?.zone.id ?? '',
     phone: (initial?.phone ?? defaultPhone).replace(/^\+88/, ''),
@@ -71,7 +71,7 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
     setBusy(true);
     try {
       const body = {
-        label: d.label.trim(),
+        label: LABELS.find((l) => say(l) === d.label.trim()) ?? d.label.trim(),
         line: d.line.trim(),
         zoneId,
         phone: d.phone.trim(),
@@ -93,7 +93,7 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
   if (step === 'pin') {
     return (
       <div className="stack composer">
-        <ol className="composer-steps" aria-label="Steps">
+        <ol className="composer-steps" aria-label={say('Steps')}>
           <li className="on"><T>Pin your door</T></li>
           <li><T>Details</T></li>
         </ol>
@@ -115,26 +115,26 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
 
   return (
     <form className="stack composer" onSubmit={(e) => void save(e)}>
-      <ol className="composer-steps" aria-label="Steps">
+      <ol className="composer-steps" aria-label={say('Steps')}>
         <li className="done" onClick={() => setStep('pin')}><T>Pin your door</T></li>
         <li className="on"><T>Details</T></li>
       </ol>
 
       {pin ? (
-        <button type="button" className="composer-map" onClick={() => setStep('pin')} aria-label="Move the pin">
+        <button type="button" className="composer-map" onClick={() => setStep('pin')} aria-label={say('Move the pin')}>
           <MapView still recenter={false} zoom={16} center={pin} pins={[{ id: 'home', kind: 'home', point: pin }]} style={{ height: 140 }} />
           <span className="composer-map-cta"><T>Move pin</T></span>
         </button>
       ) : (
         <button type="button" className="composer-nopin" onClick={() => setStep('pin')}>
-          <strong>{skipped ? 'No pin on the map' : 'Add a map pin'}</strong>
+          <strong>{skipped ? say('No pin on the map') : say('Add a map pin')}</strong>
           <span className="muted small"><T>Riders find you faster with a pin. Tap to add one.</T></span>
         </button>
       )}
 
       <div className="row wrap" style={{ gap: 8 }}>
         {LABELS.map((l) => (
-          <button key={l} type="button" className={`chip${d.label === l ? ' live' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setD({ ...d, label: l })}>{l}</button>
+          <button key={l} type="button" className={`chip${d.label === say(l) ? ' live' : ''}`} style={{ border: 0, cursor: 'pointer' }} onClick={() => setD({ ...d, label: say(l) })}>{say(l)}</button>
         ))}
       </div>
       <label className="field">
@@ -143,24 +143,24 @@ export function AddressComposer({ initial, defaultPhone, onSaved }: { initial?: 
       </label>
       <label className="field">
         <span><T>House, road and area</T></span>
-        <textarea className="input" value={d.line} placeholder="House 12, Road 5, Block C, Mirpur 10" onChange={(e) => setD({ ...d, line: e.target.value })} required minLength={3} maxLength={200} />
+        <textarea className="input" value={d.line} placeholder={say('House 12, Road 5, Block C, Mirpur 10')} onChange={(e) => setD({ ...d, line: e.target.value })} required minLength={3} maxLength={200} />
       </label>
       <label className="field">
         <span>
-          Delivery zone {autoZone && !d.zoneId ? <span className="chip live" style={{ marginLeft: 6, minHeight: 20, fontSize: '0.75rem' }}>Matched from map</span> : null}
+          {say('Delivery zone')}{' '}{autoZone && !d.zoneId ? <span className="chip live" style={{ marginLeft: 6, minHeight: 20, fontSize: '0.75rem' }}>{say('Matched from map')}</span> : null}
         </span>
         <select className="input" value={zoneId} onChange={(e) => setD({ ...d, zoneId: e.target.value })} required>
           {zones?.map((z) => <option key={z.id} value={z.id}>{z.name} ({formatTk(z.deliveryFeePoisha)})</option>)}
         </select>
-        {zone ? <span className="muted small">Delivery fee {formatTk(zone.deliveryFeePoisha)}</span> : null}
+        {zone ? <span className="muted small">{say`Delivery fee ${formatTk(zone.deliveryFeePoisha)}`}</span> : null}
       </label>
       <label className="field">
         <span><T>Phone for the rider</T></span>
         <input className="input" type="tel" inputMode="tel" value={d.phone} onChange={(e) => setD({ ...d, phone: e.target.value })} required />
       </label>
       <label className="field">
-        <span><T>Directions</T> <span className="muted small">(না দিলেও চলে, optional)</span></span>
-        <input className="input" value={d.notes} placeholder="Gate colour, landmark, floor" maxLength={200} onChange={(e) => setD({ ...d, notes: e.target.value })} />
+        <span><T>Directions</T> <span className="muted small">(<T>optional</T>)</span></span>
+        <input className="input" value={d.notes} placeholder={say('Gate colour, landmark, floor')} maxLength={200} onChange={(e) => setD({ ...d, notes: e.target.value })} />
       </label>
       <button className="btn primary block" disabled={busy || !zoneId}>{busy ? <T>Saving…</T> : initial ? <T>Save changes</T> : <T>Save address</T>}</button>
     </form>

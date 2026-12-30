@@ -62,7 +62,7 @@ test('every doctor on the list has a page that opens', async ({ page }) => {
   for (const d of doctors) {
     const res = await page.request.get(`${STORE}/doctors/${d.id}`);
     expect(res.status(), d.name).toBe(200);
-    expect(await res.text(), d.name).toContain('Ways to talk');
+    expect(await res.text(), d.name).toContain('যেভাবে কথা বলবেন');
   }
 });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, EmptyState, Icon, Link, T } from '@albarakah/ui';
+import { Bi, EmptyState, Icon, Link, say, T, useLang } from '@albarakah/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Medicine } from '@/lib/cart';
@@ -15,6 +15,7 @@ const CACHE_MS = 60_000;
 const CACHE_MAX = 40;
 
 export function ProductGrid({ q = '', category = '' }: { q?: string; category?: string }) {
+  useLang();
   const key = `${q}|${category}`;
   const [shownKey, setShownKey] = useState<string | null>(null);
   const [items, setItems] = useState<Medicine[]>([]);
@@ -103,7 +104,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
   if (error && !items.length) {
     return (
       <div className="empty stack">
-        <p>{error}</p>
+        <p>{say(error)}</p>
         <button className="btn" type="button" onClick={() => void run()}>
           <T>Retry</T>
         </button>
@@ -134,7 +135,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
             </span>
           )}
         >
-          Check the spelling or try the generic name. If we still don’t have it, our pharmacy can look for it.
+          {say('Check the spelling or try the generic name. If we still don’t have it, our pharmacy can look for it.')}
         </EmptyState>
       </div>
     );
@@ -150,7 +151,7 @@ export function ProductGrid({ q = '', category = '' }: { q?: string; category?: 
       <div className="pgrid-foot">
         {error ? (
           <>
-            <p className="error">{error}</p>
+            <p className="error">{say(error)}</p>
             <button className="btn" type="button" onClick={() => void run(true)}>
               <T>Retry</T>
             </button>

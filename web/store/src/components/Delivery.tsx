@@ -1,7 +1,6 @@
 'use client';
 
-import { Bi, bnNum, bnOf, fmtShortDay, fmtSpan, fmtWeekday, haptic, hasPoint, Icon, type IconName, MapView, plural, Sheet, Skeleton, T } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { Bi, bnNum, fmtShortDay, fmtSpan, fmtWeekday, formatTk, haptic, hasPoint, Icon, type IconName, MapView, plural, say, Sheet, Skeleton, T, useLang } from '@albarakah/ui';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { api } from '@/lib/api';
@@ -96,15 +95,16 @@ export function Pick({ on, icon, title, end, disabled, onPick, children }: {
 const placeIcon = (label: string): IconName => (/office|work/i.test(label) ? 'building' : /parent|family/i.test(label) ? 'users' : 'home');
 
 export function AddressPicks({ d }: { d: Delivery }) {
+  useLang();
   const [sheet, setSheet] = useState(false);
   const { address } = d;
   if (!d.ready) return <div className="picks" aria-busy="true"><Skeleton h={78} r={18} /><Skeleton h={52} r={18} /></div>;
   return (
     <>
       {d.addresses.length ? (
-        <div className="picks" role="radiogroup" aria-label="Address">
+        <div className="picks" role="radiogroup" aria-label={say('Address')}>
           {d.addresses.map((a) => (
-            <Pick key={a.id} on={a.id === address?.id} icon={placeIcon(a.label)} title={a.label} end={formatTk(a.zone.deliveryFeePoisha)} onPick={() => d.setAddressId(a.id)}>
+            <Pick key={a.id} on={a.id === address?.id} icon={placeIcon(a.label)} title={say(a.label)} end={formatTk(a.zone.deliveryFeePoisha)} onPick={() => d.setAddressId(a.id)}>
               {a.line}, {a.zone.name}
             </Pick>
           ))}
@@ -123,7 +123,7 @@ export function AddressPicks({ d }: { d: Delivery }) {
       <button className={`btn block${d.addresses.length ? '' : ' primary'}`} type="button" onClick={() => setSheet(true)}>
         <Icon name={d.addresses.length ? 'plus' : 'map'} size={18} /> {d.addresses.length ? <T>Add another address</T> : <T>Pin your address on the map</T>}
       </button>
-      <Sheet open={sheet} onClose={() => setSheet(false)} title="New address" heading={<T>New address</T>}>
+      <Sheet open={sheet} onClose={() => setSheet(false)} title={say('New address')} heading={<T>New address</T>}>
         {sheet ? (
           <AddressComposer
             defaultPhone={api.user?.phone ?? ''}
@@ -139,6 +139,7 @@ export function AddressPicks({ d }: { d: Delivery }) {
 }
 
 export function TimePicks({ d }: { d: Delivery }) {
+  useLang();
   const [shown, setShown] = useState('');
   const days = useMemo(() => {
     const today = dayKey(new Date());
@@ -146,8 +147,8 @@ export function TimePicks({ d }: { d: Delivery }) {
     const byDay = new Map<string, Slot[]>();
     for (const s of d.slots) byDay.set(dayKey(s.start), [...(byDay.get(dayKey(s.start)) ?? []), s]);
     return [...byDay].map(([key, slots]) => ({
-      key, slots, label: key === today ? 'Today' : key === tomorrow ? 'Tomorrow' : fmtWeekday(slots[0]!.start),
-      parts: ['Morning', 'Afternoon', 'Evening'].map((name) => ({ name, slots: slots.filter((s) => partOf(s.start) === name) })).filter((p) => p.slots.length),
+      key, slots, label: key === today ? say('Today') : key === tomorrow ? say('Tomorrow') : fmtWeekday(slots[0]!.start),
+      parts: [say('Morning'), say('Afternoon'), say('Evening')].map((name) => ({ name, slots: slots.filter((s) => partOf(s.start) === name) })).filter((p) => p.slots.length),
     }));
   }, [d.slots]);
   const day = days.find((x) => x.key === (shown || (d.slot ? dayKey(d.slot.start) : ''))) ?? days[0];
@@ -156,7 +157,7 @@ export function TimePicks({ d }: { d: Delivery }) {
   if (!d.ready) return <div className="picks" aria-busy="true"><Skeleton h={78} r={18} /><Skeleton h={78} r={18} /></div>;
   return (
     <>
-      <div className="picks" role="radiogroup" aria-label="How fast">
+      <div className="picks" role="radiogroup" aria-label={say('How fast')}>
         <Pick on={!d.urgent} icon="clock" title={<T>At a time you choose</T>} end={d.address ? formatTk(d.zoneFee) : undefined} onPick={() => d.setType('NORMAL')}>
           <T>One-hour windows, every day</T>
         </Pick>
@@ -167,12 +168,12 @@ export function TimePicks({ d }: { d: Delivery }) {
         </Pick>
       </div>
       {d.sourcingDays && !d.urgent ? (
-        <p className="notice">We source one of your medicines on order, so the first delivery time is {plural(d.sourcingDays, 'day')} later than usual.</p>
+        <p className="notice">{say`We source one of your medicines on order, so the first delivery time is ${plural(d.sourcingDays, 'day')} later than usual.`}</p>
       ) : null}
       {!d.urgent ? (
         day ? (
           <>
-            <div className="day-tabs" role="tablist" aria-label="Delivery day">
+            <div className="day-tabs" role="tablist" aria-label={say('Delivery day')}>
               {days.map((x) => (
                 <button
                   key={x.key}
@@ -186,12 +187,12 @@ export function TimePicks({ d }: { d: Delivery }) {
                     if (!d.slot || dayKey(d.slot.start) !== x.key) d.setSlotStart(x.slots[0]!.start);
                   }}
                 >
-                  <span className="small">{bnOf(x.label) ?? x.label}{bnOf(x.label) ? <span className="sr-only"> {x.label}</span> : null}</span>
+                  <span className="small">{say(x.label)}</span>
                   <strong>{fmtShortDay(x.slots[0]!.start)}</strong>
                 </button>
               ))}
             </div>
-            <div className="hours" key={day.key} role="radiogroup" aria-label="Time">
+            <div className="hours" key={day.key} role="radiogroup" aria-label={say('Time')}>
               {day.parts.map((p) => (
                 <div key={p.name} className="hours-part">
                   <h3><T line>{p.name}</T></h3>
@@ -217,7 +218,7 @@ export function TimePicks({ d }: { d: Delivery }) {
             </div>
           </>
         ) : (
-          <p className="muted"><T>No delivery times are open right now.</T>{emergency.available ? ' You can still have it brought as fast as we can.' : ''}</p>
+          <p className="muted"><T>No delivery times are open right now.</T>{emergency.available ? say(' You can still have it brought as fast as we can.') : ''}</p>
         )
       ) : null}
     </>

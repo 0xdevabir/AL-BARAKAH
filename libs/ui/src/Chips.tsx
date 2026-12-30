@@ -1,5 +1,8 @@
 'use client';
 
+import { T } from './Bi.js';
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { useEffect, useRef } from 'react';
 import { haptic } from './feedback.js';
 import { NavPill } from './NavPill.js';
@@ -11,6 +14,7 @@ export function Chips<T extends string>({ value, onChange, options, label }: {
   options: readonly { value: T; label: string; badge?: number; alert?: boolean }[];
   label: string;
 }) {
+  useLang();
   const row = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -21,14 +25,14 @@ export function Chips<T extends string>({ value, onChange, options, label }: {
     moved.current = true;
   }, [value]);
   return (
-    <div ref={row} className="chipbar" role="tablist" aria-label={label}>
+    <div ref={row} className="chipbar" role="tablist" aria-label={say(label)}>
       <NavPill at={`${value}|${options.map((o) => o.value).join()}`} />
       {options.map((o) => (
         <button
           key={o.value} type="button" role="tab" aria-selected={o.value === value}
           onClick={() => { if (o.value !== value) { haptic('light'); onChange(o.value); } }}
         >
-          {o.label}
+          {typeof o.label === 'string' ? say(o.label) : o.label}
           {o.badge ? <span className={`badge${o.alert ? '' : ' soft'}`}>{o.badge}</span> : null}
         </button>
       ))}

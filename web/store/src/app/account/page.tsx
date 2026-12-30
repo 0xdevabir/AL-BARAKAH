@@ -1,7 +1,6 @@
 'use client';
 
-import { clearQueries, confirmAction, DoctorPhoto, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, hasPoint, Icon, type IconName, initials, invalidate, Link, MapView, plural, Sheet, SkeletonList, statusLabel, T, toast } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { clearQueries, confirmAction, DoctorPhoto, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, formatTk, haptic, hasPoint, Icon, type IconName, initials, invalidate, Link, MapView, plural, say, Sheet, SkeletonList, statusLabel, T, toast, useLang } from '@albarakah/ui';
 import { useState } from 'react';
 import { type Address, AddressComposer } from '@/components/AddressComposer';
 import { BrandLockup } from '@/components/BrandLockup';
@@ -22,6 +21,7 @@ const MENU: { href: string; icon: IconName; hue: string; label: string; hint: st
 ];
 
 export default function AccountPage() {
+  useLang();
   const { api, user, ready } = useApi();
   const { data: addresses, pending } = useGet<Address[]>(user ? '/addresses' : null);
   const { data: active } = useGet<Active[]>(user ? '/orders?scope=active&page=1' : null);
@@ -53,7 +53,7 @@ export default function AccountPage() {
   const visit = visits?.filter((v) => v.status === 'CONFIRMED' && v.doctor && (v.kind === 'INSTANT' || new Date(v.endsAt).getTime() > Date.now())).sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
 
   async function remove(a: Address) {
-    if (!(await confirmAction({ title: `Delete “${a.label}”?`, message: a.line, confirm: 'Delete', destructive: true }))) return;
+    if (!(await confirmAction({ title: say`Delete “${say(a.label)}”?`, message: a.line, confirm: 'Delete', destructive: true }))) return;
     try {
       await api.del(`/addresses/${a.id}`);
       haptic('light');
@@ -74,7 +74,7 @@ export default function AccountPage() {
         </span>
       </div>
 
-      <nav className="group acct-menu" aria-label="Your account">
+      <nav className="group acct-menu" aria-label={say('Your account')}>
         {MENU.map((m) => (
           <Link key={m.href} href={m.href} className="chev">
             <span className="row-ic" data-hue={m.hue}><Icon name={m.icon} size={19} /></span>
@@ -91,7 +91,7 @@ export default function AccountPage() {
             <Link href={`/orders/${order.id}`} className="soon-order">
               <OrderRoad status={order.status} />
               <strong>{statusLabel(order.status)}</strong>
-              <span>{plural(order.items.length, 'item')}, arriving {order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : `by ${fmtWhen(order.promisedBy)}`}</span>
+              <span>{say`${plural(order.items.length, 'item')}, arriving`}{' '}{order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : say`by ${fmtWhen(order.promisedBy)}`}</span>
             </Link>
           ) : null}
           {visit?.doctor ? (
@@ -122,14 +122,14 @@ export default function AccountPage() {
               )}
               <div className="addr-body">
                 <span className="grow" style={{ minWidth: 0 }}>
-                  <strong>{a.label}</strong>
+                  <strong>{say(a.label)}</strong>
                   <span className="cell-sub" style={{ display: 'block' }}>{a.line}</span>
-                  <span className="cell-sub" style={{ display: 'block' }}>{a.zone.name}, {formatTk(a.zone.deliveryFeePoisha)} delivery</span>
+                  <span className="cell-sub" style={{ display: 'block' }}>{say`${a.zone.name}, ${formatTk(a.zone.deliveryFeePoisha)} delivery`}</span>
                   <span className="cell-sub" style={{ display: 'block' }}>{a.phone}</span>
                 </span>
                 <span className="row" style={{ gap: 4 }}>
-                  <button className="btn small ghost" onClick={() => setEditing(a)}><T>Edit</T><span className="sr-only"> {a.label}</span></button>
-                  <button className="btn small ghost danger" onClick={() => void remove(a)}><T>Delete</T><span className="sr-only"> {a.label}</span></button>
+                  <button className="btn small ghost" onClick={() => setEditing(a)}><T>Edit</T><span className="sr-only"> {say(a.label)}</span></button>
+                  <button className="btn small ghost danger" onClick={() => void remove(a)}><T>Delete</T><span className="sr-only"> {say(a.label)}</span></button>
                 </span>
               </div>
             </article>
@@ -150,7 +150,7 @@ export default function AccountPage() {
         <T>Sign out</T>
       </button>
 
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing && editing !== 'new' ? `Edit “${editing.label}”` : 'New address'} heading={editing === 'new' ? <T>New address</T> : undefined}>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing && editing !== 'new' ? say`Edit “${editing.label}”` : say('New address')} heading={editing === 'new' ? <T>New address</T> : undefined}>
         {editing ? (
           <AddressComposer key={editing === 'new' ? 'new' : editing.id} initial={editing === 'new' ? undefined : editing} defaultPhone={user.phone} onSaved={() => setEditing(null)} />
         ) : null}

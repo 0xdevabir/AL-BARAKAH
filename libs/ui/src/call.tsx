@@ -1,5 +1,6 @@
 'use client';
 
+import { say } from './lang.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
 import { startRing } from './ring.js';
@@ -50,16 +51,16 @@ function takeAnswer(consultationId: string) {
 
 function micError(e: unknown) {
   const name = (e as DOMException)?.name;
-  if (name === 'NotAllowedError') return 'Allow the microphone for this site, then try again.';
-  if (name === 'NotFoundError') return 'No microphone was found on this device.';
-  if (name === 'NotReadableError') return 'Another app is using the microphone. Close it and try again.';
-  return (e as Error)?.message || 'The call could not start.';
+  if (name === 'NotAllowedError') return say('Allow the microphone for this site, then try again.');
+  if (name === 'NotFoundError') return say('No microphone was found on this device.');
+  if (name === 'NotReadableError') return say('Another app is using the microphone. Close it and try again.');
+  return (e as Error)?.message || say('The call could not start.');
 }
 function cameraError(e: unknown) {
   const name = (e as DOMException)?.name;
-  if (name === 'NotAllowedError') return 'The camera is blocked. Allow it for this site to be seen.';
-  if (name === 'NotReadableError') return 'Another app is using the camera. Close it and try again.';
-  return 'No camera was found on this device.';
+  if (name === 'NotAllowedError') return say('The camera is blocked. Allow it for this site to be seen.');
+  if (name === 'NotReadableError') return say('Another app is using the camera. Close it and try again.');
+  return say('No camera was found on this device.');
 }
 const stopAll = (m: MediaStream | null | undefined) => m?.getTracks().forEach((t) => t.stop());
 
@@ -213,7 +214,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
       el.autoplay = true;
       el.srcObject = new MediaStream([e.track]);
       void el.play().catch(() => {
-        const text = 'Tap the screen once to hear the call.';
+        const text = say('Tap the screen once to hear the call.');
         setError(text);
         window.addEventListener('pointerdown', () => {
           if (c.pc === pc) void el.play().then(() => setError((e) => (e === text ? null : e)), () => undefined);
@@ -326,7 +327,7 @@ export function useCall(api: ApiClient, consultationId: string | null, guest?: s
     c.mic = new MediaStream(media.getAudioTracks());
     const cam = media.getVideoTracks()[0];
     if (cam) putCamera(cam);
-    if (camProblem) setError(`${camProblem} The call goes on with sound.`);
+    if (camProblem) setError(say`${camProblem} The call goes on with sound.`);
     return true;
   }, [putCamera]);
 

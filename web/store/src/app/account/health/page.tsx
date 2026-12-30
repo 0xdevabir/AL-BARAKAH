@@ -1,6 +1,6 @@
 'use client';
 
-import { Back, haptic, invalidate, Skeleton, T, toast } from '@albarakah/ui';
+import { Back, haptic, invalidate, say, Skeleton, T, toast, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { HealthCard } from '@/components/HealthCard';
 import { api, useGet } from '@/lib/api';
@@ -23,8 +23,9 @@ const has = (s: string, w: string) => words(s).some((x) => x.toLowerCase() === w
 
 /** One choice of a few; tapping it again leaves the question unanswered. */
 function Choice({ label, options, value, onChange, grid }: { label: string; options: { value: string; label: React.ReactNode }[]; value: string; onChange: (v: string) => void; grid?: boolean }) {
+  useLang();
   return (
-    <div className={`tap-set${grid ? ' four' : ''}`} role="group" aria-label={label}>
+    <div className={`tap-set${grid ? ' four' : ''}`} role="group" aria-label={say(label)}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => { haptic('light'); onChange(value === o.value ? '' : o.value); }}>{o.label}</button>
       ))}
@@ -34,6 +35,7 @@ function Choice({ label, options, value, onChange, grid }: { label: string; opti
 
 /** What the doctor sees before the call. Filling it in once saves repeating it on every consultation. */
 export default function HealthPage() {
+  useLang();
   const user = useSignedIn('/account/health');
   const { data, error } = useGet<Health>(user ? '/me/health' : null);
   const [f, setF] = useState<Health | null>(null);
@@ -47,7 +49,7 @@ export default function HealthPage() {
     return () => window.removeEventListener('beforeunload', ask);
   }, [changed]);
 
-  if (error && !f) return <div className="page stack"><Back href="/account">Account</Back><p className="error" role="alert">{error.message}</p></div>;
+  if (error && !f) return <div className="page stack"><Back href="/account">{say('Account')}</Back><p className="error" role="alert">{say(error.message)}</p></div>;
   if (!f || !user) return <div className="page stack"><Skeleton h={36} w="60%" /><Skeleton h={190} r={26} /><Skeleton h={300} r={18} /></div>;
 
   const set = (part: Partial<Health>) => { setF({ ...f, ...part }); setChanged(true); };
@@ -89,17 +91,17 @@ export default function HealthPage() {
 
       <section className="card ask">
         <h2><T>Blood group</T></h2>
-        <Choice grid label="Blood group" options={BLOOD} value={f.bloodGroup} onChange={(bloodGroup) => set({ bloodGroup })} />
+        <Choice grid label={say('Blood group')} options={BLOOD} value={f.bloodGroup} onChange={(bloodGroup) => set({ bloodGroup })} />
       </section>
       <section className="card ask">
         <h2><T>About you</T></h2>
-        <Choice label="Sex" options={SEX} value={f.sex} onChange={(sex) => set({ sex })} />
+        <Choice label={say('Sex')} options={SEX} value={f.sex} onChange={(sex) => set({ sex })} />
         <div className="ask-pair">
           <label className="field"><T>Date of birth</T>
             <input className="input" type="date" max={new Date().toISOString().slice(0, 10)} value={f.dateOfBirth?.slice(0, 10) ?? ''} onChange={(e) => set({ dateOfBirth: e.target.value || null })} />
           </label>
           <label className="field"><T>Weight in kg</T>
-            <input className="input num" type="number" inputMode="decimal" min={0.5} max={400} step={0.1} placeholder="e.g. 62" value={f.weightKg ?? ''} onChange={(e) => set({ weightKg: e.target.value ? Number(e.target.value) : null })} />
+            <input className="input num" type="number" inputMode="decimal" min={0.5} max={400} step={0.1} placeholder={say`e.g. ${62}`} value={f.weightKg ?? ''} onChange={(e) => set({ weightKg: e.target.value ? Number(e.target.value) : null })} />
           </label>
         </div>
       </section>
@@ -107,11 +109,11 @@ export default function HealthPage() {
         <section key={n.key} className="card ask">
           <h2 id={`ask-${n.key}`}><T>{n.label}</T></h2>
           {n.often.length ? (
-            <div className="tap-set" role="group" aria-label={`Common ${n.label.toLowerCase()}`}>
+            <div className="tap-set" role="group" aria-label={say(n.label)}>
               {n.often.map((w) => <button key={w} type="button" aria-pressed={has(f[n.key], w)} onClick={() => tap(n.key as 'allergies', w)}><T line>{w}</T></button>)}
             </div>
           ) : null}
-          <textarea className="input" aria-labelledby={`ask-${n.key}`} maxLength={500} rows={n.often.length ? 1 : 2} placeholder={n.hint} value={f[n.key]} onChange={(e) => set({ [n.key]: e.target.value })} />
+          <textarea className="input" aria-labelledby={`ask-${n.key}`} maxLength={500} rows={n.often.length ? 1 : 2} placeholder={say(n.hint)} value={f[n.key]} onChange={(e) => set({ [n.key]: e.target.value })} />
         </section>
       ))}
 

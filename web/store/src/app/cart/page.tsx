@@ -1,7 +1,7 @@
 'use client';
 
-import { Bi, bnNum, Count, EmptyState, haptic, Icon, Link, plural, T, toast, useRouter } from '@albarakah/ui';
-import { formatTk, pieceNoun } from '@albarakah/domain';
+import { Bi, bnNum, Count, EmptyState, formatTk, haptic, Icon, Link, plural, say, T, toast, useLang, useRouter } from '@albarakah/ui';
+import { pieceNoun } from '@albarakah/domain';
 import { useEffect, useRef, useState } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
 import { QuickOrder } from '@/components/QuickOrder';
@@ -10,6 +10,7 @@ import { type CartLine, lineKey } from '@/lib/cart';
 import { useCart } from '@/lib/useCart';
 
 export default function CartPage() {
+  useLang();
   const { cart, lines: live, rx } = useCart();
   const router = useRouter();
   const [quick, setQuick] = useState(false);
@@ -38,7 +39,7 @@ export default function CartPage() {
     pending.current.set(key, run);
     haptic('light');
     setLeaving((x) => [...x, key]);
-    toast(`${l.name} removed`, 'info', {
+    toast(say`${l.name} removed`, 'info', {
       label: 'Undo',
       run: () => {
         pending.current.get(key)?.();
@@ -57,7 +58,7 @@ export default function CartPage() {
     return (
       <div className="page">
         <h1 className="title"><T>Cart</T></h1>
-        <EmptyState icon="bag" title={<T>Your cart is empty</T>} action={<><Link className="btn primary" href="/search">Browse medicines</Link><Link className="btn" href="/prescription">Send a prescription</Link></>}>
+        <EmptyState icon="bag" title={<T>Your cart is empty</T>} action={<><Link className="btn primary" href="/search">{say('Browse medicines')}</Link><Link className="btn" href="/prescription">{say('Send a prescription')}</Link></>}>
           <T>Add medicines yourself, or send a photo of your prescription and we fill it for you.</T>
         </EmptyState>
       </div>
@@ -70,7 +71,7 @@ export default function CartPage() {
       <div className="co-main stack">
         {rx ? (
           <div className="notice row between" style={{ gap: 10 }}>
-            <span>From {rx.doctor}&rsquo;s prescription <span className="mono">{rx.code}</span></span>
+            <span>{say`From ${rx.doctor}’s prescription`}{' '}<span className="mono">{rx.code}</span></span>
             <button type="button" className="btn small ghost" onClick={() => cart.setRx(null)}><T>Unlink</T></button>
           </div>
         ) : null}
@@ -84,7 +85,7 @@ export default function CartPage() {
                     <Link href={`/medicine/${l.slug}`}><strong>{l.name}</strong></Link>
                     {l.strength || l.unit === 'PIECE' ? (
                       <span className="muted small">
-                        {[l.strength, l.unit === 'PIECE' ? `loose ${pieceNoun(l.form, 2)} at ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(', ')}
+                        {[l.strength, l.unit === 'PIECE' ? say`loose ${pieceNoun(l.form, 2)} at ${formatTk(l.pricePoisha)} each` : ''].filter(Boolean).join(', ')}
                       </span>
                     ) : null}
                     <span className="price"><Count still to={l.pricePoisha * l.qty} format={formatTk} /></span>

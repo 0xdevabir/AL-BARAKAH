@@ -1,6 +1,12 @@
 import { AREA_BN, RED_FLAG_BN, SYMPTOM_BN } from '@albarakah/domain';
+import { CENTRE_BN } from './bn-centre.js';
+import { SHOP_BN } from './bn-more.js';
+import { SERVER_BN } from './bn-server.js';
 
-/** The Bangla shown above each English phrase, looked up by the English. `<T>` in Bi.tsx reads it; one that is missing is shown in English alone. */
+/**
+ * Every phrase of ours in Bangla, looked up by its English. `<T>` and `say` read it; one that is missing is shown in English.
+ * {0}, {1} stand for the values in a phrase, in the order the English has them; Bangla may move or drop them.
+ */
 const BN: Record<string, string> = {
   // Everywhere
   'Next': 'পরের ধাপ', 'Back': 'পেছনে', 'Save': 'সেভ করুন', 'Edit': 'বদলান', 'Delete': 'মুছুন', 'Change': 'বদলান', 'Undo': 'ফেরত আনুন', 'Send': 'পাঠান', 'Open': 'খুলুন', 'Retry': 'আবার চেষ্টা করুন', 'Load more': 'আরও দেখুন', 'Turn on': 'চালু করুন', 'Copy': 'কপি', 'Print': 'প্রিন্ট', 'Continue': 'এগিয়ে যান',
@@ -82,5 +88,33 @@ const BN: Record<string, string> = {
   'The doctor calls you here. You can also call them.': 'ডাক্তার এখানেই কল দেবেন। আপনিও কল দিতে পারেন।', 'Take the prescription with you: print it, or scan the code with a phone.': 'প্রেসক্রিপশন সাথে নিন: প্রিন্ট করুন, বা ফোন দিয়ে কোড স্ক্যান করুন।', 'The doctor has finished this visit. No medicine was prescribed.': 'ডাক্তার দেখা শেষ করেছেন। কোনো ওষুধ দেননি।',
   'Good morning': 'শুভ সকাল', 'Good afternoon': 'শুভ অপরাহ্ন', 'Good evening': 'শুভ সন্ধ্যা', 'Not feeling well?': 'শরীর খারাপ লাগছে?', 'See a doctor now': 'এখনই ডাক্তার দেখান', 'Tap here to start': 'শুরু করতে এখানে চাপুন', 'Seen today': 'আজ দেখানো হয়েছে', 'No one seen yet today': 'আজ এখনো কেউ দেখাননি', 'Go back to it': 'ফিরে যান', 'Looking for a doctor': 'ডাক্তার খোঁজা হচ্ছে',
   ...AREA_BN, ...SYMPTOM_BN, ...RED_FLAG_BN,
+  ...SHOP_BN, ...CENTRE_BN, ...SERVER_BN,
 };
-export const bnOf = (en: string): string | undefined => (Object.hasOwn(BN, en) ? BN[en] : undefined);
+
+// "student" finds "Student" too: some words are written inside a sentence.
+const LOWER = new Map(Object.keys(BN).map((k) => [k.toLowerCase(), k]));
+export function bnOf(en: string): string | undefined {
+  if (Object.hasOwn(BN, en)) return BN[en];
+  const k = LOWER.get(en.toLowerCase());
+  return k === undefined ? undefined : BN[k];
+}
+
+// Sentences the server sends arrive with their values already in them, so they are matched against the phrases with {0}.
+let patterns: [RegExp, string][] | undefined;
+const seen = new Map<string, string | undefined>();
+export function bnPhrase(en: string, fill: (v: string) => string): string | undefined {
+  const exact = bnOf(en);
+  if (exact !== undefined || en.length > 400) return exact;
+  if (seen.has(en)) return seen.get(en);
+  patterns ??= Object.entries(BN).filter(([k]) => /\{\d\}/.test(k) && k.replace(/\{\d\}/g, '').trim().length > 5)
+    .sort(([a], [b]) => b.length - a.length)
+    .map(([k, bn]) => [new RegExp(`^${k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\d\}/g, '(.*?)')}$`), bn]);
+  let out: string | undefined;
+  for (const [re, bn] of patterns) {
+    const m = re.exec(en);
+    if (m) { out = bn.replace(/\{(\d)\}/g, (_, i) => fill(m[Number(i) + 1] ?? '')); break; }
+  }
+  if (seen.size > 500) seen.clear();
+  seen.set(en, out);
+  return out;
+}

@@ -1,7 +1,9 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { useEffect, useMemo, useState } from 'react';
-import { fmtTime } from './format.js';
+import { fmtPart, fmtTime } from './format.js';
 import { Icon, type IconName } from './Icon.js';
 import { Link } from './nav.js';
 
@@ -29,13 +31,14 @@ const look = (kind: string) => LOOK.find(([k]) => kind.startsWith(k)) ?? ['', 'b
 const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 function dayTitle(key: string) {
   const now = Date.now();
-  if (key === dayKey(new Date(now))) return 'Today';
-  if (key === dayKey(new Date(now - 86_400_000))) return 'Yesterday';
-  return new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  if (key === dayKey(new Date(now))) return say('Today');
+  if (key === dayKey(new Date(now - 86_400_000))) return say('Yesterday');
+  return fmtPart(`${key}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 /** Notifications by day. `onSeen` marks them read; what was new stays marked while the page is open. */
 export function NoteDays({ items, onSeen }: { items: Note[]; onSeen: () => void }) {
+  useLang();
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
@@ -65,12 +68,12 @@ export function NoteDays({ items, onSeen }: { items: Note[]; onSeen: () => void 
             <>
               <span className="row-ic" data-hue={hue}><Icon name={icon} size={19} /></span>
               <span className="grow">
-                <strong>{n.title}</strong>
-                {n.body ? <span className="note-body">{n.body}</span> : null}
+                <strong>{say(n.title)}</strong>
+                {n.body ? <span className="note-body">{say(n.body)}</span> : null}
               </span>
               <span className="note-when">
                 {fmtTime(n.createdAt)}
-                {fresh.has(n.id) || !n.readAt ? <i><span className="sr-only">New</span></i> : null}
+                {fresh.has(n.id) || !n.readAt ? <i><span className="sr-only">{say('New')}</span></i> : null}
               </span>
             </>
           );

@@ -1,7 +1,7 @@
 'use client';
 
-import { Back, fmtDay, fmtSpan, haptic, Icon, type IconName, T, toast } from '@albarakah/ui';
-import { formatTk, pieceNoun } from '@albarakah/domain';
+import { Back, fmtDay, fmtSpan, formatTk, haptic, Icon, type IconName, say, T, toast, useLang } from '@albarakah/ui';
+import { pieceNoun } from '@albarakah/domain';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AddressPicks, Pick, TimePicks, useDelivery } from '@/components/Delivery';
@@ -15,6 +15,7 @@ const STEPS = ['Address', 'Time', 'Payment'];
 const TITLES = ['Where should we bring it?', 'When should it arrive?', 'How will you pay?'];
 
 export default function CheckoutPage() {
+  useLang();
   const router = useRouter();
   const { user, ready } = useApi();
   const live = useCart();
@@ -47,7 +48,7 @@ export default function CheckoutPage() {
   const subtotal = lines.reduce((n, l) => n + l.qty * l.pricePoisha, 0);
   const total = subtotal + d.deliveryFee + d.urgentFee;
   const reach = !d.address ? 0 : !d.timeOk ? 1 : 2;
-  const when = d.urgent ? `In about ${d.emergency.minutes} minutes` : d.slot ? `${fmtDay(d.slot.start)}, ${fmtSpan(d.slot.start, d.slot.end)}` : '';
+  const when = d.urgent ? say`In about ${d.emergency.minutes} minutes` : d.slot ? `${fmtDay(d.slot.start)}, ${fmtSpan(d.slot.start, d.slot.end)}` : '';
 
   function go(to: number) {
     if (to === step || to > reach) return;
@@ -97,9 +98,9 @@ export default function CheckoutPage() {
   if (!mounted || !user || !lines.length) return <div className="page" aria-busy="true" />;
 
   const says = [
-    { label: 'Deliver to', value: d.address?.label ?? 'Add an address' },
-    { label: 'Arrives', value: when || 'Choose a time' },
-    { label: paymentMethod === 'BKASH' ? 'Pay with bKash' : 'Pay on delivery', value: formatTk(total) },
+    { label: say('Deliver to'), value: say(d.address?.label ?? 'Add an address') },
+    { label: say('Arrives'), value: when || say('Choose a time') },
+    { label: paymentMethod === 'BKASH' ? say('Pay with bKash') : say('Pay on delivery'), value: formatTk(total) },
   ][step]!;
 
   return (
@@ -123,27 +124,27 @@ export default function CheckoutPage() {
           {step === 1 ? <TimePicks d={d} /> : null}
           {step === 2 ? (
             <>
-              <div className="picks" role="radiogroup" aria-label="Payment">
+              <div className="picks" role="radiogroup" aria-label={say('Payment')}>
                 <Pick on={paymentMethod === 'COD'} icon="wallet" title={<T>Cash on delivery</T>} onPick={() => setPaymentMethod('COD')}><T>Pay the rider when it arrives</T></Pick>
                 <Pick on={paymentMethod === 'BKASH'} icon="mobile" title={<T>bKash</T>} onPick={() => setPaymentMethod('BKASH')}><T>Pay now from your bKash account</T></Pick>
               </div>
               <div className="group co-check">
-                <Change icon="map" label={d.address!.label} value={`${d.address!.line}, ${d.address!.zone.name}`} what="address" onClick={() => go(0)} />
-                <Change icon={d.urgent ? 'bolt' : 'clock'} label={when} value={d.urgent ? <T line>Urgent delivery</T> : <T line>Delivery time</T>} what="time" onClick={() => go(1)} />
+                <Change icon="map" label={say(d.address!.label)} value={`${d.address!.line}, ${d.address!.zone.name}`} what={say('address')} onClick={() => go(0)} />
+                <Change icon={d.urgent ? 'bolt' : 'clock'} label={when} value={d.urgent ? <T line>Urgent delivery</T> : <T line>Delivery time</T>} what={say('time')} onClick={() => go(1)} />
                 {rx ? (
                   <div>
                     <span className="pick-icon" aria-hidden="true"><Icon name="rx" size={20} /></span>
-                    <span className="grow"><strong>{rx.doctor}&rsquo;s prescription</strong><span className="muted small"><T>Our pharmacist checks your order against it</T></span></span>
+                    <span className="grow"><strong>{say`${rx.doctor}’s prescription`}</strong><span className="muted small"><T>Our pharmacist checks your order against it</T></span></span>
                   </div>
                 ) : null}
               </div>
               {extra.note ? (
                 <label className="field">
                   <span><T>Note for the pharmacist or rider</T></span>
-                  <textarea className="input" autoFocus rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder="For example, call when you are at the gate" />
+                  <textarea className="input" autoFocus rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={300} placeholder={say('For example, call when you are at the gate')} />
                 </label>
               ) : null}
-              {extra.rx ? <RxUpload up={up} title="Add a photo of your prescription" /> : null}
+              {extra.rx ? <RxUpload up={up} title={say('Add a photo of your prescription')} /> : null}
               {!extra.note || (!extra.rx && !rx) ? (
                 <div className="co-extras">
                   {!extra.note ? <button type="button" className="btn small" onClick={() => setExtra((x) => ({ ...x, note: true }))}><Icon name="plus" size={16} /> <T>Add a note</T></button> : null}
@@ -157,19 +158,19 @@ export default function CheckoutPage() {
 
       <aside className={`co-side${step === 2 ? ' due' : ''}`}>
         <OrderSlip
-          title="Your order"
+          title={say('Your order')}
           lines={lines.map((l) => ({
             key: lineKey(l), name: l.name, qty: l.qty, poisha: l.pricePoisha * l.qty,
-            note: [l.strength, l.unit === 'PIECE' ? `loose ${pieceNoun(l.form, 2)}` : ''].filter(Boolean).join(', '),
+            note: [l.strength, l.unit === 'PIECE' ? say`loose ${pieceNoun(l.form, 2)}` : ''].filter(Boolean).join(', '),
           }))}
           fees={[
-            { label: 'Medicines', poisha: subtotal },
-            ...(d.address ? [d.urgent && d.zoneFee ? { label: 'Delivery', poisha: 0, was: d.zoneFee } : { label: 'Delivery', poisha: d.deliveryFee }] : []),
-            ...(d.urgentFee ? [{ label: 'Urgent delivery', poisha: d.urgentFee }] : []),
+            { label: say('Medicines'), poisha: subtotal },
+            ...(d.address ? [d.urgent && d.zoneFee ? { label: say('Delivery'), poisha: 0, was: d.zoneFee } : { label: say('Delivery'), poisha: d.deliveryFee }] : []),
+            ...(d.urgentFee ? [{ label: say('Urgent delivery'), poisha: d.urgentFee }] : []),
           ]}
           totalPoisha={total}
         />
-        {error ? <p className="error" role="alert">{error}</p> : null}
+        {error ? <p className="error" role="alert">{say(error)}</p> : null}
         <div className="dock">
           <span className="grow dock-say" key={step}>
             <span className="muted small"><T line>{says.label}</T></span>

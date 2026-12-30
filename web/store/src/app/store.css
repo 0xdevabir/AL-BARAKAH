@@ -1135,6 +1135,22 @@ html[data-scrolled='1'] .search-head {
 .corner-btn:active { transform: scale(0.9); }
 .corner-btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
+.corner .lang-btn { min-height: 42px; background: var(--glass); box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 0.5px var(--glass-line), var(--glass-shadow); }
+
+/* A title that opens the page keeps clear of the corner. */
+@media (max-width: 899px) {
+  .screen { --corner: 108px; }
+  .screen:has(> .corner > .corner-btn) { --corner: 158px; }
+  .screen:has(> .corner > .corner-btn + .corner-btn) { --corner: 208px; }
+  .page > .title:first-child, .doc-head h1 { padding-right: var(--corner); }
+  .acct-me { padding-top: 44px; }
+  /* Checkout: the parts of the order get their own row, below the button. */
+  .page.co .co-head { flex-wrap: wrap; row-gap: 6px; }
+  .page.co .co-steps { flex-basis: 100%; }
+  /* Sign-in: the button sits in the middle of the blue banner. */
+  .screen:has(.login-screen) > .corner { top: calc(40px + env(safe-area-inset-top)); right: 34px; }
+}
+
 /* Back to top, above the tab bar. */
 .fabs {
   position: fixed; z-index: 28; right: 14px; bottom: calc(var(--dock-bottom) + 70px);
@@ -1158,7 +1174,7 @@ html[data-scrolled='1'] .search-head {
 }
 @media (min-width: 900px) {
   .fabs { bottom: 24px; right: 24px; }
-  .corner { display: none; }
+  .corner:not(.always) { display: none; }
   .topbar-nav a.topbar-hotline { color: var(--accent-ink); font-weight: 650; }
   .topbar-nav a.topbar-bell { position: relative; }
   .topbar-nav a.topbar-bell .bell-dot { top: 2px; right: 2px; }

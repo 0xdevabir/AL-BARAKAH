@@ -1,7 +1,7 @@
 'use client';
 
-import { type ApiError, Back, Count, EmptyState, glide, haptic, Icon, Link, Skeleton, T } from '@albarakah/ui';
-import { formatTk, pieceNoun } from '@albarakah/domain';
+import { type ApiError, Back, Count, EmptyState, formatTk, glide, haptic, Icon, Link, say, Skeleton, T, useLang } from '@albarakah/ui';
+import { pieceNoun } from '@albarakah/domain';
 import { useParams, useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
 import { FormGlyph } from '@/components/FormGlyph';
@@ -13,6 +13,7 @@ import { cart, type Medicine } from '@/lib/cart';
 import { cardIsBehind, openedMedicine } from '@/lib/opened';
 
 export default function MedicinePage() {
+  useLang();
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const { data, error } = useGet<Medicine>(`/medicines/${slug}`, { staleMs: 60_000 });
@@ -34,7 +35,7 @@ export default function MedicinePage() {
       <div className="page stack">
         <Back href="/search"><T>Pharmacy</T></Back>
         <EmptyState icon="pill" title={missing ? <T>We could not find this medicine</T> : <T>This medicine did not load</T>} action={<Link className="btn primary" href="/search"><T>Search medicines</T></Link>}>
-          {missing ? 'The link may be old, or the name may have changed.' : error.message}
+          {missing ? say('The link may be old, or the name may have changed.') : say(error.message)}
         </EmptyState>
       </div>
     );
@@ -70,18 +71,18 @@ export default function MedicinePage() {
         <div className="med-main stack">
           <div>
             <h1>{med.name}</h1>
-            <p className="med-kind">{[med.strength, med.form].filter(Boolean).join(' ')}</p>
+            <p className="med-kind">{[med.strength, med.form && say(med.form)].filter(Boolean).join(' ')}</p>
           </div>
           {med.isRx || !available || med.sourcingDays ? (
             <div className="tags">
               {med.isRx ? <span className="chip warn"><Icon name="rx" size={15} /><T line>Prescription needed</T></span> : null}
               {!available ? <span className="chip off"><T>Out of stock</T></span> : null}
-              {available && med.sourcingDays ? <span className="chip warn"><Icon name="clock" size={15} />Takes {med.sourcingDays} more day{med.sourcingDays === 1 ? '' : 's'}</span> : null}
+              {available && med.sourcingDays ? <span className="chip warn"><Icon name="clock" size={15} />{say`Takes ${med.sourcingDays} more day${med.sourcingDays === 1 ? '' : 's'}`}</span> : null}
             </div>
           ) : null}
           <p className="med-price">
             <strong><Count still to={price} format={formatTk} /></strong>
-            {canChoose ? <span className="muted">{loose ? `for one ${noun}` : `for a pack of ${med.piecesPerPack}`}</span> : med.packSize ? <span className="muted">for {med.packSize}</span> : null}
+            {canChoose ? <span className="muted">{loose ? say`for one ${noun}` : say`for a pack of ${med.piecesPerPack}`}</span> : med.packSize ? <span className="muted">{say`for ${med.packSize}`}</span> : null}
           </p>
           {canChoose ? <UnitToggle medicine={med} unit={unit} onChange={setUnit} /> : null}
           <div className="group">
@@ -100,7 +101,7 @@ export default function MedicinePage() {
               </>
             ) : qty ? (
               <>
-                <Stepper qty={qty} label={loose ? `${med.name} ${noun}s` : med.name} onChange={(q) => cart.setQty(med.id, q, unit)} />
+                <Stepper qty={qty} label={loose ? `${med.name} ${say(`${noun}s`)}` : med.name} onChange={(q) => cart.setQty(med.id, q, unit)} />
                 <Link className="btn primary grow" href="/cart"><T>View cart</T></Link>
               </>
             ) : (
@@ -112,7 +113,7 @@ export default function MedicinePage() {
                   cart.add(lineFor(med, unit));
                 }}
               >
-                <T>Add</T> {loose ? `1 ${noun}` : 'to cart'} for {formatTk(price)}
+                {loose ? say`Add 1 ${noun} for ${formatTk(price)}` : say`Add to cart for ${formatTk(price)}`}
               </button>
             )}
           </div>
@@ -126,8 +127,8 @@ export default function MedicinePage() {
             <h2 style={{ fontSize: '1.15rem' }}><T>Same medicine, other makers</T></h2>
             <p className="muted small">
               {med.genericName} {med.strength}
-              {saving > 0 ? `, save up to ${formatTk(saving)}` : ''}
-              {!med.inStock ? ', in stock now' : ''}
+              {saving > 0 ? say`, save up to ${formatTk(saving)}` : ''}
+              {!med.inStock ? say(', in stock now') : ''}
             </p>
           </div>
           <div className="hscroll alt-rail">

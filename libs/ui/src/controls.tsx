@@ -1,15 +1,21 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon, type IconName, isIcon } from './Icon.js';
 
+/** Plain words follow the language on screen; anything already built is left alone. */
+const told = (x: React.ReactNode) => (typeof x === 'string' ? say(x) : x);
+
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  useLang();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={say(label)}
       disabled={disabled}
       className="switch"
       onClick={() => onChange(!checked)}
@@ -25,8 +31,9 @@ export function Skeleton({ h = 20, w = '100%', r }: { h?: number; w?: number | s
 
 /** A grouped-list placeholder that matches the real rows, so content does not jump in. */
 export function SkeletonList({ rows = 4 }: { rows?: number }) {
+  useLang();
   return (
-    <div className="group" aria-busy="true" aria-label="Loading">
+    <div className="group" aria-busy="true" aria-label={say('Loading')}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i}>
           <div className="stack grow" style={{ gap: 8 }}>
@@ -40,30 +47,32 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
 }
 
 export function EmptyState({ icon = 'list', title, children, action }: { icon?: IconName | React.ReactElement; title: React.ReactNode; children?: React.ReactNode; action?: React.ReactNode }) {
+  useLang();
   return (
     <div className="empty">
       <span className="empty-icon" aria-hidden="true">{isIcon(icon) ? <Icon name={icon} size={26} /> : icon}</span>
-      <strong className="empty-title">{title}</strong>
-      {children ? <p>{children}</p> : null}
+      <strong className="empty-title">{told(title)}</strong>
+      {children ? <p>{told(children)}</p> : null}
       {action}
     </div>
   );
 }
 
 export function StatTile({ label, value, delta, hint, tone }: { label: string; value: React.ReactNode; delta?: number | null; hint?: React.ReactNode; tone?: 'warn' | 'bad' | 'ok' }) {
+  useLang();
   const pctChange = delta == null ? null : Math.round(delta * 100);
   return (
     <div className={`stat${tone ? ` ${tone}` : ''}`}>
-      <span className="stat-label">{label}</span>
+      <span className="stat-label">{say(label)}</span>
       <strong className="stat-value">{value}</strong>
       {pctChange === 0 ? (
-        <span className="stat-hint">Same as before</span>
+        <span className="stat-hint">{say('Same as before')}</span>
       ) : pctChange != null ? (
         <span className={`stat-delta ${pctChange > 0 ? 'up' : 'down'}`}>
           <Icon name={pctChange > 0 ? 'up' : 'down'} size={14} />{Math.abs(pctChange)}%
         </span>
       ) : hint ? (
-        <span className="stat-hint">{hint}</span>
+        <span className="stat-hint">{told(hint)}</span>
       ) : null}
     </div>
   );
@@ -112,6 +121,7 @@ export function AreaChart({
   height?: number;
   label: string;
 }) {
+  useLang();
   const gid = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
   const W = 600;
@@ -130,7 +140,7 @@ export function AreaChart({
   const ac = coords[active]!;
 
   return (
-    <figure className="chart" aria-label={label}>
+    <figure className="chart" aria-label={say(label)}>
       <div className="chart-read">
         <strong>{format(points[active]!.y)}</strong>
         <span className="muted small">{points[active]!.x}</span>
@@ -139,7 +149,7 @@ export function AreaChart({
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={label}
+        aria-label={say(label)}
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const rel = ((e.clientX - r.left) / r.width) * W;
@@ -173,6 +183,7 @@ export function AreaChart({
 
 /** Horizontal bars, labelled directly: for "top N" lists. */
 export function BarList({ items, format = String }: { items: { label: string; value: number; sub?: string }[]; format?: (n: number) => string }) {
+  useLang();
   const max = Math.max(1, ...items.map((i) => i.value));
   return (
     <div className="barlist">
@@ -180,7 +191,7 @@ export function BarList({ items, format = String }: { items: { label: string; va
         <div key={i.label} className="barlist-row">
           <div className="barlist-track">
             <span className="barlist-fill" style={{ width: i.value ? `${Math.max(2, (i.value / max) * 100)}%` : 0 }} />
-            <span className="barlist-label">{i.label}{i.sub ? <small>{i.sub}</small> : null}</span>
+            <span className="barlist-label">{say(i.label)}{i.sub ? <small>{say(i.sub)}</small> : null}</span>
           </div>
           <span className="barlist-val mono">{format(i.value)}</span>
         </div>
@@ -213,11 +224,12 @@ export function MiniBars({ values, labels, format = String }: { values: number[]
 
 /** Large title + optional trailing action, like a UINavigationBar in large-title mode. */
 export function LargeTitle({ children, action, sub }: { children: React.ReactNode; action?: React.ReactNode; sub?: React.ReactNode }) {
+  useLang();
   return (
     <header className="large-title">
       <div className="grow">
-        <h1 className="title">{children}</h1>
-        {sub ? <p className="muted large-sub">{sub}</p> : null}
+        <h1 className="title">{told(children)}</h1>
+        {sub ? <p className="muted large-sub">{told(sub)}</p> : null}
       </div>
       {action ? <div className="large-act">{action}</div> : null}
     </header>
@@ -225,15 +237,16 @@ export function LargeTitle({ children, action, sub }: { children: React.ReactNod
 }
 
 export function SearchField({ value, onChange, placeholder = 'Search' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  useLang();
   return (
     <label className="searchfield">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" />
       </svg>
-      <input type="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} enterKeyHint="search" />
+      <input type="search" value={value} placeholder={say(placeholder)} onChange={(e) => onChange(e.target.value)} enterKeyHint="search" />
       {value ? (
-        <button type="button" aria-label="Clear" onClick={() => onChange('')}>
+        <button type="button" aria-label={say('Clear')} onClick={() => onChange('')}>
           <Icon name="close" size={12} />
         </button>
       ) : null}

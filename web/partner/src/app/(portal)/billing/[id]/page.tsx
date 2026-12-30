@@ -1,7 +1,6 @@
 'use client';
 
-import { formatTk } from '@albarakah/domain';
-import { fmtDay, printPage, SkeletonList } from '@albarakah/ui';
+import { fmtDay, formatTk, printPage, say, SkeletonList, useLang } from '@albarakah/ui';
 import { useParams } from 'next/navigation';
 import { BackLink } from '@/components/BackLink';
 import { useMe } from '@/components/PortalShell';
@@ -18,32 +17,33 @@ interface Bill extends Invoice {
 
 /** One month's bill, a line for every visit, laid out to print. */
 export default function BillPage() {
+  useLang();
   const { id } = useParams<{ id: string }>();
   const me = useMe();
   const { data: b, error } = useGet<Bill>(`/partner/billing/${id}`, { staleMs: 60_000 });
-  if (error) return <div className="page stack"><BackLink href="/billing">Billing</BackLink><p className="error">{error.message}</p></div>;
-  if (!b) return <div className="page stack"><BackLink href="/billing">Billing</BackLink><SkeletonList rows={6} /></div>;
+  if (error) return <div className="page stack"><BackLink href="/billing">{say('Billing')}</BackLink><p className="error">{say(error.message)}</p></div>;
+  if (!b) return <div className="page stack"><BackLink href="/billing">{say('Billing')}</BackLink><SkeletonList rows={6} /></div>;
   return (
     <div className="page stack">
       <div className="row between no-print">
-        <BackLink href="/billing">Billing</BackLink>
-        <button type="button" className="btn primary small brand-btn" onClick={() => printPage()}>Print bill</button>
+        <BackLink href="/billing">{say('Billing')}</BackLink>
+        <button type="button" className="btn primary small brand-btn" onClick={() => printPage()}>{say('Print bill')}</button>
       </div>
-      <h1 className="sr-only">Bill for {monthName(b.month)}</h1>
+      <h1 className="sr-only">{say`Bill for ${monthName(b.month)}`}</h1>
       <article className="rx-sheet bill">
         <header className="rx-head">
-          <span className="grow"><strong>BarakaBari</strong><small>Doctor visits, monthly bill</small></span>
-          <span className="rx-code"><small>Bill no.</small><b className="mono">{b.number}</b></span>
+          <span className="grow"><strong>BarakaBari</strong><small>{say('Doctor visits, monthly bill')}</small></span>
+          <span className="rx-code"><small>{say('Bill no.')}</small><b className="mono">{b.number}</b></span>
         </header>
         <div className="rx-meta">
-          <div><small>Billed to</small><b>{b.organization.displayName || b.organization.name || brandName(me.org)}</b><span>{b.organization.contactName}</span></div>
-          <div><small>Month</small><b>{monthName(b.month)}</b><span>Issued {fmtDay(b.createdAt)}</span></div>
-          <div><small>{b.status === 'PAID' ? 'Paid' : 'Pay by'}</small><b>{fmtDay(b.status === 'PAID' && b.paidAt ? b.paidAt : b.dueAt)}</b><span>{b.status === 'PAID' ? [b.method, b.reference].filter(Boolean).join(', ') : 'Not paid yet'}</span></div>
-          {b.status === 'PAID' ? <span className="bill-stamp" aria-hidden="true">Paid</span> : null}
+          <div><small>{say('Billed to')}</small><b>{b.organization.displayName || b.organization.name || brandName(me.org)}</b><span>{b.organization.contactName}</span></div>
+          <div><small>{say('Month')}</small><b>{monthName(b.month)}</b><span>{say`Issued ${fmtDay(b.createdAt)}`}</span></div>
+          <div><small>{b.status === 'PAID' ? say('Paid') : say('Pay by')}</small><b>{fmtDay(b.status === 'PAID' && b.paidAt ? b.paidAt : b.dueAt)}</b><span>{b.status === 'PAID' ? [b.method, b.reference].filter(Boolean).join(', ') : say('Not paid yet')}</span></div>
+          {b.status === 'PAID' ? <span className="bill-stamp" aria-hidden="true">{say('Paid')}</span> : null}
         </div>
         <div className="bill-scroll">
           <table>
-            <thead><tr><th>Date</th><th>{me.org.patientNoun || 'Patient'}</th><th>Doctor</th><th>Ref</th><th className="num">Fee</th></tr></thead>
+            <thead><tr><th>{say('Date')}</th><th>{say(me.org.patientNoun || 'Patient')}</th><th>{say('Doctor')}</th><th>{say('Ref')}</th><th className="num">{say('Fee')}</th></tr></thead>
             <tbody>
               {b.visits.map((v) => (
                 <tr key={v.id}>
@@ -55,7 +55,7 @@ export default function BillPage() {
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><td colSpan={4}>{b.sessions} visit{b.sessions === 1 ? '' : 's'}</td><td className="num"><b>{formatTk(b.amountPoisha)}</b></td></tr></tfoot>
+            <tfoot><tr><td colSpan={4}>{say`${b.sessions} visit${b.sessions === 1 ? '' : 's'}`}</td><td className="num"><b>{formatTk(b.amountPoisha)}</b></td></tr></tfoot>
           </table>
         </div>
       </article>

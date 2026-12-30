@@ -1,5 +1,8 @@
 'use client';
 
+import { T } from './Bi.js';
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { haptic } from './feedback.js';
 
 /** iOS segmented control: the white thumb slides between options instead of jumping. */
@@ -14,9 +17,10 @@ export function Segmented<T extends string>({
   options: { value: T; label: React.ReactNode; badge?: number }[];
   label: string;
 }) {
+  useLang();
   const index = Math.max(0, options.findIndex((o) => o.value === value));
   return (
-    <div className="seg" role="radiogroup" aria-label={label} style={{ '--n': options.length, '--i': index } as React.CSSProperties}>
+    <div className="seg" role="radiogroup" aria-label={say(label)} style={{ '--n': options.length, '--i': index } as React.CSSProperties}>
       <span className="seg-thumb" aria-hidden="true" />
       {options.map((o) => (
         <button
@@ -32,7 +36,7 @@ export function Segmented<T extends string>({
             }
           }}
         >
-          {o.label}
+          {typeof o.label === 'string' ? say(o.label) : o.label}
           {o.badge ? <span className="seg-badge">{o.badge}</span> : null}
         </button>
       ))}

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, bnNum, fmtTime, haptic, Link, Sheet, Switch, T, toast, usePush } from '@albarakah/ui';
+import { Bi, bnNum, fmtPart, fmtTime, haptic, Link, say, Sheet, Switch, T, toast, useLang, usePush } from '@albarakah/ui';
 import { DOSE_PARTS, type DosePart, dosesByPart, type DoseSlot, dosesOn, type DoseTimes } from '@albarakah/domain';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, useApi, useGet } from '@/lib/api';
@@ -11,12 +11,12 @@ interface Plan { writtenAt: string; endsAt: string | null; remind: boolean; time
 const DAY = 86_400_000;
 const NAME: Record<DosePart, string> = { MORNING: 'Morning', NOON: 'Noon', EVENING: 'Evening', NIGHT: 'Night' };
 const BN_OF: Record<DosePart, string> = { MORNING: 'সকালের', NOON: 'দুপুরের', EVENING: 'সন্ধ্যার', NIGHT: 'রাতের' };
-const part = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', { ...o, timeZone: 'Asia/Dhaka' });
 const toClock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const fromClock = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 
 /** Every medicine with a set time, day by day: what to take, a tick when it is taken, and reminders if they are wanted. */
 export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; now: number }) {
+  useLang();
   const { user } = useApi();
   const { data } = useGet<Plan>(`/consultations/${id}/plan`, { staleMs: 60_000 });
   // What is on screen moves first; the server's copy follows.
@@ -56,7 +56,7 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
   const next = all.find((s) => s.at.getTime() > now && !has(s.key));
   const untimed = items.filter((i) => !dosesByPart(i.frequency).length);
   const used = DOSE_PARTS.filter((p) => items.some((i) => dosesByPart(i.frequency).some((d) => d.part === p)));
-  const dayWord = (k: string) => (k === today ? 'today' : k === dhakaDay(now + DAY) ? 'tomorrow' : `on ${part(days.find((d) => d.key === k)!.date, { weekday: 'long' })}`);
+  const dayWord = (k: string) => (k === today ? 'today' : k === dhakaDay(now + DAY) ? 'tomorrow' : `on ${fmtPart(days.find((d) => d.key === k)!.date, { weekday: 'long' })}`);
   const doneN = all.filter((s) => has(s.key)).length;
   const lineBn = over
     ? `কোর্স শেষ। ${bnNum(all.length)}টির মধ্যে ${bnNum(doneN)}টি খেয়েছেন।`
@@ -105,16 +105,16 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
         <p role="status"><Bi bn={lineBn} en={line} /></p>
       </header>
       {days.length > 1 ? (
-        <div className="plan-days" role="tablist" aria-label="Day" ref={strip}>
+        <div className="plan-days" role="tablist" aria-label={say('Day')} ref={strip}>
           {days.map((d) => {
             const done = d.slots.filter((s) => has(s.key)).length;
             return (
               <button key={d.key} type="button" role="tab" aria-selected={d.key === day.key} className={d.key === today ? 'today' : undefined} onClick={() => { haptic(); setPicked(d.key); }}>
-                <span className="sr-only">{part(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, {done} of {d.slots.length} taken</span>
-                <small aria-hidden="true">{part(d.date, { weekday: 'short' })}</small>
+                <span className="sr-only">{say`${fmtPart(d.date, { weekday: 'long', day: 'numeric', month: 'long' })}, ${done} of ${d.slots.length} taken`}</span>
+                <small aria-hidden="true">{fmtPart(d.date, { weekday: 'short' })}</small>
                 <span className={`plan-ring${done === d.slots.length ? ' full' : ''}`} aria-hidden="true">
                   <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19.5" /><circle cx="22" cy="22" r="19.5" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - done / d.slots.length} /></svg>
-                  <b>{part(d.date, { day: 'numeric' })}</b>
+                  <b>{fmtPart(d.date, { day: 'numeric' })}</b>
                 </span>
               </button>
             );
@@ -132,7 +132,7 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
                 <span className="plan-what">
                   <span className="plan-when"><strong><T line>{NAME[s.part]}</T></strong><time dateTime={s.at.toISOString()}>{fmtTime(s.at)}</time></span>
                   {s.doses.map((d, n) => (
-                    <span className="plan-dose" key={n}>{d.medicine} {d.dose}<small>Take {d.amount}{d.instructions ? `, ${d.instructions.toLowerCase()}` : ''}</small></span>
+                    <span className="plan-dose" key={n}>{d.medicine} {d.dose}<small>{say`Take ${d.amount}`}{d.instructions ? `, ${say(d.instructions.toLowerCase())}` : ''}</small></span>
                   ))}
                 </span>
               </button>
@@ -142,7 +142,7 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
       </ul>
       {untimed.length ? (
         <div className="plan-loose">
-          {untimed.map((i, n) => <p key={n}><b>{i.medicine} {i.dose}</b> {[i.frequency.toLowerCase(), i.instructions.toLowerCase()].filter(Boolean).join(', ')}</p>)}
+          {untimed.map((i, n) => <p key={n}><b>{i.medicine} {i.dose}</b> {[i.frequency, i.instructions].filter(Boolean).map((x) => say(x.toLowerCase())).join(', ')}</p>)}
         </div>
       ) : null}
       {over ? null : (
@@ -151,11 +151,11 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
             <span>
               <strong><T>Remind me at these times</T></strong>
               <small>
-                {!remind || push.state === 'on' || push.state === 'loading' ? 'The reminder never names your medicines.'
-                  : <>This device can’t show notifications, so reminders wait in your <Link href="/notifications">inbox</Link>.</>}
+                {!remind || push.state === 'on' || push.state === 'loading' ? say('The reminder never names your medicines.')
+                  : <>{say('This device can’t show notifications, so reminders wait in your')}{' '}<Link href="/notifications">{say('inbox')}</Link>.</>}
               </small>
             </span>
-            <Switch checked={remind} label="Remind me at these times" disabled={push.busy} onChange={(v) => void setRemind(v)} />
+            <Switch checked={remind} label={say('Remind me at these times')} disabled={push.busy} onChange={(v) => void setRemind(v)} />
           </div>
           <button type="button" className="btn small" onClick={() => setTiming(true)}><T>Change times</T></button>
         </div>
@@ -167,10 +167,11 @@ export function MedicinePlan({ id, items, now }: { id: string; items: RxItem[]; 
 }
 
 function Times({ times, used, onClose, onSave }: { times: DoseTimes; used: DosePart[]; onClose: () => void; onSave: (t: DoseTimes) => Promise<void> }) {
+  useLang();
   const [v, setV] = useState(() => Object.fromEntries(used.map((p) => [p, toClock(times[p])])) as Record<DosePart, string>);
   const [busy, setBusy] = useState(false);
   const mins = used.map((p) => (v[p] ? fromClock(v[p]) : NaN));
-  const wrong = mins.some(Number.isNaN) ? 'Set every time.' : mins.some((m, i) => i > 0 && m <= mins[i - 1]!) ? 'Each time must be later than the one before it.' : null;
+  const wrong = mins.some(Number.isNaN) ? say('Set every time.') : mins.some((m, i) => i > 0 && m <= mins[i - 1]!) ? say('Each time must be later than the one before it.') : null;
 
   async function save() {
     // Parts of the day this prescription doesn't use are kept in order around the ones it does.
@@ -189,7 +190,7 @@ function Times({ times, used, onClose, onSave }: { times: DoseTimes; used: DoseP
     setBusy(false);
   }
   return (
-    <Sheet open onClose={onClose} title="When you take them" heading={<T>When you take them</T>}>
+    <Sheet open onClose={onClose} title={say('When you take them')} heading={<T>When you take them</T>}>
       <div className="stack">
         <div className="group">
           {used.map((p) => (

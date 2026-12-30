@@ -1,13 +1,13 @@
 'use client';
 
-import { fmtRelative, haptic, SearchField, SkeletonList } from '@albarakah/ui';
+import { fmtRelative, haptic, say, SearchField, SkeletonList, useLang } from '@albarakah/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Face } from '@/components/Face';
 import { useMe } from '@/components/PortalShell';
 import { useGet } from '@/lib/api';
-import { showPhone } from '@/lib/brand';
+import { people, showPhone } from '@/lib/brand';
 import { glide, knownPerson, openPerson, startWith } from '@/lib/motion';
 
 export interface PatientRow {
@@ -20,7 +20,7 @@ const dhakaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Dh
 function byRecency(rows: PatientRow[]) {
   const today = dhakaDay(new Date());
   const week = Date.now() - 7 * 86_400_000;
-  const groups: [string, PatientRow[]][] = [['Here today', []], ['In the last week', []], ['Earlier', []]];
+  const groups: [string, PatientRow[]][] = [[say('Here today'), []], [say('In the last week'), []], [say('Earlier'), []]];
   for (const r of rows) {
     const at = new Date(r.lastVisitAt);
     groups[dhakaDay(at) === today ? 0 : at.getTime() > week ? 1 : 2]![1].push(r);
@@ -30,9 +30,10 @@ function byRecency(rows: PatientRow[]) {
 
 /** Everyone who has ever seen a doctor from this centre, kept from their first visit. */
 export default function PatientsPage() {
+  useLang();
   const me = useMe();
   const router = useRouter();
-  const noun = me.org.patientNoun || 'Patient';
+  const noun = say(me.org.patientNoun || 'Patient');
   const [q, setQ] = useState('');
   const [find, setFind] = useState('');
   useEffect(() => {
@@ -41,24 +42,24 @@ export default function PatientsPage() {
   }, [q]);
   const { data: rows, pending, error } = useGet<PatientRow[]>(`/partner/patients${find ? `?q=${encodeURIComponent(find)}` : ''}`, { staleMs: 20_000 });
   const last = knownPerson()?.id;
-  const groups = !rows ? [] : find ? [[`${rows.length} found`, rows] as const] : byRecency(rows);
+  const groups = !rows ? [] : find ? [[say`${rows.length} found`, rows] as const] : byRecency(rows);
 
   return (
     <div className="page stack">
       <div className="head-row">
         <div>
-          <h1 className="h1">{noun}s</h1>
-          <p className="muted">A record starts by itself on the first visit and keeps every visit after it.</p>
+          <h1 className="h1">{people(noun)}</h1>
+          <p className="muted">{say('A record starts by itself on the first visit and keeps every visit after it.')}</p>
         </div>
-        <div className="head-find"><SearchField value={q} onChange={setQ} placeholder={`Name, mobile or ${me.org.memberIdLabel}`} /></div>
+        <div className="head-find"><SearchField value={q} onChange={setQ} placeholder={say`Name, mobile or ${me.org.memberIdLabel}`} /></div>
       </div>
-      {error ? <p className="error">{error.message}</p> : null}
+      {error ? <p className="error">{say(error.message)}</p> : null}
       {pending && !rows ? <SkeletonList rows={6} /> : null}
       {rows && !rows.length ? (
         <div className="empty">
           <Face className="empty-face" />
-          <strong>{find ? `Nobody matches “${find}”` : `No ${noun.toLowerCase()}s yet`}</strong>
-          <p>{find ? 'Try part of the name, or the last digits of the mobile number.' : 'The first record appears when someone is sent to a doctor from the desk.'}</p>
+          <strong>{find ? say`Nobody matches “${find}”` : say`No ${noun.toLowerCase()}s yet`}</strong>
+          <p>{find ? say('Try part of the name, or the last digits of the mobile number.') : say('The first record appears when someone is sent to a doctor from the desk.')}</p>
         </div>
       ) : null}
       {groups.map(([title, list]) => list.length ? (
@@ -71,22 +72,22 @@ export default function PatientsPage() {
                   <Face name={p.name} photo={p.photoUrl} className={`person-face${p.id === last ? ' here' : ''}`} />
                   <span className="grow">
                     <strong>{p.name}</strong>
-                    <small>{p.memberId ?? (p.phone ? showPhone(p.phone) : 'No ID or mobile saved')}</small>
-                    <small>{p.visits ? `${p.visits} visit${p.visits === 1 ? '' : 's'}, last ${fmtRelative(p.lastVisitAt)}` : `Came ${fmtRelative(p.lastVisitAt)}`}</small>
+                    <small>{p.memberId ?? (p.phone ? showPhone(p.phone) : say('No ID or mobile saved'))}</small>
+                    <small>{p.visits ? say`${p.visits} visit${p.visits === 1 ? '' : 's'}, last ${fmtRelative(p.lastVisitAt)}` : say`Came ${fmtRelative(p.lastVisitAt)}`}</small>
                   </span>
                 </Link>
                 {me.org.isActive ? (
                   <Link
-                    href="/new" className="person-go" aria-label={`See a doctor: ${p.name}`}
+                    href="/new" className="person-go" aria-label={say`See a doctor: ${p.name}`}
                     onClick={glide('open', () => router.push('/new'), (el) => { haptic('light'); openPerson(p, el); startWith(p); })}
-                  >See a doctor</Link>
+                  >{say('See a doctor')}</Link>
                 ) : null}
               </li>
             ))}
           </ul>
         </section>
       ) : null)}
-      {rows && rows.length === 100 ? <p className="muted small center">Showing the latest 100. Search to find anyone else.</p> : null}
+      {rows && rows.length === 100 ? <p className="muted small center">{say('Showing the latest 100. Search to find anyone else.')}</p> : null}
     </div>
   );
 }

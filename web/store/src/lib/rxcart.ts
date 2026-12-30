@@ -1,6 +1,6 @@
 'use client';
 
-import { haptic, toast } from '@albarakah/ui';
+import { haptic, say, toast } from '@albarakah/ui';
 import { api } from './api';
 import { cart, type SaleUnit } from './cart';
 
@@ -62,5 +62,5 @@ export function announceRxAdded(added: number, total: number) {
     return;
   }
   haptic('success');
-  toast(added < total ? `Added ${added} of ${total} medicines. The rest are unavailable` : 'Prescription added to cart');
+  toast(added < total ? say`Added ${added} of ${total} medicines. The rest are unavailable` : 'Prescription added to cart');
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, bnNum, T } from '@albarakah/ui';
+import { Bi, bnNum, LangButton, say, T, useLang } from '@albarakah/ui';
 import { Face, Stethoscope, Tick } from './Face';
 
 export interface FoundDoctor { name: string; specialty: string; bmdcNo: string; photoUrl: string | null }
@@ -13,6 +13,7 @@ export function Seek({ name, photo, code, online, minutes, waitedMs, danger, doc
   name: string; photo: string | null; code: string | null; online: number | null; minutes: number | null; waitedMs: number; danger: boolean;
   doctor: FoundDoctor | null; busy: boolean; onAway: () => void; onCancel: () => void; onContinue: () => void;
 }) {
+  useLang();
   const first = name.trim().split(/\s+/)[0] || 'you';
   const s = Math.max(0, Math.floor(waitedMs / 1000));
   const slow = minutes !== null && waitedMs > minutes * 60_000;
@@ -29,6 +30,8 @@ export function Seek({ name, photo, code, online, minutes, waitedMs, danger, doc
         : ['আপনার উত্তর ডাক্তারদের কাছে যাচ্ছে।', 'Your answers are on their way to our doctors.'];
   return (
     <div className={`seek${doctor ? ' found' : ''}`} onClick={doctor ? onContinue : undefined}>
+      {/* The whole screen goes on to the call once a doctor is found; this one button does not. */}
+      <div className="seek-lang" onClick={(e) => e.stopPropagation()}><LangButton /></div>
       {code ? <span className="seek-code mono">{code}</span> : null}
       <div className="seek-radar" aria-hidden="true">
         <span className="seek-rings"><i /><i /><i /></span>
@@ -43,7 +46,7 @@ export function Seek({ name, photo, code, online, minutes, waitedMs, danger, doc
         {doctor ? (
           <>
             <h1><Bi bn={`${doctor.name} এসে গেছেন`} en={`${doctor.name} is here`} /></h1>
-            <p>{doctor.specialty}, BMDC {doctor.bmdcNo}</p>
+            <p>{say(doctor.specialty)}, BMDC {doctor.bmdcNo}</p>
           </>
         ) : (
           <>
@@ -55,7 +58,10 @@ export function Seek({ name, photo, code, online, minutes, waitedMs, danger, doc
       {doctor ? <button type="button" className="seek-go" onClick={onContinue}><T>Start the call</T></button> : (
         <>
           <strong className="mono seek-timer" aria-hidden="true">{String(Math.floor(s / 60)).padStart(2, '0')}:{String(s % 60).padStart(2, '0')}</strong>
-          {danger ? <p className="seek-alarm"><span lang="bn">বিপদের লক্ষণ নিয়ে এখানে অপেক্ষা করবেন না। কর্মীদের জানান, বা <a href="tel:999">৯৯৯</a> নম্বরে কল করুন।</span> Do not wait here with danger signs. Tell the staff, or call <a href="tel:999">999</a>.</p> : null}
+          {danger ? <p className="seek-alarm"><Bi
+            bn={<>বিপদের লক্ষণ নিয়ে এখানে অপেক্ষা করবেন না। কর্মীদের জানান, বা <a href="tel:999">৯৯৯</a> নম্বরে কল করুন।</>}
+            en={<>Do not wait here with danger signs. Tell the staff, or call <a href="tel:999">999</a>.</>}
+          /></p> : null}
           <div className="seek-actions">
             <button type="button" onClick={onAway}><T>Wait in the background</T></button>
             <button type="button" disabled={busy} onClick={onCancel}><T>Cancel</T></button>

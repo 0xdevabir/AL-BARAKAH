@@ -1,7 +1,6 @@
 'use client';
 
-import { Bi, fmtDay, fmtSpan, haptic, Link, plural, Sheet, Skeleton, T, useRouter } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { Bi, fmtDay, fmtSpan, formatTk, haptic, Link, plural, say, Sheet, Skeleton, T, useLang, useRouter } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import type { Address } from '@/components/AddressComposer';
 import { api } from '@/lib/api';
@@ -14,6 +13,7 @@ interface Slot { start: string; end: string }
  * Anything unusual (no address yet, no times left) goes through the full checkout instead.
  */
 export function QuickOrder({ open, onClose, onPlaced }: { open: boolean; onClose: () => void; onPlaced: () => void }) {
+  useLang();
   const router = useRouter();
   const { cart, lines, subtotal, rx } = useCart();
   const [address, setAddress] = useState<Address>();
@@ -74,7 +74,7 @@ export function QuickOrder({ open, onClose, onPlaced }: { open: boolean; onClose
   const ready = loaded && address && slot;
 
   return (
-    <Sheet open={open} onClose={onClose} title="Quick order" heading={<T>Quick order</T>}>
+    <Sheet open={open} onClose={onClose} title={say('Quick order')} heading={<T>Quick order</T>}>
       {!loaded ? (
         <div className="stack" aria-busy="true"><Skeleton h={190} r={18} /><Skeleton h={52} r={18} /></div>
       ) : !ready ? (
@@ -91,12 +91,12 @@ export function QuickOrder({ open, onClose, onPlaced }: { open: boolean; onClose
       ) : (
         <div className="stack">
           <div className="group">
-            <div className="row between"><span className="muted"><T>Deliver to</T></span><strong>{address.label}</strong></div>
+            <div className="row between"><span className="muted"><T>Deliver to</T></span><strong>{say(address.label)}</strong></div>
             <div className="row between"><span className="muted"><T>Arrives</T></span><strong>{fmtDay(slot.start)}, {fmtSpan(slot.start, slot.end)}</strong></div>
             <div className="row between"><span className="muted"><T>Payment</T></span><strong><T>Cash on delivery</T></strong></div>
-            <div className="row between"><span className="muted">{plural(lines.length, 'item')} and delivery</span><strong className="price">{formatTk(subtotal + fee)}</strong></div>
+            <div className="row between"><span className="muted">{say`${plural(lines.length, 'item')} and delivery`}</span><strong className="price">{formatTk(subtotal + fee)}</strong></div>
           </div>
-          {error ? <p className="error" role="alert">{error}</p> : null}
+          {error ? <p className="error" role="alert">{say(error)}</p> : null}
           <button className="btn primary block" type="button" disabled={busy} onClick={() => void place()}>
             {busy ? <T>Placing…</T> : <Bi bn={`${formatTk(subtotal + fee)} টাকার অর্ডার দিন`} en={`Place order for ${formatTk(subtotal + fee)}`} />}
           </button>

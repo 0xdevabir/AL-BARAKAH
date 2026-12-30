@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, fmtTime, haptic, invalidate, Link, Sheet, T, toast } from '@albarakah/ui';
+import { Bi, fmtPart, fmtTime, haptic, invalidate, Link, say, Sheet, T, toast, useLang } from '@albarakah/ui';
 import { useMemo, useState } from 'react';
 import { api, useGet } from '@/lib/api';
 import { byDay, dayName, partsOf, type Slot } from '@/lib/doctors';
@@ -18,6 +18,7 @@ const MAX_FILES = 10;
 
 /** Everything a patient can do around a booking besides joining the call. */
 export function BookingCare({ id, doctorId, status, kind, rating, review, cancelledBy, doctorName }: Props) {
+  useLang();
   const open = ['HOLD', 'CONFIRMED', 'COMPLETED'].includes(status);
   const { data: opts } = useGet<Options>(open ? `/consultations/${id}/options` : null, { staleMs: 15_000 });
   const { data: files } = useGet<CareFile[]>(open ? `/consultations/${id}/files` : null, { staleMs: 60_000 });
@@ -52,7 +53,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
     if (f.size > MAX_BYTES) return toast('Files must be under 8 MB', 'bad');
     setBusy(true);
     try {
-      const name = f.name.slice(0, 120) || 'Report';
+      const name = f.name.slice(0, 120) || say('Report');
       const { key, url } = await api.post<{ key: string; url: string }>(`/consultations/${id}/files/upload-url`, { contentType: f.type, name });
       const put = await fetch(url, { method: 'PUT', headers: { 'content-type': f.type }, body: f });
       if (!put.ok) throw new Error('The upload failed. Please try again.');
@@ -74,7 +75,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
         <section className="visit-card">
           <div>
             <h2 className="visit-h">{status === 'COMPLETED' ? <T>What you shared</T> : <T>Reports and photos</T>}</h2>
-            <p className="muted small">{status === 'COMPLETED' ? <T>Only you and your doctor can see these.</T> : `Old prescriptions, test results or a photo of the problem. Only your doctor can see them. Up to ${MAX_FILES}.`}</p>
+            <p className="muted small">{status === 'COMPLETED' ? <T>Only you and your doctor can see these.</T> : say`Old prescriptions, test results or a photo of the problem. Only your doctor can see them. Up to ${MAX_FILES}.`}</p>
           </div>
           <ul className="care-tiles">
             {files?.map((f) => (
@@ -104,7 +105,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
           {opts.canReschedule ? (
             <button className="row between" type="button" onClick={() => setMoving(true)} disabled={busy}>
               <span><T>Change the time</T></span>
-              <span className="muted small">{opts.reschedulesLeft} change{opts.reschedulesLeft === 1 ? '' : 's'} left</span>
+              <span className="muted small">{say`${opts.reschedulesLeft} change${opts.reschedulesLeft === 1 ? '' : 's'} left`}</span>
             </button>
           ) : null}
           {opts.canCancel ? (
@@ -129,7 +130,7 @@ export function BookingCare({ id, doctorId, status, kind, rating, review, cancel
         <Link className="btn block" href={`/doctors/${doctorId}`}><T>Book this doctor again</T></Link>
       ) : null}
 
-      <Sheet open={leaving} onClose={() => setLeaving(false)} title="Cancel this visit?" heading={<T>Cancel this visit?</T>}>
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title={say('Cancel this visit?')} heading={<T>Cancel this visit?</T>}>
         <CancelForm paid={!!opts?.paid} busy={busy} onKeep={() => setLeaving(false)} onCancel={(reason) => void cancel(reason)} />
       </Sheet>
       {moving && doctorId ? <Reschedule id={id} doctorId={doctorId} onClose={() => setMoving(false)} onDone={() => { setMoving(false); refresh(); }} /> : null}
@@ -141,12 +142,13 @@ const WHY = ['I feel better', 'The time doesn’t suit me', 'I saw another docto
 
 /** One screen instead of two questions in a row: what happens to the money, why (if they like), and the two ways out. */
 function CancelForm({ paid, busy, onKeep, onCancel }: { paid: boolean; busy: boolean; onKeep: () => void; onCancel: (reason: string | null) => void }) {
+  useLang();
   const [why, setWhy] = useState<string | null>(null);
   return (
     <div className="stack">
       <p>{paid ? <T>Your bKash payment goes back to the same number, usually within 3 working days.</T> : <T>Your time is given to another patient.</T>}</p>
-      <div className="why" role="group" aria-label="Why are you cancelling? You can skip this.">
-        {WHY.map((w) => <button key={w} type="button" aria-pressed={why === w} onClick={() => { haptic(); setWhy(why === w ? null : w); }}>{w}</button>)}
+      <div className="why" role="group" aria-label={say('Why are you cancelling? You can skip this.')}>
+        {WHY.map((w) => <button key={w} type="button" aria-pressed={why === w} onClick={() => { haptic(); setWhy(why === w ? null : w); }}>{say(w)}</button>)}
       </div>
       <button type="button" className="btn danger block" disabled={busy} onClick={() => onCancel(why)}>{busy ? <T>Cancelling…</T> : <T>Cancel visit</T>}</button>
       <button type="button" className="btn block" onClick={onKeep}><T>Keep it</T></button>
@@ -158,6 +160,7 @@ const Star = ({ on }: { on: boolean }) => <svg viewBox="0 0 24 24" className={on
 const SAY = ['', 'Poor', 'Not great', 'Fine', 'Good', 'Excellent'];
 
 function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string; canRate: boolean; rating?: number | null; review?: string | null; doctorName?: string; onDone: () => void }) {
+  useLang();
   const [stars, setStars] = useState(0);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -165,7 +168,7 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
     return (
       <div className="visit-card">
         <h2 className="visit-h"><T>Your rating</T></h2>
-        <span className="rate" role="img" aria-label={`${rating} of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} on={n <= rating} />)}</span>
+        <span className="rate" role="img" aria-label={say`${rating} of 5 stars`}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} on={n <= rating} />)}</span>
         {review ? <span className="muted small">“{review}”</span> : null}
       </div>
     );
@@ -187,16 +190,16 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
     <div className="visit-card">
       <div>
         <h2 className="visit-h"><Bi bn="ডাক্তার কেমন লাগল?" en={`How was ${doctorName ?? 'your visit'}?`} /></h2>
-        <p className="muted small" aria-live="polite">{SAY[stars] || 'Your stars help other patients choose.'}</p>
+        <p className="muted small" aria-live="polite">{SAY[stars] || say('Your stars help other patients choose.')}</p>
       </div>
-      <div className="rate" role="radiogroup" aria-label="Rating">
+      <div className="rate" role="radiogroup" aria-label={say('Rating')}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n === 1 ? '' : 's'}`} onClick={() => { haptic(); setStars(n); }}><Star on={n <= stars} /></button>
+          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={say`${n} star${n === 1 ? '' : 's'}`} onClick={() => { haptic(); setStars(n); }}><Star on={n <= stars} /></button>
         ))}
       </div>
       {stars ? (
         <>
-          <textarea className="input" maxLength={500} rows={2} aria-label="Anything to add?" placeholder="Anything to add? You can skip this" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea className="input" maxLength={500} rows={2} aria-label={say('Anything to add?')} placeholder={say('Anything to add? You can skip this')} value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn primary block" type="button" disabled={busy} onClick={() => void send()}>{busy ? <T>Sending…</T> : <T>Send rating</T>}</button>
         </>
       ) : null}
@@ -205,6 +208,7 @@ function Rate({ id, canRate, rating, review, doctorName, onDone }: { id: string;
 }
 
 function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: string; onClose: () => void; onDone: () => void }) {
+  useLang();
   const { data: slots, error } = useGet<Slot[]>(`/doctors/${doctorId}/slots`, { staleMs: 15_000 });
   const days = useMemo(() => byDay(slots ?? []), [slots]);
   const [dayKey, setDayKey] = useState<string | null>(null);
@@ -217,7 +221,7 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
     setBusy(true);
     try {
       await api.post(`/consultations/${id}/reschedule`, { startsAt: slot.start });
-      toast(`Moved to ${dayName(slot.start)}, ${fmtTime(slot.start)}`);
+      toast(say`Moved to ${dayName(slot.start)}, ${fmtTime(slot.start)}`);
       invalidate(`/doctors/${doctorId}/slots`);
       onDone();
     } catch (e) {
@@ -229,17 +233,17 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
   }
 
   return (
-    <Sheet open onClose={onClose} title="Pick a new time" heading={<T>Pick a new time</T>}>
+    <Sheet open onClose={onClose} title={say('Pick a new time')} heading={<T>Pick a new time</T>}>
       <div className="stack">
-        {error ? <p className="error">{error.message}</p> : null}
+        {error ? <p className="error">{say(error.message)}</p> : null}
         {slots && !days.length ? <p className="notice"><T>No other free times this week.</T></p> : null}
         {days.length ? (
-          <div className="day-strip" role="tablist" aria-label="Day">
+          <div className="day-strip" role="tablist" aria-label={say('Day')}>
             {days.map((d) => (
               <button key={d.key} type="button" role="tab" aria-selected={d.key === day?.key} className={`day-pill${d.key === day?.key ? ' on' : ''}`} onClick={() => { setDayKey(d.key); setSlot(null); }}>
-                <span className="dp-week">{new Date(d.date).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Dhaka' })}</span>
-                <strong>{new Date(d.date).toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</strong>
-                <span className="dp-count">{d.slots.length} free</span>
+                <span className="dp-week">{fmtPart(d.date, { weekday: 'short' })}</span>
+                <strong>{fmtPart(d.date, { day: 'numeric' })}</strong>
+                <span className="dp-count">{say`${d.slots.length} free`}</span>
               </button>
             ))}
           </div>
@@ -247,7 +251,7 @@ function Reschedule({ id, doctorId, onClose, onDone }: { id: string; doctorId: s
         {day ? partsOf(day.slots).map((p) => (
           <div key={p.name} className="time-part">
             <span className="muted small"><T line>{p.name}</T></span>
-            <div className="time-grid" role="radiogroup" aria-label={p.name}>
+            <div className="time-grid" role="radiogroup" aria-label={say(p.name)}>
               {p.slots.map((s) => (
                 <button key={s.start} type="button" role="radio" aria-checked={slot?.start === s.start} className={`time-chip${slot?.start === s.start ? ' on' : ''}`} onClick={() => setSlot(s)}>
                   {fmtTime(s.start)}

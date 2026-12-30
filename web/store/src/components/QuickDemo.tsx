@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, Icon, type IconName, toast } from '@albarakah/ui';
+import { Bi, Icon, type IconName, say, toast, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
 
@@ -15,6 +15,7 @@ const LABEL: Record<string, { en: string; bn: string; icon: IconName }> = {
 
 /** One-tap sign-in to each demo account the server allows; renders nothing when demo sign-in is off. */
 export function QuickDemo() {
+  useLang();
   const { api } = useApi();
   const [roles, setRoles] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,7 +45,7 @@ export function QuickDemo() {
       <h2 id="qd-h"><Bi line bn="পরীক্ষার জন্য এক চাপে" en="Test accounts, one tap" /></h2>
       <div className="qd-roles">
         {roles.map((r) => (
-          <button key={r} type="button" className="qd-role" data-role={r} disabled={!!busy} aria-busy={busy === r || undefined} aria-label={`Demo ${LABEL[r]!.en}`} onClick={() => void signIn(r)}>
+          <button key={r} type="button" className="qd-role" data-role={r} disabled={!!busy} aria-busy={busy === r || undefined} aria-label={say`Demo ${LABEL[r]!.en}`} onClick={() => void signIn(r)}>
             <span aria-hidden="true"><Icon name={LABEL[r]!.icon} size={22} /></span>
             <Bi bn={LABEL[r]!.bn} en={LABEL[r]!.en} />
           </button>

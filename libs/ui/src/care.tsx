@@ -1,10 +1,13 @@
 'use client';
 
+import { T } from './Bi.js';
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { Icon } from './Icon.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
 import { haptic, toast } from './feedback.js';
-import { fmtDay, fmtTime, initials } from './format.js';
+import { fmtDay, fmtPart, fmtTime, initials } from './format.js';
 import { pdfJpegPages } from './pdf.js';
 import { invalidate, useQuery } from './query.js';
 import { answerOnOpen, RINGING_HERE } from './call.js';
@@ -117,10 +120,10 @@ function desktopNotice(title: string, body: string, url?: string) {
 /** "in 8 min", "now", "Tue 4:30 PM". */
 export function callWhen(m: Pick<Meeting, 'startsAt' | 'endsAt' | 'status'>, now = Date.now()) {
   const s = new Date(m.startsAt).getTime();
-  if (m.status === 'LIVE' || (s <= now && new Date(m.endsAt).getTime() > now)) return 'Happening now';
+  if (m.status === 'LIVE' || (s <= now && new Date(m.endsAt).getTime() > now)) return say('Happening now');
   const mins = Math.round((s - now) / 60_000);
-  if (mins <= 0) return 'Starting';
-  if (mins < 60) return `In ${mins} min`;
+  if (mins <= 0) return say('Starting');
+  if (mins < 60) return say`In ${mins} min`;
   return `${fmtDay(m.startsAt)}, ${fmtTime(m.startsAt)}`;
 }
 
@@ -138,6 +141,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
   /** The portal's own router. */
   go: (link: string) => void;
 }) {
+  useLang();
   const [ring, setRing] = useState<{ id: string; from: string; link: string; video?: boolean } | null>(null);
   useEffect(() => {
     if (!ring) return;
@@ -179,7 +183,7 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
       invalidate(`/chat/${e.consultationId}`);
       // An open chat window already shows it.
       if (document.querySelector(`[data-chat="${e.consultationId}"]`)) return;
-      toast(`${e.from}: ${e.preview}`, 'info', onOpenChat ? { label: 'Open', run: () => onOpenChat(e.consultationId) } : undefined);
+      toast(`${e.from}: ${e.preview}`, 'info', onOpenChat ? { label: say('Open'), run: () => onOpenChat(e.consultationId) } : undefined);
       return;
     }
     invalidate('/me/meetings');
@@ -188,11 +192,11 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
     if (e.type === 'meeting.live') {
       chime();
       haptic('success');
-      desktopNotice('Your call is starting', e.title);
+      desktopNotice(say('Your call is starting'), e.title);
     } else if (e.type === 'meeting.reminder') {
-      desktopNotice('Call in 10 minutes', e.title);
+      desktopNotice(say('Call in 10 minutes'), e.title);
     } else if (e.type === 'meeting.scheduled' || e.type === 'meeting.changed') {
-      toast(e.type === 'meeting.scheduled' ? `Call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : `Call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
+      toast(e.type === 'meeting.scheduled' ? say`Call booked: ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}` : say`Call moved to ${fmtDay(e.startsAt)}, ${fmtTime(e.startsAt)}`, 'info');
     } else if (e.type === 'meeting.link') {
       toast('Your call has a new link', 'info');
     } else if (e.type === 'meeting.cancelled') {
@@ -206,11 +210,11 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
   });
   if (ring) {
     return (
-      <dialog className="call-banner" tabIndex={-1} role="alertdialog" aria-label={`${ring.from} is calling you`} ref={openRing} onCancel={() => setRing(null)}>
+      <dialog className="call-banner" tabIndex={-1} role="alertdialog" aria-label={say`${ring.from} is calling you`} ref={openRing} onCancel={() => setRing(null)}>
         <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
         <span className="call-text">
           <strong>{ring.from}</strong>
-          <span>{ring.video ? 'wants to video call you' : 'is calling you'}</span>
+          <span>{ring.video ? say('wants to video call you') : say('is calling you')}</span>
         </span>
         <button
           type="button"
@@ -221,9 +225,9 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
             go(ring.link);
           }}
         >
-          Answer
+          {say('Answer')}
         </button>
-        <button type="button" className="call-x" aria-label="Stop ringing" onClick={() => setRing(null)}><Icon name="close" size={16} /></button>
+        <button type="button" className="call-x" aria-label={say('Stop ringing')} onClick={() => setRing(null)}><Icon name="close" size={16} /></button>
       </dialog>
     );
   }
@@ -235,8 +239,8 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
     <div className={`call-banner${live ? '' : ' soon'}`} role="alert">
       <span className="call-ring" aria-hidden="true">{phoneIcon}</span>
       <span className="call-text">
-        <strong>{live ? `Your call with ${other} is starting` : `Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
-        <span>{m.own ? 'Video call' : m.provider === 'GOOGLE_MEET' ? 'Google Meet' : 'Call'}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
+        <strong>{live ? say`Your call with ${other} is starting` : say`Call with ${other} ${callWhen(m, now).toLowerCase()}`}</strong>
+        <span>{m.own ? say('Video call') : m.provider === 'GOOGLE_MEET' ? say('Google Meet') : say('Call')}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}</span>
       </span>
       {m.own ? (
         <button
@@ -248,12 +252,12 @@ export function CallAlerts({ api, enabled, onOpenChat, visitLink, go }: {
             go(visitLink(m.consultationId));
           }}
         >
-          Open
+          {say('Open')}
         </button>
       ) : (
-        <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>Join</a>
+        <a className={`btn small${live ? ' care' : ' primary'}`} href={m.joinUrl} target="_blank" rel="noreferrer" onClick={() => haptic('light')}>{say('Join')}</a>
       )}
-      <button type="button" className="call-x" aria-label="Hide" onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}><Icon name="close" size={16} /></button>
+      <button type="button" className="call-x" aria-label={say('Hide')} onClick={() => setHidden((h) => ({ ...h, [m.id]: live ? 'live' : 'soon' }))}><Icon name="close" size={16} /></button>
     </div>
   );
 }
@@ -273,29 +277,29 @@ const phoneIcon = (
 
 /** One call in a list: date tile, who and when, and a way in when it is time. Our own calls open through `onOpen`. */
 export function CallCard({ m, now = Date.now(), actions, onOpen }: { m: Meeting; now?: number; actions?: React.ReactNode; onOpen?: () => void }) {
+  useLang();
   const live = m.status === 'LIVE' || (new Date(m.startsAt).getTime() <= now && new Date(m.endsAt).getTime() > now);
   const soon = new Date(m.startsAt).getTime() - now < 10 * 60_000;
-  const d = new Date(m.startsAt);
   const closed = m.status === 'ENDED' || m.status === 'CANCELLED';
   return (
     <div className={`call-card${live && !closed ? ' live' : ''}`}>
       <span className="call-date" aria-hidden="true">
-        <small>{d.toLocaleDateString('en-GB', { month: 'short', timeZone: 'Asia/Dhaka' })}</small>
-        <b>{d.toLocaleDateString('en-GB', { day: 'numeric', timeZone: 'Asia/Dhaka' })}</b>
+        <small>{fmtPart(m.startsAt, { month: 'short' })}</small>
+        <b>{fmtPart(m.startsAt, { day: 'numeric' })}</b>
       </span>
       <span className="call-main">
         {/* The title names the doctor; the doctor's own list names the patient instead. */}
-        <strong>{m.role === 'doctor' ? `${m.title.split(' with ')[0]} with ${m.patient.name}` : m.title}</strong>
+        <strong>{m.role === 'doctor' ? say`${m.title.split(' with ')[0]} with ${m.patient.name}` : say(m.title)}</strong>
         <span>
-          {closed ? (m.status === 'CANCELLED' ? 'Cancelled' : 'Ended') : callWhen(m, now)}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
+          {closed ? (m.status === 'CANCELLED' ? say('Cancelled') : say('Ended')) : callWhen(m, now)}, {fmtTime(m.startsAt)}–{fmtTime(m.endsAt)}
         </span>
-        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />Google Meet</> : 'Video call'}</span>
+        <span className="gmeet-mark">{m.provider === 'GOOGLE_MEET' ? <><i aria-hidden="true" />{say('Google Meet')}</> : say('Video call')}</span>
       </span>
       {actions}
       {closed || actions ? null : m.own ? (
-        onOpen ? <button type="button" className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} onClick={onOpen}>{live ? 'Open now' : 'Open'}</button> : null
+        onOpen ? <button type="button" className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} onClick={onOpen}>{live ? say('Open now') : say('Open')}</button> : null
       ) : (
-        <a className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} href={m.joinUrl} target="_blank" rel="noreferrer">{live ? 'Join now' : 'Join'}</a>
+        <a className={`btn small${live ? ' care' : soon ? ' primary' : ''}`} href={m.joinUrl} target="_blank" rel="noreferrer">{live ? say('Join now') : say('Join')}</a>
       )}
     </div>
   );
@@ -356,6 +360,7 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
   /** Offers the QR code that opens this chat on the patient's own phone. */
   phoneCode?: boolean;
 }) {
+  useLang();
   const at = useCallback((action = '') => `${guest ? '/guest' : ''}/chat/${consultationId}${action}${guest ? `?t=${encodeURIComponent(guest)}` : ''}`, [consultationId, guest]);
   const key = at();
   const me = useRef('');
@@ -446,25 +451,25 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
     return out;
   }, [data?.messages]);
 
-  if (error) return <div className={`chat ${className}`}><p className="chat-closed">{error.message}</p></div>;
+  if (error) return <div className={`chat ${className}`}><p className="chat-closed">{say(error.message)}</p></div>;
   const peer = data?.peer;
   return (
-    <section className={`chat ${className}`} data-chat={consultationId} aria-label="Messages">
+    <section className={`chat ${className}`} data-chat={consultationId} aria-label={say('Messages')}>
       {compact ? null : (
         <header className="chat-head">
           <span className="avatar" aria-hidden="true">{peer?.photoUrl ? <img src={peer.photoUrl} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : initials(peer?.name ?? '…')}</span>
           <span className="grow" style={{ minWidth: 0 }}>
-            <strong>{peer?.name ?? 'Loading…'}</strong>
-            {typing ? <small className="typing">typing…</small> : <small>{peer?.role === 'doctor' ? peer.specialty ?? 'Your doctor' : 'Patient'}, private to this visit</small>}
+            <strong>{peer?.name ?? say('Loading…')}</strong>
+            {typing ? <small className="typing">{say('typing…')}</small> : <small>{say`${peer?.role === 'doctor' ? peer.specialty ?? say('Your doctor') : say('Patient')}, private to this visit`}</small>}
           </span>
-          {phoneCode ? <button type="button" className="btn small" aria-expanded={showCode} onClick={() => setShowCode((v) => !v)}>{showCode ? 'Hide code' : 'Use my phone'}</button> : null}
+          {phoneCode ? <button type="button" className="btn small" aria-expanded={showCode} onClick={() => setShowCode((v) => !v)}>{showCode ? say('Hide code') : say('Use my phone')}</button> : null}
         </header>
       )}
       {phoneCode && showCode ? <PhoneCode api={api} consultationId={consultationId} /> : null}
       <div className="chat-log" ref={log}>
         {data && !data.messages.length ? (
           <p className="chat-day" style={{ marginTop: 'auto', marginBottom: 'auto', textAlign: 'center', maxWidth: '30ch' }}>
-            {data.side === 'doctor' ? 'Send the patient instructions, a photo or a report.' : 'Ask your doctor a question, or send a photo of a report.'}
+            {data.side === 'doctor' ? say('Send the patient instructions, a photo or a report.') : say('Ask your doctor a question, or send a photo of a report.')}
           </p>
         ) : null}
         {groups.map((g) => (
@@ -480,24 +485,24 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
                 ) : null}
                 {m.body}
                 <span className="bubble-meta">
-                  {m.viaPhone && !guest ? 'from phone, ' : ''}{fmtTime(m.createdAt)}
-                  {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? 'Read' : 'Sent'}><Icon name="check" size={12} />{m.readAt ? <Icon name="check" size={12} /> : null}</span> : null}
+                  {m.viaPhone && !guest ? say('from phone, ') : ''}{fmtTime(m.createdAt)}
+                  {m.mine ? <span className={`ticks${m.readAt ? ' read' : ''}`} aria-label={m.readAt ? say('Read') : say('Sent')}><Icon name="check" size={12} />{m.readAt ? <Icon name="check" size={12} /> : null}</span> : null}
                 </span>
               </div>
             ))}
           </div>
         ))}
-        {typing && compact ? <span className="chat-day">typing…</span> : null}
+        {typing && compact ? <span className="chat-day">{say('typing…')}</span> : null}
       </div>
       {data && !data.open ? (
-        <p className="chat-closed">This conversation has closed. Book a follow-up to ask more.</p>
+        <p className="chat-closed">{say('This conversation has closed. Book a follow-up to ask more.')}</p>
       ) : (
         <form className="chat-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-          <button type="button" className="chat-icon-btn" aria-label="Attach a photo or PDF" disabled={busy || !data} onClick={() => fileInput.current?.click()}>
+          <button type="button" className="chat-icon-btn" aria-label={say('Attach a photo or PDF')} disabled={busy || !data} onClick={() => fileInput.current?.click()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M21 12.5l-8.5 8.5a5 5 0 01-7-7L14 5.5a3.3 3.3 0 014.7 4.7L10.2 18.7a1.7 1.7 0 01-2.4-2.4L15.5 8.6" /></svg>
           </button>
           <input ref={fileInput} type="file" hidden accept={CHAT_TYPES.join(',')} onChange={(e) => void attach(e.target.files)} />
-          <button type="button" className="chat-icon-btn chat-cam" aria-label="Take a picture" disabled={busy || !data} onClick={() => cameraInput.current?.click()}>
+          <button type="button" className="chat-icon-btn chat-cam" aria-label={say('Take a picture')} disabled={busy || !data} onClick={() => cameraInput.current?.click()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z" /><circle cx="12" cy="13" r="3.5" /></svg>
           </button>
           <input ref={cameraInput} type="file" hidden accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(e) => void attach(e.target.files)} />
@@ -505,8 +510,8 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
             rows={1}
             value={text}
             maxLength={2000}
-            placeholder="Write a message"
-            aria-label="Message"
+            placeholder={say('Write a message')}
+            aria-label={say('Message')}
             onChange={(e) => {
               setText(e.target.value);
               ping();
@@ -518,7 +523,7 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
               }
             }}
           />
-          <button type="submit" className="chat-icon-btn send" aria-label="Send" disabled={busy || !text.trim()}>
+          <button type="submit" className="chat-icon-btn send" aria-label={say('Send')} disabled={busy || !text.trim()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
           </button>
         </form>
@@ -534,6 +539,7 @@ export function ChatPanel({ api, consultationId, guest, className = '', compact 
  * PDFs hold one JPEG per page, which are read straight out of the file; any other PDF gets an Open button.
  */
 export function DocPages({ url, name }: { url: string; name: string }) {
+  useLang();
   const [pages, setPages] = useState<string[] | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -560,7 +566,7 @@ export function DocPages({ url, name }: { url: string; name: string }) {
       <a className="bubble-file" href={url} target="_blank" rel="noreferrer" style={{ background: 'var(--surface)' }}>
         <Icon name="doc" size={18} />
         <span className="grow">{name}</span>
-        <span className="muted small">Open PDF</span>
+        <span className="muted small">{say('Open PDF')}</span>
       </a>
     );
   }
@@ -568,7 +574,7 @@ export function DocPages({ url, name }: { url: string; name: string }) {
     <>
       <div className="doc-pages">
         {pages.map((p, i) => (
-          <button key={p} type="button" className="doc-page" onClick={() => setOpen(true)} aria-label={`Open page ${i + 1} of ${name}`}>
+          <button key={p} type="button" className="doc-page" onClick={() => setOpen(true)} aria-label={say`Open page ${i + 1} of ${name}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
             <img src={p} alt="" />
           </button>
@@ -577,14 +583,14 @@ export function DocPages({ url, name }: { url: string; name: string }) {
       {open ? (
         <div className="doc-viewer" role="dialog" aria-modal="true" aria-label={name}>
           <div className="doc-viewer-bar">
-            <strong>{name}, {pages.length} page{pages.length === 1 ? '' : 's'}</strong>
-            <a className="btn small" href={url} target="_blank" rel="noreferrer" download>Download PDF</a>
-            <button type="button" className="btn small" onClick={() => setOpen(false)}>Close</button>
+            <strong>{say`${name}, ${pages.length} page${pages.length === 1 ? '' : 's'}`}</strong>
+            <a className="btn small" href={url} target="_blank" rel="noreferrer" download>{say('Download PDF')}</a>
+            <button type="button" className="btn small" onClick={() => setOpen(false)}>{say('Close')}</button>
           </div>
           <div className="doc-viewer-scroll">
             {pages.map((p, i) => (
               // eslint-disable-next-line @next/next/no-img-element -- local object URL
-              <img key={p} src={p} alt={`Page ${i + 1}`} />
+              <img key={p} src={p} alt={say`Page ${i + 1}`} />
             ))}
           </div>
         </div>
@@ -597,39 +603,41 @@ export function DocPages({ url, name }: { url: string; name: string }) {
 
 /** The code that opens this visit's chat, and its call, on the patient's own phone. */
 export function PhoneCode({ api, consultationId }: { api: ApiClient; consultationId: string }) {
+  useLang();
   const path = `/chat/${consultationId}/phone`;
   const { data, error } = useQuery<{ url: string; qrSvg: string }>(path, () => api.get(path), { staleMs: 3_600_000 });
   if (error) return null;
   return (
     <div className="phone-code">
-      <span className="qr-code" role="img" aria-label="QR code that opens this chat on a phone">
+      <span className="qr-code" role="img" aria-label={say('QR code that opens this chat on a phone')}>
         {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
       </span>
       <span>
-        <strong>Open this chat on your phone</strong>
-        <span>Point your phone camera at the code. Send pictures and messages to the doctor from there. No app, no sign-in.</span>
+        <strong>{say('Open this chat on your phone')}</strong>
+        <span>{say('Point your phone camera at the code. Send pictures and messages to the doctor from there. No app, no sign-in.')}</span>
       </span>
     </div>
   );
 }
 
 /** The code a patient scans to carry their prescription and follow-ups away on their own phone. */
-export function QrCard({ api, path, title = 'Take your prescription with you', heading, text }: { api: ApiClient; path: string; title?: string; /** More than plain text, e.g. in two languages. */ heading?: React.ReactNode; text?: React.ReactNode }) {
+export function QrCard({ api, path, title = say('Take your prescription with you'), heading, text }: { api: ApiClient; path: string; title?: string; /** More than plain text, e.g. in two languages. */ heading?: React.ReactNode; text?: React.ReactNode }) {
+  useLang();
   const { data, error } = useQuery<{ url: string; qrSvg: string }>(path, () => api.get(path), { staleMs: 3_600_000 });
   if (error) return null;
   return (
     <section className="qr-card">
-      <div className="qr-code" role="img" aria-label="QR code">
+      <div className="qr-code" role="img" aria-label={say('QR code')}>
         {data ? <span style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: data.qrSvg }} /> : <span className="skel" style={{ width: '100%', height: '100%' }} />}
       </div>
       <div className="stack" style={{ gap: 8 }}>
         <h2>{heading ?? title}</h2>
-        <p>{text ?? 'Scan with your phone camera to open this prescription, the scanned pages and your follow-up call. No app or sign-in needed.'}</p>
+        <p>{text ?? say('Scan with your phone camera to open this prescription, the scanned pages and your follow-up call. No app or sign-in needed.')}</p>
         {data ? (
           <div className="row wrap" style={{ gap: 8 }}>
-            <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(data.url).then(() => toast('Link copied'), () => toast('Could not copy', 'bad'))}>Copy link</button>
+            <button type="button" className="btn small" onClick={() => void navigator.clipboard?.writeText(data.url).then(() => toast('Link copied'), () => toast('Could not copy', 'bad'))}>{say('Copy link')}</button>
             {typeof navigator !== 'undefined' && 'share' in navigator ? (
-              <button type="button" className="btn small ghost" onClick={() => void navigator.share({ title, url: data.url }).catch(() => undefined)}>Share</button>
+              <button type="button" className="btn small ghost" onClick={() => void navigator.share({ title, url: data.url }).catch(() => undefined)}>{say('Share')}</button>
             ) : null}
           </div>
         ) : null}

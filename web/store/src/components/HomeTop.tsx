@@ -1,5 +1,4 @@
-import { formatTk } from '@albarakah/domain';
-import { Bi, bnNum, ChannelIcon, Link } from '@albarakah/ui';
+import { Bi, bnNum, ChannelIcon, formatTk, Link, say, useLang } from '@albarakah/ui';
 import { telHref } from '@/lib/tel';
 import { BrandLockup } from './BrandLockup';
 import { Cross } from './Mark';
@@ -50,6 +49,7 @@ export interface HomeTopProps {
 }
 
 export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTopProps) {
+  useLang();
   const talk = online ? '/doctors?now=1' : '/doctors';
   const tiles = [
     { key: 'book', bn: 'সময় বুক করুন', en: 'Book a time', href: '/doctors', art: <CalendarArt /> },
@@ -63,7 +63,7 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
     <div className="ht">
       <section className="ht-hero" aria-labelledby="fp-title">
         <Cross className="ht-cross" />
-        <div className="ht-docs" role="img" aria-label="Three doctors in white coats">
+        <div className="ht-docs" role="img" aria-label={say('Three doctors in white coats')}>
           <Portrait n={1} /><Portrait n={3} /><Portrait n={2} />
         </div>
         <span className="ht-floor" aria-hidden="true" />
@@ -79,7 +79,7 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
               {online ? <Bi bn="এখনই কথা বলুন" en="Talk to a doctor now" /> : <Bi bn="ডাক্তারের সময় নিন" en="Book a doctor" />}
               {online ? <b>{formatTk(feePoisha)}</b> : null}
             </Link>
-            <a href="#services" className="ht-down" aria-label="See our services">
+            <a href="#services" className="ht-down" aria-label={say('See our services')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5.500 12.500 12 19l6.500-6.500" /></svg>
             </a>
           </div>

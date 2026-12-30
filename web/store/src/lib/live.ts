@@ -1,6 +1,6 @@
 'use client';
 
-import { invalidate, useEventStream } from '@albarakah/ui';
+import { invalidate, T, useEventStream } from '@albarakah/ui';
 import { useEffect } from 'react';
 import { api } from './api';
 

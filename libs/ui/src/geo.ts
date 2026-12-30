@@ -1,4 +1,6 @@
 /** Geo helpers shared by the store and staff maps. All free, keyless services. */
+import { T } from './Bi.js';
+import { say } from './lang.js';
 
 export interface LatLng {
   lat: number;
@@ -33,14 +35,14 @@ export function distanceM(a: LatLng, b: LatLng): number {
 }
 
 export function fmtDistance(m: number): string {
-  if (m < 950) return `${Math.max(10, Math.round(m / 10) * 10)} m`;
-  return `${(m / 1000).toFixed(m < 9_950 ? 1 : 0)} km`;
+  if (m < 950) return say`${Math.max(10, Math.round(m / 10) * 10)} m`;
+  return say`${(m / 1000).toFixed(m < 9_950 ? 1 : 0)} km`;
 }
 
 export function fmtDuration(s: number): string {
   const min = Math.max(1, Math.round(s / 60));
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${min % 60} min`;
+  if (min < 60) return say`${min} min`;
+  return say`${Math.floor(min / 60)} h ${min % 60} min`;
 }
 
 /** City bike speed with Dhaka traffic, ~18 km/h, plus a road-detour factor on the straight line. */

@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import type * as Leaflet from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { DHAKA, type LatLng } from './geo.js';
@@ -131,6 +133,7 @@ export function MapView({
   onMapClick,
   children,
 }: MapViewProps) {
+  useLang();
   const host = useRef<HTMLDivElement>(null);
   const state = useRef<{ L: L; map: Leaflet.Map; markers: Map<string, Leaflet.Marker>; line?: Leaflet.Polyline; casing?: Leaflet.Polyline } | null>(null);
   const [ready, setReady] = useState(false);
@@ -254,18 +257,18 @@ export function MapView({
 
   return (
     <div className={`map ${still ? 'map-still' : ''} ${className ?? ''}`} style={style}>
-      <div ref={host} className="map-canvas" aria-label="Map" role="region" />
-      {failed && <div className="map-fallback">Map couldn’t load. Check your connection.</div>}
+      <div ref={host} className="map-canvas" aria-label={say('Map')} role="region" />
+      {failed && <div className="map-fallback">{say('Map couldn’t load. Check your connection.')}</div>}
       {!ready && !failed && <div className="map-loading" aria-hidden />}
       {recenter && !still && ready && (
         <div className="map-controls">
-          <button type="button" className="map-btn" aria-label="Zoom in" onClick={() => state.current?.map.zoomIn()}>
+          <button type="button" className="map-btn" aria-label={say('Zoom in')} onClick={() => state.current?.map.zoomIn()}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 6v12M6 12h12" /></svg>
           </button>
-          <button type="button" className="map-btn" aria-label="Zoom out" onClick={() => state.current?.map.zoomOut()}>
+          <button type="button" className="map-btn" aria-label={say('Zoom out')} onClick={() => state.current?.map.zoomOut()}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 12h12" /></svg>
           </button>
-          <button type="button" className="map-btn" aria-label="Show everything" onClick={() => fit()}>
+          <button type="button" className="map-btn" aria-label={say('Show everything')} onClick={() => fit()}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z" /></svg>
           </button>
         </div>

@@ -1,7 +1,6 @@
 'use client';
 
-import { Back, confirmAction, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, haptic, Icon, invalidate, Link, ORDER_STEPS, Skeleton, StarIcon, statusLabel, statusTone, T, toast, useRouter } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { Back, confirmAction, EmptyState, fmtDay, fmtSpan, fmtTime, fmtWhen, formatTk, haptic, Icon, invalidate, Link, ORDER_STEPS, say, Skeleton, StarIcon, statusLabel, statusTone, T, toast, useLang, useRouter } from '@albarakah/ui';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { api, useGet } from '@/lib/api';
@@ -47,6 +46,7 @@ const HEADS: Record<string, string> = {
 };
 
 function OrderInner() {
+  useLang();
   const { id } = useParams<{ id: string }>();
   const search = useSearchParams();
   const router = useRouter();
@@ -113,7 +113,7 @@ function OrderInner() {
   if (error) {
     return (
       <div className="page">
-        <EmptyState icon="box" title={<T>We could not open this order</T>} action={<Link className="btn primary" href="/orders"><T>Your orders</T></Link>}>{error.message}</EmptyState>
+        <EmptyState icon="box" title={<T>We could not open this order</T>} action={<Link className="btn primary" href="/orders"><T>Your orders</T></Link>}>{say(error.message)}</EmptyState>
       </div>
     );
   }
@@ -127,7 +127,7 @@ function OrderInner() {
   const lastNote = [...order.events].reverse().find((e) => e.note)?.note;
 
   const ridden = order.status === 'ASSIGNED' || order.status === 'OUT_FOR_DELIVERY';
-  const heading = order.status === 'ASSIGNED' && !order.riderAccepted ? 'Finding your rider' : HEADS[order.status] ?? statusLabel(order.status);
+  const heading = order.status === 'ASSIGNED' && !order.riderAccepted ? say('Finding your rider') : HEADS[order.status] ?? statusLabel(order.status);
 
   return (
     <div className="page co order-page">
@@ -138,15 +138,15 @@ function OrderInner() {
           <div aria-live="polite"><h1 key={heading}><T>{heading}</T></h1></div>
           {active ? (
             order.type === 'EMERGENCY' ? (
-              <p className="order-eta">{left > 0 ? <>Arriving in <strong className="mono">{countdown}</strong></> : <strong><T>Arriving any minute</T></strong>}</p>
+              <p className="order-eta">{left > 0 ? <>{say('Arriving in')}{' '}<strong className="mono">{countdown}</strong></> : <strong><T>Arriving any minute</T></strong>}</p>
             ) : (
-              <p className="order-eta">Arriving <strong>{order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : fmtWhen(order.promisedBy)}</strong></p>
+              <p className="order-eta">{say('Arriving')}{' '}<strong>{order.slotStart && order.slotEnd ? `${fmtDay(order.slotStart)}, ${fmtSpan(order.slotStart, order.slotEnd)}` : fmtWhen(order.promisedBy)}</strong></p>
             )
           ) : order.deliveredAt ? (
             <p className="order-eta">{fmtWhen(order.deliveredAt)}</p>
           ) : null}
           {active || order.status === 'DELIVERED' ? <OrderRoad status={order.status} /> : null}
-          <p className="order-code">Order <span className="mono">{order.code}</span></p>
+          <p className="order-code">{say('Order')}{' '}<span className="mono">{order.code}</span></p>
         </section>
 
         {order.status === 'PLACED' && !order.items.length ? (
@@ -157,7 +157,7 @@ function OrderInner() {
         {order.handoverCode ? (
           <div className="card order-hand">
             <strong><T>Give this code to the rider</T></strong>
-            <div className="codebox" aria-label={`Handover code ${order.handoverCode.split('').join(' ')}`}>
+            <div className="codebox" aria-label={say`Handover code ${order.handoverCode.split('').join(' ')}`}>
               {order.handoverCode.split('').map((c, i) => <span key={i}>{c}</span>)}
             </div>
             <span className="muted small"><T>Only share it once the medicines are in your hand.</T></span>
@@ -169,10 +169,10 @@ function OrderInner() {
         {order.rider ? (
           <div className="card row between">
             <span>
-              <span className="muted small" style={{ display: 'block' }}>Your rider</span>
+              <span className="muted small" style={{ display: 'block' }}>{say('Your rider')}</span>
               <strong>{order.rider.name}</strong>
             </span>
-            <a className="btn primary small" href={`tel:${order.rider.phone}`}><Icon name="phone" size={16} /> Call</a>
+            <a className="btn primary small" href={`tel:${order.rider.phone}`}><Icon name="phone" size={16} />{' '}{say('Call')}</a>
           </div>
         ) : null}
 
@@ -202,23 +202,23 @@ function OrderInner() {
 
       <aside className="co-side due">
         <OrderSlip
-          title="What you ordered"
+          title={say('What you ordered')}
           lines={order.items.map((i) => ({ key: i.id, name: i.nameSnapshot, qty: i.qty, poisha: i.unitPricePoisha * i.qty, ...(i.medicine ? { href: `/medicine/${i.medicine.slug}` } : {}) }))}
           fees={order.items.length ? [
-            { label: 'Medicines', poisha: order.subtotalPoisha },
-            { label: 'Delivery', poisha: order.deliveryFeePoisha },
-            ...(order.emergencyFeePoisha ? [{ label: 'Urgent delivery', poisha: order.emergencyFeePoisha }] : []),
+            { label: say('Medicines'), poisha: order.subtotalPoisha },
+            { label: say('Delivery'), poisha: order.deliveryFeePoisha },
+            ...(order.emergencyFeePoisha ? [{ label: say('Urgent delivery'), poisha: order.emergencyFeePoisha }] : []),
           ] : []}
           totalPoisha={order.totalPoisha}
-          totalLabel={order.items.length ? 'Total' : 'Delivery so far'}
+          totalLabel={order.items.length ? say('Total') : say('Delivery so far')}
         >
-          <p className="slip-foot"><Icon name="wallet" size={18} /><span>{order.paymentMethod === 'BKASH' ? `bKash, ${statusLabel(order.paymentStatus).toLowerCase()}` : order.paymentStatus === 'PAID' ? 'Paid in cash' : 'Cash on delivery'}</span></p>
-          <p className="slip-foot"><Icon name="map" size={18} /><span><strong>{order.addressSnapshot.label}</strong> {order.addressSnapshot.line}</span></p>
+          <p className="slip-foot"><Icon name="wallet" size={18} /><span>{order.paymentMethod === 'BKASH' ? say`bKash, ${statusLabel(order.paymentStatus).toLowerCase()}` : order.paymentStatus === 'PAID' ? say('Paid in cash') : say('Cash on delivery')}</span></p>
+          <p className="slip-foot"><Icon name="map" size={18} /><span><strong>{say(order.addressSnapshot.label)}</strong> {order.addressSnapshot.line}</span></p>
           {order.notes ? <p className="slip-foot"><Icon name="chat" size={18} /><span>{order.notes}</span></p> : null}
         </OrderSlip>
 
         {active && order.paymentMethod === 'BKASH' && order.paymentStatus !== 'PAID' ? (
-          <button className="btn primary block" type="button" disabled={busy} onClick={() => void pay()}>Pay {formatTk(order.totalPoisha)} with bKash</button>
+          <button className="btn primary block" type="button" disabled={busy} onClick={() => void pay()}>{say`Pay ${formatTk(order.totalPoisha)} with bKash`}</button>
         ) : null}
         {!active && order.items.length ? (
           <button
@@ -243,6 +243,7 @@ function OrderInner() {
 }
 
 function Rate({ order }: { order: Order }) {
+  useLang();
   const [stars, setStars] = useState(order.rating ?? 0);
   const [feedback, setFeedback] = useState('');
   const [busy, setBusy] = useState(false);
@@ -265,14 +266,14 @@ function Rate({ order }: { order: Order }) {
   return (
     <div className="card stack">
       <strong>{done ? <T>Your rating</T> : <T>How was your delivery?</T>}</strong>
-      <div className="stars" role="radiogroup" aria-label="Rating">
+      <div className="stars" role="radiogroup" aria-label={say('Rating')}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n}
             type="button"
             role="radio"
             aria-checked={stars === n}
-            aria-label={`${n} star${n > 1 ? 's' : ''}`}
+            aria-label={say`${n} star${n > 1 ? 's' : ''}`}
             className={n <= stars ? 'on' : undefined}
             disabled={done}
             onClick={() => {
@@ -288,7 +289,7 @@ function Rate({ order }: { order: Order }) {
         order.feedback ? <p className="muted">“{order.feedback}”</p> : null
       ) : stars ? (
         <>
-          <textarea className="input" rows={2} maxLength={500} placeholder={stars < 4 ? 'What went wrong?' : 'Anything to add? (optional)'} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+          <textarea className="input" rows={2} maxLength={500} placeholder={stars < 4 ? say('What went wrong?') : say('Anything to add? (optional)')} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
           <button className="btn primary block" disabled={busy} onClick={() => void send()}><T>Send</T></button>
         </>
       ) : null}

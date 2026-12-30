@@ -1,5 +1,5 @@
 export { ApiClient, ApiError, type SessionUser, type TokenVault } from './api.js';
-export { fmtDate, fmtDay, fmtRelative, fmtShortDay, fmtSpan, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
+export { fmtDate, fmtDay, fmtPart, fmtRelative, fmtShortDay, fmtSpan, fmtTime, fmtWeekday, fmtWhen, fmtWindow, initials, ORDER_STEPS, plural, statusLabel, statusTone } from './format.js';
 export { Icon, type IconName } from './Icon.js';
 export { Segmented } from './Segmented.js';
 export { Sheet } from './Sheet.js';
@@ -33,3 +33,5 @@ export { CodeBoxes } from './CodeBoxes.js';
 export { type Note, NoteDays } from './Notes.js';
 export { Bi, bnNum, T } from './Bi.js';
 export { bnOf } from './bn.js';
+export { fixLang, formatTk, type Lang, lang, LANG_SCRIPT, num, say, setLang } from './lang.js';
+export { LangButton, useLang } from './LangButton.js';

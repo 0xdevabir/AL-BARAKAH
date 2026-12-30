@@ -1,5 +1,7 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { useEffect, useRef, useState } from 'react';
 
 /** The page behind may scroll again once no sheet is left open. */
@@ -27,6 +29,7 @@ export function Sheet({
   dismissible?: boolean;
   children: React.ReactNode;
 }) {
+  useLang();
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
@@ -132,7 +135,7 @@ export function Sheet({
         <div className="sheet-head">
           <h2>{heading ?? title}</h2>
           {dismissible ? (
-            <button type="button" className="sheet-x" aria-label="Close" onClick={onClose}>
+            <button type="button" className="sheet-x" aria-label={say('Close')} onClick={onClose}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
             </button>
           ) : null}

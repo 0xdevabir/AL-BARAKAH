@@ -1,6 +1,6 @@
 'use client';
 
-import { distanceM, etaSeconds, fetchRoute, fmtDistance, fmtDuration, type LatLng, type MapPin, MapView, type Route, T } from '@albarakah/ui';
+import { distanceM, etaSeconds, fetchRoute, fmtDistance, fmtDuration, type LatLng, type MapPin, MapView, type Route, say, T, useLang } from '@albarakah/ui';
 import { useEffect, useState } from 'react';
 import { useGet } from '@/lib/api';
 
@@ -18,6 +18,7 @@ const LIVE = ['ASSIGNED', 'OUT_FOR_DELIVERY'];
 
 /** Live map of the rider heading to the customer, refreshed every few seconds while on the way. */
 export function LiveTrack({ orderId, status }: { orderId: string; status: string }) {
+  useLang();
   const moving = status === 'OUT_FOR_DELIVERY';
   const { data: t } = useGet<Track>(LIVE.includes(status) ? `/orders/${orderId}/track` : null, { pollMs: moving ? 8_000 : 60_000 });
   const [route, setRoute] = useState<Route | null>(null);
@@ -42,10 +43,10 @@ export function LiveTrack({ orderId, status }: { orderId: string; status: string
   if (!t?.destination) return null;
 
   const pins: MapPin[] = [
-    { id: 'home', kind: 'home', point: t.destination, title: 'You' },
+    { id: 'home', kind: 'home', point: t.destination, title: say('You') },
   ];
-  if (!moving || !t.rider) pins.push({ id: 'store', kind: 'store', point: t.pharmacy, title: 'Pharmacy' });
-  if (t.rider) pins.push({ id: 'rider', kind: 'rider', point: t.rider, heading: t.rider.heading, title: 'Your rider' });
+  if (!moving || !t.rider) pins.push({ id: 'store', kind: 'store', point: t.pharmacy, title: say('Pharmacy') });
+  if (t.rider) pins.push({ id: 'rider', kind: 'rider', point: t.rider, heading: t.rider.heading, title: say('Your rider') });
 
   // Remaining distance: along the route when we have it, else the straight line.
   const left = moving && t.rider ? (route?.routed ? route.distanceM : distanceM(t.rider, t.destination)) : null;
@@ -74,7 +75,7 @@ export function LiveTrack({ orderId, status }: { orderId: string; status: string
             ) : (
               <>
                 <strong>{secs !== null ? fmtDuration(secs) : '—'}</strong>
-                <span>{left !== null ? `${fmtDistance(left)} away` : 'On the way'}</span>
+                <span>{left !== null ? say`${fmtDistance(left)} away` : say('On the way')}</span>
               </>
             )
           ) : (
@@ -90,7 +91,7 @@ export function LiveTrack({ orderId, status }: { orderId: string; status: string
           <span>{t.riderAccepted ? <T>They are collecting your order from the pharmacy</T> : <T>Waiting for the rider to accept the job</T>}</span>
         </div>
       )}
-      {stale ? <div className="livemap-stale">Last seen {Math.round((now - new Date(t.rider!.at).getTime()) / 60_000) || 1} min ago</div> : null}
+      {stale ? <div className="livemap-stale">{say`Last seen ${Math.round((now - new Date(t.rider!.at).getTime()) / 60_000) || 1} min ago`}</div> : null}
     </div>
   );
 }

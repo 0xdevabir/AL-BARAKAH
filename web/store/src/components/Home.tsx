@@ -1,7 +1,7 @@
 'use client';
 
-import { CARE_AREAS, formatTk } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, Bi, bnNum, ChannelIcon, Link } from '@albarakah/ui';
+import { CARE_AREAS } from '@albarakah/domain';
+import { AREA_HUE, AreaIcon, Bi, bnNum, ChannelIcon, formatTk, Link, say, useLang } from '@albarakah/ui';
 import { CATEGORY_BN } from '@/lib/categories';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { DoctorFinder } from '@/components/DoctorFinder';
@@ -28,6 +28,7 @@ export interface HomeData {
  * then draws the page again and cuts the opening short.
  */
 export function Home({ data, now }: { data: HomeData; now: number }) {
+  useLang();
   const { doctors, instant, responseMinutes } = data;
   const online = instant?.available ? instant.doctorsOnDuty : 0;
   const soonest = [...doctors]
@@ -75,7 +76,7 @@ export function Home({ data, now }: { data: HomeData; now: number }) {
               return (
                 <Link key={a.key} href={`/doctors?area=${a.key}`} style={{ '--h': AREA_HUE[a.key] } as React.CSSProperties}>
                   <span className="fp-area-ico"><AreaIcon area={a.key} /></span>
-                  <span className="fp-area-say"><strong><Bi bn={a.bn} en={a.label} /></strong>{n ? <small><span lang="bn">{bnNum(n)} জন ডাক্তার</span></small> : null}</span>
+                  <span className="fp-area-say"><strong><Bi bn={a.bn} en={a.label} /></strong>{n ? <small><Bi bn={`${bnNum(n)} জন ডাক্তার`} en={`${n} doctor${n === 1 ? '' : 's'}`} /></small> : null}</span>
                 </Link>
               );
             })}
@@ -88,7 +89,7 @@ export function Home({ data, now }: { data: HomeData; now: number }) {
             <Link href="/search"><Bi line bn="ফার্মেসি খুলুন" en="Open the pharmacy" /></Link>
           </div>
           {categories.length ? (
-            <nav className="cat-rail" aria-label="Medicine categories">
+            <nav className="cat-rail" aria-label={say('Medicine categories')}>
               {categories.map((c) => (
                 <Link key={c.id} href={`/search?category=${c.slug}`} className="cat-tile">
                   <span className="cat-glyph"><CategoryIcon slug={c.slug} /></span>
@@ -102,7 +103,7 @@ export function Home({ data, now }: { data: HomeData; now: number }) {
         <section className="fp-sec fp-faq" aria-labelledby="fp-faq">
           <h2 id="fp-faq"><Bi bn="সবাই যা জানতে চান" en="Questions people ask" /></h2>
           <div>
-            {faq.map((f) => <details key={f.q} name="faq"><summary><Bi bn={f.bn} en={f.q} /></summary><p lang="bn">{f.abn}</p><p>{f.a}</p></details>)}
+            {faq.map((f) => <details key={f.q} name="faq"><summary><Bi bn={f.bn} en={f.q} /></summary><p><Bi bn={f.abn} en={f.a} /></p></details>)}
           </div>
         </section>
       </div>

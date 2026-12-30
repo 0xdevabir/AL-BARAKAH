@@ -22,7 +22,7 @@ test('the picture takes itself once a face is in place', async ({ page }) => {
   await page.locator('.field', { hasNotText: /Full name|Mobile|Age|Sex/ }).locator('input').fill('E2E-CAM');
   await page.getByLabel('Age').fill('21');
   await page.getByRole('radio', { name: 'Female' }).click();
-  await page.getByRole('button', { name: / Next$/ }).click();
+  await page.getByRole('button', { name: /^Next$/ }).click();
 
   await expect(page.locator('.cam-say')).toContainText('Very good, stay still');
   await expect(page.locator('.cam-count')).toBeVisible();

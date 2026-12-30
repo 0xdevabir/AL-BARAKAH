@@ -1,7 +1,6 @@
 'use client';
 
-import { Link, useRouter } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { formatTk, Link, say, useLang, useRouter } from '@albarakah/ui';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/api';
 import type { Medicine } from '@/lib/cart';
@@ -9,6 +8,7 @@ import type { Medicine } from '@/lib/cart';
 const LIMIT = 6;
 
 export function SearchBox() {
+  useLang();
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState('');
@@ -74,10 +74,10 @@ export function SearchBox() {
         aria-expanded={open && items.length > 0}
         aria-controls="search-suggestions"
         aria-autocomplete="list"
-        aria-label="Search"
+        aria-label={say('Search')}
         autoComplete="off"
         enterKeyHint="search"
-        placeholder="Search medicines"
+        placeholder={say('Search medicines')}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
@@ -108,7 +108,7 @@ export function SearchBox() {
                   {med.name} {med.strength}
                 </strong>
                 <span className="muted small">
-                  {med.genericName}, {med.form}
+                  {med.genericName}, {say(med.form)}
                   {med.packSize ? `, ${med.packSize}` : ''}
                 </span>
               </span>
@@ -122,7 +122,7 @@ export function SearchBox() {
             href={`/search?q=${encodeURIComponent(term)}`}
             onClick={() => setOpen(false)}
           >
-            See all results for “{term}”
+            {say`See all results for “${term}”`}
           </Link>
         </div>
       ) : null}

@@ -1,7 +1,7 @@
 'use client';
 
 import { piecePricePoisha, piecesPerPack } from '@albarakah/domain';
-import { haptic, toast } from '@albarakah/ui';
+import { haptic, say, toast } from '@albarakah/ui';
 import { api } from './api';
 import { cart, type SaleUnit } from './cart';
 
@@ -35,7 +35,7 @@ export async function reorder(orderId: string) {
       return false;
     }
     haptic('success');
-    toast(missing ? `Added to cart. ${missing} no longer available` : 'Added to cart');
+    toast(missing ? say`Added to cart. ${missing} no longer available` : 'Added to cart');
     return true;
   } catch (err) {
     toast((err as Error).message, 'bad');

@@ -1,5 +1,4 @@
-import { formatTk } from '@albarakah/domain';
-import { Count, Link, T } from '@albarakah/ui';
+import { Count, formatTk, Link, say, T, useLang } from '@albarakah/ui';
 import type { ReactNode } from 'react';
 
 export interface SlipLine { key: string; name: string; note?: string; qty: number; poisha: number; href?: string }
@@ -8,8 +7,9 @@ export interface SlipLine { key: string; name: string; note?: string; qty: numbe
 export function OrderSlip({ title, lines, fees, totalPoisha, totalLabel = 'Total', children }: {
   title: string; lines: SlipLine[]; fees: { label: string; poisha: number; was?: number }[]; totalPoisha: number; totalLabel?: string; children?: ReactNode;
 }) {
+  useLang();
   return (
-    <section className="slip" aria-label={title}>
+    <section className="slip" aria-label={say(title)}>
       <h2><T>{title}</T></h2>
       {lines.length ? (
         <ul>

@@ -1,7 +1,7 @@
 'use client';
 
 import { CARE_AREAS, type CareAreaKey, careArea, DURATION_LABEL, RED_FLAGS, SEVERITY_LABEL, type Triage } from '@albarakah/domain';
-import { AREA_HUE, AreaIcon, Bi, bnOf, CameraShot, confirmAction, haptic, invalidate, T, uploadVisitPhoto } from '@albarakah/ui';
+import { AREA_HUE, AreaIcon, Bi, bnOf, CameraShot, confirmAction, haptic, invalidate, LangButton, say, T, uploadVisitPhoto, useLang } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -31,17 +31,17 @@ const DAYS: Record<Triage['duration'], number> = { TODAY: 1, DAYS: 3, WEEK: 7, L
 /** A half-filled form is wiped when the patient walks away, so the next one never sees it. */
 const IDLE_MS = 3 * 60_000;
 const WARN_S = 20;
-/** A choice already carries both names, so the line under it stays in Bangla: four lines on a card are too many to read. */
-const Hint = ({ children }: { children: string }) => <small lang="bn">{bnOf(children) ?? children}</small>;
+const Hint = ({ children }: { children: string }) => <small><T>{children}</T></small>;
 const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
 const nth = (i: number) => ({ '--i': i }) as React.CSSProperties;
 
 /**
  * The kiosk's own screen for one patient: who they are, a picture, five short questions, then straight to the search
  * for a doctor. One thing per screen, big targets, no navigation to wander into. Their own face travels along the rail
- * towards the doctor as they go. Every word is in Bangla and English. Nothing to pay here.
+ * towards the doctor as they go. Nothing to pay here.
  */
 export default function NewVisitPage() {
+  useLang();
   const me = useMe();
   const org = me.org;
   const router = useRouter();
@@ -66,11 +66,11 @@ export default function NewVisitPage() {
   const age = Number(d.age);
   const phone = normalisePhone(d.phone);
   const problems: Record<string, string | null> = {
-    name: d.name.trim().length >= 2 ? null : 'Write the full name',
-    phone: phone ? null : 'Enter an 11-digit mobile number, like 01712 345678',
-    age: d.age !== '' && age >= 1 && age <= 120 ? null : 'Enter the age in years',
-    sex: d.sex ? null : 'Choose one',
-    memberId: org.memberIdRequired && !d.memberId.trim() ? `Enter the ${org.memberIdLabel.toLowerCase()}` : null,
+    name: d.name.trim().length >= 2 ? null : say('Write the full name'),
+    phone: phone ? null : say('Enter an 11-digit mobile number, like 01712 345678'),
+    age: d.age !== '' && age >= 1 && age <= 120 ? null : say('Enter the age in years'),
+    sex: d.sex ? null : say('Choose one'),
+    memberId: org.memberIdRequired && !d.memberId.trim() ? say`Enter the ${org.memberIdLabel.toLowerCase()}` : null,
   };
   const ok: Record<(typeof STEPS)[number], boolean> = {
     info: !Object.values(problems).some(Boolean),
@@ -132,7 +132,7 @@ export default function NewVisitPage() {
   }, [step]);
 
   async function stop() {
-    if (d === start || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true, both: true }))) leave();
+    if (d === start || (await confirmAction({ title: 'Stop and start over?', message: 'What was filled in here will be cleared.', confirm: 'Clear and leave', destructive: true }))) leave();
   }
   function go(to: number) {
     clearTimeout(soon.current);
@@ -190,26 +190,27 @@ export default function NewVisitPage() {
   }
 
   const bad = (k: string) => (tried && problems[k] ? <small key={tried} className="error nudge" role="alert">{k === 'memberId' ? <Bi bn={`${bnOf(org.memberIdLabel) ?? org.memberIdLabel} লিখুন`} en={problems[k]} /> : <T>{problems[k]}</T>}</small> : null);
-  const say = (text: string) => (tried && !ok[at] ? <p key={tried} className="error nudge" role="alert" ref={intoView}><T>{text}</T></p> : null);
+  const wrong = (text: string) => (tried && !ok[at] ? <p key={tried} className="error nudge" role="alert" ref={intoView}><T>{text}</T></p> : null);
   const good = (k: string, filled: unknown) => (filled && !problems[k] ? '' : undefined);
-  const label = busy ? 'Sending to doctors'
-    : at === 'photo' ? (d.photo ? 'Use this picture' : 'Skip the picture')
-      : at === 'danger' ? (d.redFlags.length ? 'Find a doctor for advice' : 'None of these, find a doctor')
-        : 'Next';
+  const label = busy ? say('Sending to doctors')
+    : at === 'photo' ? (d.photo ? say('Use this picture') : say('Skip the picture'))
+      : at === 'danger' ? (d.redFlags.length ? say('Find a doctor for advice') : say('None of these, find a doctor'))
+        : say('Next');
 
   return (
-    <div className="kiosk" role="dialog" aria-modal="true" aria-label="See a doctor" data-step={at} data-dir={dir}>
+    <div className="kiosk" role="dialog" aria-modal="true" aria-label={say('See a doctor')} data-step={at} data-dir={dir}>
       <header className="kiosk-bar">
         <BrandMark brand={org} size={44} />
         <strong>{brandName(org)}</strong>
         <div
-          ref={face} className="rail" role="progressbar" aria-label="How far along you are" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={step}
-          aria-valuetext={`Step ${step + 1} of ${STEPS.length}`} style={{ '--p': (step + (busy ? 1 : 0)) / STEPS.length } as React.CSSProperties}
+          ref={face} className="rail" role="progressbar" aria-label={say('How far along you are')} aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={step}
+          aria-valuetext={say`Step ${step + 1} of ${STEPS.length}`} style={{ '--p': (step + (busy ? 1 : 0)) / STEPS.length } as React.CSSProperties}
         >
           <i />
           <Face name={d.name} photo={step > PHOTO ? preview : null} className="rail-face" />
           <span className={`rail-doc${busy ? ' near' : ''}`}><Stethoscope /></span>
         </div>
+        <LangButton />
         <button type="button" className="kiosk-x" disabled={busy} onClick={() => void stop()}><T>Cancel</T></button>
       </header>
 
@@ -233,7 +234,7 @@ export default function NewVisitPage() {
                   <input className="input" inputMode="numeric" value={d.age} onChange={(e) => set('age', e.target.value.replace(/\D/g, '').slice(0, 3))} autoComplete="off" />{bad('age')}
                 </label>
                 <div className="field" data-ok={good('sex', d.sex)}><T line>Sex</T>
-                  <div className="kiosk-three" role="radiogroup" aria-label="Sex">
+                  <div className="kiosk-three" role="radiogroup" aria-label={say('Sex')}>
                     {(['MALE', 'FEMALE', 'OTHER'] as const).map((v) => (
                       <button key={v} type="button" role="radio" aria-checked={d.sex === v} onClick={() => { set('sex', v); haptic('light'); }}><T>{v === 'MALE' ? 'Male' : v === 'FEMALE' ? 'Female' : 'Other'}</T></button>
                     ))}
@@ -254,7 +255,7 @@ export default function NewVisitPage() {
           {at === 'area' ? (
             <>
               <h1 tabIndex={-1}><T>What is bothering you?</T></h1>
-              <div className="kiosk-choices" role="radiogroup" aria-label="What is bothering you?">
+              <div className="kiosk-choices" role="radiogroup" aria-label={say('What is bothering you?')}>
                 {areas.map((a, i) => (
                   <button key={a.key} type="button" role="radio" style={nth(i)} aria-checked={d.area === a.key} onClick={() => answer({ area: a.key, symptoms: d.area === a.key ? d.symptoms : [] })}>
                     <span className="area-glyph" style={{ '--hue': AREA_HUE[a.key] } as React.CSSProperties}><AreaIcon area={a.key} /></span>
@@ -263,7 +264,7 @@ export default function NewVisitPage() {
                   </button>
                 ))}
               </div>
-              {say('Choose the closest one.')}
+              {wrong('Choose the closest one.')}
             </>
           ) : null}
 
@@ -282,14 +283,14 @@ export default function NewVisitPage() {
               <label className="field"><span><T line>Something else?</T> <small><T line>(optional)</T></small></span>
                 <input className="input" value={d.note} maxLength={500} onChange={(e) => set('note', e.target.value)} autoComplete="off" />
               </label>
-              {say('Tap at least one thing you feel, or write it.')}
+              {wrong('Tap at least one thing you feel, or write it.')}
             </>
           ) : null}
 
           {at === 'since' ? (
             <>
               <h1 tabIndex={-1}><T>How long have you felt this?</T></h1>
-              <div className="kiosk-choices two" role="radiogroup" aria-label="How long have you felt this?">
+              <div className="kiosk-choices two" role="radiogroup" aria-label={say('How long have you felt this?')}>
                 {(Object.keys(DURATION_LABEL) as Triage['duration'][]).map((k, i) => (
                   <button key={k} type="button" role="radio" style={nth(i)} aria-checked={d.duration === k} onClick={() => answer({ duration: k })}>
                     <span className="days" aria-hidden="true">{Array.from({ length: 14 }, (_, n) => <i key={n} className={n < DAYS[k] ? 'on' : undefined} style={{ '--n': n } as React.CSSProperties} />)}</span>
@@ -298,14 +299,14 @@ export default function NewVisitPage() {
                   </button>
                 ))}
               </div>
-              {say('Choose one.')}
+              {wrong('Choose one.')}
             </>
           ) : null}
 
           {at === 'bad' ? (
             <>
               <h1 tabIndex={-1}><T>How bad is it now?</T></h1>
-              <div className="kiosk-choices three" role="radiogroup" aria-label="How bad is it now?">
+              <div className="kiosk-choices three" role="radiogroup" aria-label={say('How bad is it now?')}>
                 {(Object.keys(SEVERITY_LABEL) as Triage['severity'][]).map((k, i) => (
                   <button key={k} type="button" role="radio" style={nth(i)} data-level={k} aria-checked={d.severity === k} onClick={() => answer({ severity: k })}>
                     <svg className="mood" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" /><path className="eyes" d="M17 19v2M31 19v2" /><path d={MOUTH[k]} /></svg>
@@ -314,7 +315,7 @@ export default function NewVisitPage() {
                   </button>
                 ))}
               </div>
-              {say('Choose how bad it is.')}
+              {wrong('Choose how bad it is.')}
             </>
           ) : null}
 
@@ -329,30 +330,32 @@ export default function NewVisitPage() {
               {d.redFlags.length ? (
                 <div className="np-alarm" role="alert" ref={showAlarm}>
                   <strong><T>This may be an emergency. Tell the staff here now.</T></strong>
-                  <span lang="bn"><a href="tel:999">৯৯৯</a> নম্বরে কল করুন, বা কাছের হাসপাতালের জরুরি বিভাগে যান। অনলাইন কলে এর চিকিৎসা হয় না।</span>
-                  <span className="np-en">Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An online call cannot examine or treat this.</span>
+                  <span><Bi
+                    bn={<><a href="tel:999">৯৯৯</a> নম্বরে কল করুন, বা কাছের হাসপাতালের জরুরি বিভাগে যান। অনলাইন কলে এর চিকিৎসা হয় না।</>}
+                    en={<>Call <a href="tel:999">999</a> or go to the nearest hospital emergency. An online call cannot examine or treat this.</>}
+                  /></span>
                   <label>
                     <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
                     <span><T>Staff know. Find a doctor for advice while help is arranged.</T></span>
                   </label>
                 </div>
               ) : null}
-              {say('Tell the staff, then tick the box.')}
+              {wrong('Tell the staff, then tick the box.')}
             </>
           ) : null}
 
-          {error ? <p className="notice bad" role="alert"><T>{error}</T></p> : null}
+          {error ? <p className="notice bad" role="alert">{say(error)}</p> : null}
           {!org.isActive ? <p className="notice bad"><Bi bn="এই ডেস্ক এখন বন্ধ আছে, তাই নতুন রোগী পাঠানো যাবে না।" en={`This desk is paused, so new ${noun}s cannot be sent.`} /></p> : null}
         </div>
 
         <footer className="kiosk-foot">
           <button type="button" className="kiosk-back" disabled={busy} onClick={back}><T>Back</T></button>
-          <button type="submit" className={`kiosk-next${busy ? ' busy' : ''}${at === 'photo' && !d.photo ? ' quiet' : ''}`} disabled={busy || !org.isActive}><span key={label}><T>{label}</T></span></button>
+          <button type="submit" className={`kiosk-next${busy ? ' busy' : ''}${at === 'photo' && !d.photo ? ' quiet' : ''}`} disabled={busy || !org.isActive}><span key={label}>{label}</span></button>
         </footer>
       </form>
 
       {closing !== null ? (
-        <div className="kiosk-idle" role="alertdialog" aria-label="Are you still there?">
+        <div className="kiosk-idle" role="alertdialog" aria-label={say('Are you still there?')}>
           <b style={{ '--left': closing / WARN_S } as React.CSSProperties}>{closing}</b>
           <span><strong><T>Are you still there?</T></strong><small><T>Your answers will be cleared. Touch the screen to keep going.</T></small></span>
         </div>

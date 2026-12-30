@@ -1,3 +1,4 @@
+import { lang, say } from '@albarakah/ui';
 /** A medical partner as the portal paints it: everything here is set by BarakaBari admins. */
 export interface Brand {
   id: string; name: string; code: string; slug: string; isActive: boolean;
@@ -70,8 +71,8 @@ export const STAGE_LABEL: Record<Stage, string> = {
 /** "4 min", "1 h 12 min". */
 export function since(from: string | number, now = Date.now()) {
   const m = Math.max(0, Math.floor((now - new Date(from).getTime()) / 60_000));
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${m % 60} min`;
+  if (m < 60) return say`${m} min`;
+  return say`${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
 /** The store, for links back to BarakaBari: the same site in production, its dev server locally. */
@@ -81,3 +82,6 @@ export function mainSite() {
   if (hostname === 'localhost' || /^[\d.]+$/.test(hostname)) return `${protocol}//${hostname}:3000`;
   return '/';
 }
+
+/** "Students" from "Student". Bangla uses one word for both. */
+export const people = (noun: string) => (lang() === 'bn' ? noun : `${noun}s`);

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { T } from './Bi.js';
+import { useLang } from './LangButton.js';
+import { say } from './lang.js';
 import { native } from './native.js';
 
 /** A light tap on supporting phones. Silent everywhere else. */
@@ -22,6 +23,7 @@ let toastId = 0;
 const toastSubs = new Set<() => void>();
 const emitToasts = () => toastSubs.forEach((l) => l());
 
+/** `text` and the action are in English and shown in the language on screen; so are the questions asked below. */
 export function toast(text: string, kind: ToastKind = 'ok', action?: ToastItem['action']) {
   const id = ++toastId;
   toasts = [...toasts.slice(-2), { id, text, kind, action }];
@@ -40,6 +42,7 @@ function dismissToast(id: number) {
 }
 
 export function Toaster() {
+  useLang();
   const list = useSyncExternalStore(
     (cb) => {
       toastSubs.add(cb);
@@ -62,7 +65,7 @@ export function Toaster() {
       {list.map((t) => (
         <div key={t.id} className={`toast ${t.kind}${t.leaving ? ' leaving' : t.id === newest ? '' : ' settled'}`} onClick={() => dismissToast(t.id)}>
           <span className="toast-dot" aria-hidden="true" />
-          <span className="grow">{t.text}</span>
+          <span className="grow">{say(t.text)}</span>
           {t.action ? (
             <button
               type="button"
@@ -73,7 +76,7 @@ export function Toaster() {
                 dismissToast(t.id);
               }}
             >
-              {t.action.label}
+              {say(t.action.label)}
             </button>
           ) : null}
         </div>
@@ -88,8 +91,6 @@ interface AskRequest {
   title?: string;
   message?: string;
   actions: SheetAction[];
-  /** Shown in Bangla and English. */
-  both?: boolean;
   input?: { placeholder?: string; required?: boolean; initial?: string; multiline?: boolean };
   resolve: (r: { value: string; text: string } | null) => void;
 }
@@ -106,8 +107,8 @@ function ask(req: Omit<AskRequest, 'resolve'>) {
 }
 
 /** iOS-style confirmation. Resolves true only if the user taps the action. */
-export async function confirmAction(opts: { title: string; message?: string; confirm: string; destructive?: boolean; /** Shown in Bangla and English. */ both?: boolean }) {
-  const r = await ask({ title: opts.title, message: opts.message, both: opts.both, actions: [{ label: opts.confirm, value: 'yes', destructive: opts.destructive }] });
+export async function confirmAction(opts: { title: string; message?: string; confirm: string; destructive?: boolean }) {
+  const r = await ask({ title: opts.title, message: opts.message, actions: [{ label: opts.confirm, value: 'yes', destructive: opts.destructive }] });
   return r?.value === 'yes';
 }
 
@@ -127,6 +128,7 @@ export async function promptText(opts: { title: string; message?: string; confir
 }
 
 export function ActionSheetHost() {
+  useLang();
   const req = useSyncExternalStore(
     (cb) => {
       askSubs.add(cb);
@@ -161,14 +163,13 @@ export function ActionSheetHost() {
     }, 180);
   }
 
-  const say = (en: string) => (req.both ? <T>{en}</T> : en);
   const blocked = !!req.input?.required && !text.trim();
   return (
     // A real modal: a question asked from inside a sheet has to open above it and take the taps.
     <dialog
       ref={openModal}
       className={`as-root${closing ? ' closing' : ''}`}
-      aria-label={req.title}
+      aria-label={req.title && say(req.title)}
       onClick={() => finish(null)}
       onCancel={(e) => {
         e.preventDefault();
@@ -186,13 +187,13 @@ export function ActionSheetHost() {
           {req.input ? (
             <div className="as-input">
               {req.input.multiline ? (
-                <textarea ref={inputRef} className="input" rows={3} value={text} placeholder={req.input.placeholder} onChange={(e) => setText(e.target.value)} />
+                <textarea ref={inputRef} className="input" rows={3} value={text} placeholder={req.input.placeholder && say(req.input.placeholder)} onChange={(e) => setText(e.target.value)} />
               ) : (
                 <input
                   ref={inputRef}
                   className="input"
                   value={text}
-                  placeholder={req.input.placeholder}
+                  placeholder={req.input.placeholder && say(req.input.placeholder)}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && !blocked && finish(req.actions[0]!.value)}
                 />

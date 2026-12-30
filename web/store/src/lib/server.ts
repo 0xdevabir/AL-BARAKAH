@@ -1,3 +1,4 @@
+import { T } from '@albarakah/ui';
 import { cache } from 'react';
 import type { Doctor } from './doctors';
 

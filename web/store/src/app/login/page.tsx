@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiError, Bi, bnNum, CodeBoxes, Icon, T } from '@albarakah/ui';
+import { ApiError, Bi, bnNum, CodeBoxes, Icon, say, T, useLang } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { KioskPair } from '@/components/KioskPair';
@@ -34,6 +34,7 @@ function normalizePhone(raw: string): string | null {
 }
 
 export default function LoginPage() {
+  useLang();
   const { api, user, ready: sessionReady } = useApi();
   const router = useRouter();
   const leaving = useRef(false);
@@ -195,7 +196,7 @@ export default function LoginPage() {
   const said = error?.code ? SAY[error.code] : undefined;
   const problem = error ? (
     <div className="login-error" role="alert">
-      <p>{said ? <Bi bn={said[0]} en={said[1]} /> : error.message}</p>
+      <p>{said ? <Bi bn={said[0]} en={said[1]} /> : say(error.message)}</p>
     </div>
   ) : null;
 
@@ -214,10 +215,10 @@ export default function LoginPage() {
     return (
       <LoginFrame
         step={setup ? 'setup' : 'totp'}
-        title={setup ? 'Set up two-step sign-in' : 'One more step'}
+        title={setup ? say('Set up two-step sign-in') : say('One more step')}
         blurb={setup
-          ? 'Admin accounts need an authenticator app. Add this key to it, then enter the 6-digit code it shows.'
-          : 'Open your authenticator app and enter the current code for BarakaBari.'}
+          ? say('Admin accounts need an authenticator app. Add this key to it, then enter the 6-digit code it shows.')
+          : say('Open your authenticator app and enter the current code for BarakaBari.')}
       >
         <form
           className="login-form"
@@ -229,14 +230,14 @@ export default function LoginPage() {
         >
           {setup && (
             <div className="field">
-              Setup key
+              {say('Setup key')}
               <code className="login-secret">{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</code>
               <div className="login-links">
                 <button type="button" className="link-btn" onClick={() => void navigator.clipboard?.writeText(setup.secret)}>
-                  Copy key
+                  {say('Copy key')}
                 </button>
                 <a className="link-btn" href={setup.otpauthUrl}>
-                  Open in authenticator
+                  {say('Open in authenticator')}
                 </a>
               </div>
             </div>
@@ -252,11 +253,11 @@ export default function LoginPage() {
           <div className="login-links">
             {setup ? (
               <button type="button" className="link-btn" disabled={busy} onClick={() => setTwoFactor({ setup: null })}>
-                I already set this up
+                {say('I already set this up')}
               </button>
             ) : null}
             <button type="button" className="link-btn" disabled={busy} onClick={() => void switchAccount()}>
-              Use another account
+              {say('Use another account')}
             </button>
           </div>
         </form>
@@ -283,7 +284,7 @@ export default function LoginPage() {
           <span className="login-number">
             <Icon name="mobile" size={20} />
             <strong>{`0${normalized?.slice(4)}`}</strong>
-            <button type="button" className="link-btn" data-back disabled={busy} onClick={() => show('number')}><T line>Change</T><span className="sr-only"> number</span></button>
+            <button type="button" className="link-btn" data-back disabled={busy} onClick={() => show('number')}><T line>Change</T><span className="sr-only">{' '}{say('number')}</span></button>
           </span>
         </>
       )}
@@ -309,7 +310,7 @@ export default function LoginPage() {
                 className="input"
                 type="tel"
                 value={phone}
-                placeholder="01XXXXXXXXX"
+                placeholder={say('01XXXXXXXXX')}
                 onChange={(e) => setPhone(e.target.value.replace(/[^\d+\s-]/g, ''))}
                 onBlur={() => setPhoneTouched(true)}
                 inputMode="tel"
@@ -367,7 +368,7 @@ export default function LoginPage() {
                   className="pw-toggle"
                   onClick={() => setShowPassword((s) => !s)}
                 >
-                  {showPassword ? <T line>Hide</T> : <T line>Show</T>}<span className="sr-only"> password</span>
+                  {showPassword ? <T line>Hide</T> : <T line>Show</T>}<span className="sr-only">{' '}{say('password')}</span>
                 </button>
               </div>
               {withCode && (

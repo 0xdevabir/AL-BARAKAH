@@ -1,8 +1,10 @@
 'use client';
 
+import { useLang } from './LangButton.js';
+import { say, num } from './lang.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiClient } from './api.js';
-import { bnNum, T } from './Bi.js';
+import { T } from './Bi.js';
 import { type FaceBox, faceFinder, type Fit, fitOf } from './face.js';
 import { haptic, toast } from './feedback.js';
 
@@ -63,6 +65,7 @@ const LOST = 4;
  * camera or permission it offers the system photo picker instead. `value` is the kept picture.
  */
 export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: Blob | null) => void }) {
+  useLang();
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -106,7 +109,7 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
         if (!off) setState('ready');
       } catch (e) {
         if (off) return;
-        setWhy((e as DOMException).name === 'NotAllowedError' ? 'Camera access is blocked. Allow it in the browser settings, or add a photo instead.' : 'No camera was found here. You can add a photo instead.');
+        setWhy((e as DOMException).name === 'NotAllowedError' ? say('Camera access is blocked. Allow it in the browser settings, or add a photo instead.') : say('No camera was found here. You can add a photo instead.'));
         setState('none');
       }
     })();
@@ -185,7 +188,7 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
       onShot(await square(bmp, bmp.width, bmp.height, false));
       bmp.close();
     } catch {
-      setWhy('That photo could not be opened. Try another one.');
+      setWhy(say('That photo could not be opened. Try another one.'));
     }
   }
 
@@ -195,13 +198,13 @@ export function CameraShot({ value, onShot }: { value: Blob | null; onShot: (b: 
       <div className={`cam-view${facing === 'user' ? ' mirror' : ''}`} data-state={value ? 'taken' : state} data-fit={watching ? fit : undefined}>
         {preview
           // eslint-disable-next-line @next/next/no-img-element -- local preview
-          ? <img src={preview} alt="The picture just taken" />
+          ? <img src={preview} alt={say('The picture just taken')} />
           : state === 'none'
             ? <p><T>{why}</T></p>
-            : <video ref={video} playsInline muted aria-label="Camera view" />}
+            : <video ref={video} playsInline muted aria-label={say('Camera view')} />}
         {!value && state === 'ready' ? <span className="cam-guide" aria-hidden="true" /> : null}
         {!value && state === 'starting' ? <p><T>Opening the camera…</T></p> : null}
-        {count ? <b className="cam-count" key={count} lang="bn" aria-hidden="true">{bnNum(count)}</b> : null}
+        {count ? <b className="cam-count" key={count} aria-hidden="true">{num(count)}</b> : null}
         {flash ? <span className="cam-flash" aria-hidden="true" /> : null}
       </div>
       <input ref={picker} type="file" hidden accept="image/*" capture="user" onChange={(e) => void picked(e.target.files?.[0])} />

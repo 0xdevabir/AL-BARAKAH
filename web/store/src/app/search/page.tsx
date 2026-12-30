@@ -1,6 +1,6 @@
 'use client';
 
-import { Bi, Icon, Link, SearchField, T } from '@albarakah/ui';
+import { Bi, Icon, Link, say, SearchField, T, useLang } from '@albarakah/ui';
 import { CATEGORY_BN } from '@/lib/categories';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -9,6 +9,7 @@ import { ProductGrid } from '@/components/ProductGrid';
 import { api } from '@/lib/api';
 
 function SearchInner() {
+  useLang();
   const params = useSearchParams();
   const category = params.get('category') ?? '';
   const [q, setQ] = useState(params.get('q') ?? '');
@@ -53,7 +54,7 @@ function SearchInner() {
     <div className="page wide">
       <h1 className="title"><T>Pharmacy</T></h1>
       <div className="search-head">
-        <SearchField value={q} onChange={setQ} placeholder="Search by brand or generic name" />
+        <SearchField value={q} onChange={setQ} placeholder={say('Search by brand or generic name')} />
         {categories.length > 0 ? (
           <div className="chips" ref={chips}>
             <Link className={`btn small${!category ? ' primary' : ''}`} href={chipHref('')}>

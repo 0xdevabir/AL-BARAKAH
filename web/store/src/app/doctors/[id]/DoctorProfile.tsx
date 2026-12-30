@@ -1,7 +1,6 @@
 'use client';
 
-import { Back, DoctorProfileView, fmtTime, glide, haptic, Link, Sheet, Skeleton, T, toast } from '@albarakah/ui';
-import { formatTk } from '@albarakah/domain';
+import { Back, DoctorProfileView, fmtTime, formatTk, glide, haptic, Link, say, Sheet, Skeleton, T, toast, useLang } from '@albarakah/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookDoctor } from '@/components/BookDoctor';
@@ -11,6 +10,7 @@ import { listIsBehind } from '@/lib/opened';
 
 /** One doctor: who they are, when they are free, and booking without leaving the page. */
 export function DoctorProfile({ doctor: d, fee }: { doctor: Doctor; fee: number }) {
+  useLang();
   const router = useRouter();
   const { data: slots, pending, error } = useGet<Slot[]>(`/doctors/${d.id}/slots`, { staleMs: 30_000 });
   const days = useMemo(() => byDay(slots ?? []), [slots]);
@@ -43,7 +43,7 @@ export function DoctorProfile({ doctor: d, fee }: { doctor: Doctor; fee: number 
   async function share() {
     const url = `${window.location.origin}/doctors/${d.id}`;
     try {
-      if (navigator.share) await navigator.share({ title: d.name, text: `${d.name}, ${d.specialty}`, url });
+      if (navigator.share) await navigator.share({ title: d.name, text: `${d.name}, ${say(d.specialty)}`, url });
       else {
         await navigator.clipboard.writeText(url);
         toast('Link copied');
@@ -60,17 +60,16 @@ export function DoctorProfile({ doctor: d, fee }: { doctor: Doctor; fee: number 
       <DoctorProfileView
         d={d}
         heading="h1"
-        say={(en) => <T>{en}</T>}
         share={(
-          <button type="button" className="dp-share" onClick={() => void share()} aria-label={`Share ${d.name}'s page`}>
+          <button type="button" className="dp-share" onClick={() => void share()} aria-label={say`Share ${d.name}'s page`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 11.500H5.500a1.500 1.500 0 0 0-1.500 1.500v6A1.500 1.500 0 0 0 5.500 20.500h13a1.500 1.500 0 0 0 1.500-1.500v-6a1.500 1.500 0 0 0-1.500-1.500H18" /></svg>
           </button>
         )}
       >
-        <section className="dp-book" ref={panel} aria-label="Book a call">
+        <section className="dp-book" ref={panel} aria-label={say('Book a call')}>
           <div className="dp-book-top"><h2>{free || pending ? <T>Free times</T> : <T>No free times this week</T>}</h2><strong className="price">{formatTk(fee)}</strong></div>
           {pending ? <><Skeleton h={44} r={12} /><Skeleton h={44} r={12} /></> : null}
-          {error ? <p className="error">{error.message}</p> : null}
+          {error ? <p className="error">{say(error.message)}</p> : null}
           {days.slice(0, 2).map((day) => (
             <div key={day.key} className="dp-day">
               <span>{dayName(day.date)}</span>
@@ -85,11 +84,11 @@ export function DoctorProfile({ doctor: d, fee }: { doctor: Doctor; fee: number 
       </DoctorProfileView>
 
       <div className={`book-bar glass${passed && free ? ' on' : ''}`} inert={!(passed && free)}>
-        <span><small>{days[0] ? `Free ${dayName(days[0].date).toLowerCase()}` : ''}</small><strong>{formatTk(fee)}</strong></span>
+        <span><small>{days[0] ? say`Free ${dayName(days[0].date).toLowerCase()}` : ''}</small><strong>{formatTk(fee)}</strong></span>
         <button type="button" className="btn primary" onClick={() => book()}><T>Book a call</T></button>
       </div>
 
-      <Sheet open={!!booking} onClose={close} title="Book a call" heading={<T>Book a call</T>}>
+      <Sheet open={!!booking} onClose={close} title={say('Book a call')} heading={<T>Book a call</T>}>
         {booking ? <BookDoctor key={booking.at ?? 'any'} doctor={d} fee={fee} at={booking.at} via={booking.via} resume={booking.resume} /> : null}
       </Sheet>
     </div>

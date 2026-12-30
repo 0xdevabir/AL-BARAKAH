@@ -1,6 +1,6 @@
 'use client';
 
-import { ApiClient, type QueryResult, useQuery } from '@albarakah/ui';
+import { ApiClient, type QueryResult, T, useQuery } from '@albarakah/ui';
 import { useEffect, useSyncExternalStore } from 'react';
 
 const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
