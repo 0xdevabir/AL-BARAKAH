@@ -65,7 +65,8 @@ export class WorkerService implements OnModuleInit, OnModuleDestroy {
       if (job.name === 'live-desk') await this.liveDesk();
       if (job.name === 'doctor-payouts') await this.doctorPayouts();
       if (job.name === 'mail-outbox') await this.outbox.drain();
-    }, { connection }));
+      // BullMQ keeps finished jobs forever by default; that filled Redis and stopped every scheduled job.
+    }, { connection, removeOnComplete: { count: 1000 }, removeOnFail: { count: 5000 } }));
     for (const w of this.workers) w.on('failed', (job, err) => this.log.error(`${w.name}/${job?.name} failed: ${err.message}`));
   }
 
