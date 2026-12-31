@@ -6,7 +6,7 @@ Running it again adds only what is missing. The people are invented, and their d
 
 ## Signing in
 
-With `DEMO_LOGIN=true`, `/login` has one button for each demo account (customer, rider, doctor, partner, kiosk, admin). Everyone below signs in on the same page with their number and the password `demo-2026`.
+With `DEMO_LOGIN=true`, `/login` has one button for each demo account (customer, doctor, rider, centre admin, centre staff, centre kiosk, super admin). In production the super admin button also needs `DEMO_ADMIN=true`. Everyone below signs in on the same page with their number and the password `demo-2026`.
 
 | Partner | Role | Name | Number |
 | --- | --- | --- | --- |

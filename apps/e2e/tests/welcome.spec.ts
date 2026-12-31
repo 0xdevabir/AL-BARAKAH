@@ -25,7 +25,7 @@ test('an invited doctor sets up their account and goes live', async ({ browser }
 
   const admin = await (await browser.newContext()).newPage();
   await admin.goto('http://localhost:3000/login');
-  await admin.getByRole('button', { name: 'Demo Admin', exact: true }).click();
+  await admin.getByRole('button', { name: 'Demo Super admin', exact: true }).click();
   await admin.waitForURL(`${STAFF}/admin**`, { timeout: 60_000 });
   await admin.goto(`${STAFF}/admin/people?view=DOCTOR`);
   await admin.locator('.large-act').getByRole('button', { name: 'Add' }).click();

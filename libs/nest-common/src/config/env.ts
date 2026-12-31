@@ -7,8 +7,10 @@ const schema = z.object({
   SERVICE_ROLE: z.enum(['api', 'worker', 'all']).default('all'),
   // Per address. Generous because many Bangladeshi mobile users share one carrier address.
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(1200),
-  // One-tap sign-in to the seeded demo accounts, for testing. Refused in production below.
+  // One-tap sign-in to the seeded demo accounts, for testing. Turn off before real patients arrive.
   DEMO_LOGIN: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+  // Adds the demo admin to those buttons in production. Anyone who opens /login is then an admin: testing only.
+  DEMO_ADMIN: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   PORT: z.coerce.number().int().default(4000),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().min(1),
@@ -87,7 +89,7 @@ const schema = z.object({
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message });
   if (e.NODE_ENV === 'production') {
     // These would each let someone get free goods if they reached production. DEMO_LOGIN is allowed: the demo
-    // admin is refused in production (see DEMO_ROLES), so it only opens the test customer/rider/doctor/partner.
+    // admin stays refused in production unless DEMO_ADMIN is also on (see demoRoles in auth-service).
     if (e.BKASH_MODE === 'fake') fail('BKASH_MODE=fake is not allowed in production');
     if (e.SMS_PROVIDER === 'console') fail('SMS_PROVIDER=console is not allowed in production');
     if (e.CORS_ORIGINS.includes('*')) fail('CORS_ORIGINS must not contain * in production');

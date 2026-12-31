@@ -14,7 +14,7 @@ test('the picture takes itself once a face is in place', async ({ page }) => {
   // In development the kiosk's fonts are under its own path; live, one domain serves them all.
   await page.route('**/fonts/**', (r) => (r.request().url().includes('/partner/') ? r.continue() : r.continue({ url: r.request().url().replace('/fonts/', '/partner/fonts/') })));
   await page.goto('http://localhost:3000/login');
-  await page.getByRole('button', { name: 'Demo Kiosk' }).click();
+  await page.getByRole('button', { name: 'Demo Centre kiosk' }).click();
   await page.waitForURL(/:3002\/partner\/desk/, { timeout: 60_000 });
   await page.locator('.hero-btn').click();
   await page.getByLabel('Full name').fill('Salma Khatun');

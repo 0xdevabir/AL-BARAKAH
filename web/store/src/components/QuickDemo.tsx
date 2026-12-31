@@ -8,9 +8,10 @@ const LABEL: Record<string, { en: string; bn: string; icon: IconName }> = {
   CUSTOMER: { en: 'Customer', bn: 'রোগী', icon: 'person' },
   DOCTOR: { en: 'Doctor', bn: 'ডাক্তার', icon: 'stetho' },
   RIDER: { en: 'Rider', bn: 'রাইডার', icon: 'bike' },
-  PARTNER: { en: 'Partner', bn: 'সেন্টার', icon: 'building' },
-  KIOSK: { en: 'Kiosk', bn: 'কিয়স্ক', icon: 'mobile' },
-  ADMIN: { en: 'Admin', bn: 'অ্যাডমিন', icon: 'lock' },
+  PARTNER: { en: 'Centre admin', bn: 'সেন্টার অ্যাডমিন', icon: 'building' },
+  DESK: { en: 'Centre staff', bn: 'সেন্টার স্টাফ', icon: 'users' },
+  KIOSK: { en: 'Centre kiosk', bn: 'সেন্টার কিয়স্ক', icon: 'mobile' },
+  ADMIN: { en: 'Super admin', bn: 'সুপার অ্যাডমিন', icon: 'shield' },
 };
 
 /** One-tap sign-in to each demo account the server allows; renders nothing when demo sign-in is off. */

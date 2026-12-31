@@ -27,13 +27,15 @@ export const DEMO_PHONES = {
   RIDER: '+8801700000002',
   DOCTOR: '+8801700000003',
   PARTNER: '+8801700000005',
+  /** Desk staff at the demo centre. */
+  DESK: '+8801700000006',
   /** A shared device at the demo centre: an account with a name instead of a number. */
   KIOSK: 'kiosk:demo',
 } as const;
 
-/** Demo roles that may sign in. The demo admin skips TOTP, so it never works in production. */
-export const demoRoles = (production: boolean) =>
-  (Object.keys(DEMO_PHONES) as (keyof typeof DEMO_PHONES)[]).filter((r) => !(production && r === 'ADMIN'));
+/** Demo roles that may sign in. The demo admin skips TOTP, so production also needs DEMO_ADMIN to be on. */
+export const demoRoles = (env: Pick<Env, 'NODE_ENV' | 'DEMO_ADMIN'>) =>
+  (Object.keys(DEMO_PHONES) as (keyof typeof DEMO_PHONES)[]).filter((r) => r !== 'ADMIN' || env.NODE_ENV !== 'production' || env.DEMO_ADMIN);
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
@@ -220,7 +222,7 @@ export class AuthService {
 
   /** The demo accounts that exist in this database, in the order the buttons are shown. */
   async demoAccounts(): Promise<string[]> {
-    const roles = demoRoles(this.env.NODE_ENV === 'production');
+    const roles = demoRoles(this.env);
     const rows = await this.prisma.user.findMany({ where: { phone: { in: roles.map((r) => DEMO_PHONES[r]) }, isActive: true }, select: { phone: true } });
     return roles.filter((r) => rows.some((x) => x.phone === DEMO_PHONES[r]));
   }
@@ -362,7 +364,7 @@ export class AuthService {
 
   /** Only reachable when DEMO_LOGIN is on. The demo admin skips TOTP so testers get straight in. */
   async demoLogin(role: keyof typeof DEMO_PHONES): Promise<Session> {
-    const user = await this.prisma.user.findFirst({ where: { phone: DEMO_PHONES[role], role: role === 'KIOSK' ? 'PARTNER' : role, isActive: true } });
+    const user = await this.prisma.user.findFirst({ where: { phone: DEMO_PHONES[role], role: role === 'KIOSK' || role === 'DESK' ? 'PARTNER' : role, isActive: true } });
     if (!user) throw new AppError(404, 'DEMO_ACCOUNT_MISSING', 'Demo account not found. Run pnpm db:seed first.');
     return this.issue(user.id, role === 'ADMIN', randomBytes(16).toString('hex'));
   }

@@ -12,7 +12,7 @@ test('demo customer signs in and stays in the store', async ({ page }) => {
   await expect(page.getByText('+8801700000004').first()).toBeVisible();
 });
 
-for (const [role, path] of [['Rider', `${STAFF}/delivery`], ['Doctor', `${STAFF}/doctor`], ['Admin', `${STAFF}/admin`], ['Partner', `${PARTNER}/partner/overview`], ['Kiosk', `${PARTNER}/partner/desk`]]) {
+for (const [role, path] of [['Rider', `${STAFF}/delivery`], ['Doctor', `${STAFF}/doctor`], ['Super admin', `${STAFF}/admin`], ['Centre admin', `${PARTNER}/partner/overview`], ['Centre staff', `${PARTNER}/partner/desk`], ['Centre kiosk', `${PARTNER}/partner/desk`]]) {
   test(`demo ${role} signs in at /login and lands in that portal`, async ({ page }) => {
     await page.goto(`${STORE}/login`);
     await page.getByRole('button', { name: `Demo ${role}` }).click();

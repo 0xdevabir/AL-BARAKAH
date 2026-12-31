@@ -16,7 +16,7 @@ import { SmsAdminController } from '../notifications/sms.controller.js';
 import { SmsService } from '../notifications/sms.service.js';
 import { AuthService, demoRoles, type Session } from './auth.service.js';
 
-const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER', 'KIOSK']) });
+const demoLoginSchema = z.object({ role: z.enum(['CUSTOMER', 'ADMIN', 'RIDER', 'DOCTOR', 'PARTNER', 'DESK', 'KIOSK']) });
 
 const COOKIE = 'albarakah_refresh';
 const THIRTY_DAYS = 30 * 24 * 3600;
@@ -191,7 +191,7 @@ export class AuthController {
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) res: FastifyReply,
   ) {
-    if (!this.env.DEMO_LOGIN || !demoRoles(this.env.NODE_ENV === 'production').includes(body.role)) {
+    if (!this.env.DEMO_LOGIN || !demoRoles(this.env).includes(body.role)) {
       throw new AppError(404, 'NOT_FOUND', 'Not found');
     }
     this.assertOrigin(req);

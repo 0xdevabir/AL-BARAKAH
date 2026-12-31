@@ -53,7 +53,7 @@ for (const size of ['tablet', 'phone', 'upright'] as const) {
     };
 
     await page.goto('http://localhost:3000/login');
-    await page.getByRole('button', { name: 'Demo Kiosk' }).click();
+    await page.getByRole('button', { name: 'Demo Centre kiosk' }).click();
     await page.waitForURL(/:3002\/partner\/desk/, { timeout: 60_000 });
     expect(arrivals, 'signing in opens the portal once').toBe(1);
     await shot('desk', 1500);

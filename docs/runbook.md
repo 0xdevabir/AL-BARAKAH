@@ -42,7 +42,7 @@ Clone the repo, `cp .env.example .env`, and change these:
    - `S3_IMAGES_PUBLIC_URL=https://images.<your domain>`
 6. Remove `S3_ENDPOINT`, `S3_PORT`, `S3_USE_SSL`, `S3_PUBLIC_URL`, and any `FILES_DOMAIN`. Signed links go straight to R2.
 
-Compose sets `NODE_ENV`, `DATABASE_URL` and `REDIS_URL`. `S3_URL` from `.env` is what the API uses. The API refuses to start in production with the fake bKash or console SMS provider, or with `DEMO_LOGIN=true`, so remove that line from your `.env`.
+Compose sets `NODE_ENV`, `DATABASE_URL` and `REDIS_URL`. `S3_URL` from `.env` is what the API uses. The API refuses to start in production with the fake bKash or console SMS provider. Before real patients use the site, set `DEMO_LOGIN=false` and `DEMO_ADMIN=false` in `.env`: together they let anyone sign in as a test account, the super admin included.
 
 BulkSMSBD can refuse requests from an IP that isn't whitelisted (gateway error 1032). Add the server's IP under Phone Book > IP White List in its dashboard, or disable whitelisting there. Masked sender IDs must send Bengali text (error 1012), and sign-in codes are in English, so use a non-masking sender ID or translate them. Failed sends appear in the core log (jobs run inside core). Admins can check credit at `GET /admin/sms/balance`.
 

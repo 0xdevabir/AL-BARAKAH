@@ -4,7 +4,7 @@
 /* —— quick sign-in, for testing —— */
 .qd { padding-top: 18px; border-top: 1px solid var(--line); }
 .qd h2 { margin: 0 0 12px; font-size: 1rem; }
-.qd-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
+.qd-roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .qd-role { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 10px 4px; border: 0; border-radius: 16px; background: none; color: var(--ink); font: inherit; font-size: 1rem; text-align: center; cursor: pointer; transition: transform 0.3s var(--ease), background-color 0.2s var(--ease); }
 .qd-role:hover { background: var(--surface); }
 .qd-role:active { transform: scale(0.97); }
@@ -14,7 +14,8 @@
 .qd-role > span:first-child { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c, var(--accent)); color: #fff; }
 .qd-role[data-role='DOCTOR'] { --c: var(--leaf); }
 .qd-role[data-role='RIDER'] { --c: #b3261c; }
-.qd-role[data-role='PARTNER'] { --c: #6a3fa0; }
+.qd-role[data-role='ADMIN'] { --c: #14202e; }
+.qd-role:is([data-role='PARTNER'], [data-role='DESK'], [data-role='KIOSK']) { --c: #6a3fa0; }
 @keyframes qd-wait { to { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .qd-role, .qd-role > span:first-child { animation: none !important; transition: none; } }
 

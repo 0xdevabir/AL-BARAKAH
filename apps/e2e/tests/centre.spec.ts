@@ -52,9 +52,9 @@ test('the centre looks after its patients, history, reports, bills and team', as
     page.on('pageerror', (e) => problems.push(e.message));
     const bill = (path: string, json: object) => page.route(`${API}/partner/${path}`, (r) => r.fulfill({ json, headers: { 'access-control-allow-origin': 'http://localhost:3002', 'access-control-allow-credentials': 'true' } }));
     await bill('billing', { running: { month: month(0), sessions: 3, amountPoisha: 90_000, billedOn: day(8) }, duePoisha: 60_000, invoices });
-    await bill('billing/bill-2', { ...invoices[0], createdAt: day(-3), organization: { name: 'Demo Medical Centre', displayName: 'Demo Medical Centre', code: 'DEMO', contactName: 'Demo Partner', contactEmail: null, contactPhone: null }, visits: [visit(1), visit(2)] });
+    await bill('billing/bill-2', { ...invoices[0], createdAt: day(-3), organization: { name: 'Demo Medical Centre', displayName: 'Demo Medical Centre', code: 'DEMO', contactName: 'Demo Centre admin', contactEmail: null, contactPhone: null }, visits: [visit(1), visit(2)] });
 
-    await bill('billing/bill-1', { ...invoices[1], createdAt: day(-34), organization: { name: 'Demo Medical Centre', displayName: 'Demo Medical Centre', code: 'DEMO', contactName: 'Demo Partner', contactEmail: null, contactPhone: null }, visits: [visit(1), visit(2)] });
+    await bill('billing/bill-1', { ...invoices[1], createdAt: day(-34), organization: { name: 'Demo Medical Centre', displayName: 'Demo Medical Centre', code: 'DEMO', contactName: 'Demo Centre admin', contactEmail: null, contactPhone: null }, visits: [visit(1), visit(2)] });
 
     let n = 0;
     const shot = async (label: string) => {
@@ -72,7 +72,7 @@ test('the centre looks after its patients, history, reports, bills and team', as
     const open = (path: string) => page.goto(`${PORTAL}${path}`);
 
     await page.goto('http://localhost:3000/login');
-    await page.getByRole('button', { name: 'Demo Partner' }).click();
+    await page.getByRole('button', { name: 'Demo Centre admin' }).click();
     await page.waitForURL(/:3002\/partner\/overview/, { timeout: 60_000 });
 
     await open('/patients');

@@ -1,6 +1,6 @@
 /** The rest of the dictionary in bn.ts: the shop's smaller screens, calls and messages. Same rules: {0}, {1} are the values. */
 export const SHOP_BN: Record<string, string> = {
-  'Powered by': 'প্রযুক্তি সহায়তায়', 'Myself': 'আমি নিজে',
+  'Centre admin': 'সেন্টার অ্যাডমিন', 'Centre staff': 'সেন্টার স্টাফ', 'Centre kiosk': 'সেন্টার কিয়স্ক', 'Super admin': 'সুপার অ্যাডমিন', 'Powered by': 'প্রযুক্তি সহায়তায়', 'Myself': 'আমি নিজে',
   // Account and health
   'Saved. Your doctor sees this before each visit.': 'সেভ হয়েছে। প্রতিবার দেখানোর আগে ডাক্তার এটা দেখবেন।', 'e.g. {0}': 'যেমন {0}',
   'Delete “{0}”?': '“{0}” মুছবেন?', 'Address deleted': 'ঠিকানা মোছা হয়েছে', '{0}, arriving': '{0}, পৌঁছাবে', '{0} item': '{0}টি পণ্য', 'by {0}': '{0} এর মধ্যে',

@@ -41,7 +41,7 @@ pnpm dev
 
 Set `NEXT_PUBLIC_API_URL=http://localhost:4000` (and `PUBLIC_API_BASE`) so browsers hit the gateway.
 
-The seed creates demo accounts: admin `+8801700000001`, rider `+8801700000002`, doctor `+8801700000003` and customer `+8801700000004`. With `DEMO_LOGIN=true`, the sign-in pages show one-tap buttons. The demo admin skips TOTP. The API refuses to start with this setting in production.
+The seed creates demo accounts: admin `+8801700000001`, rider `+8801700000002`, doctor `+8801700000003` and customer `+8801700000004`. With `DEMO_LOGIN=true`, the sign-in pages show one-tap buttons. The demo admin skips TOTP. In production the super admin button also needs `DEMO_ADMIN=true`; turn both off before real patients arrive.
 
 In development, sign-in codes are printed in the auth-service log instead of being sent by SMS.
 

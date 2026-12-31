@@ -103,6 +103,11 @@ async function main() {
     update: {},
     create: { phone: '+8801700000005', name: 'Demo Partner', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'OWNER' },
   });
+  await prisma.user.upsert({
+    where: { phone: '+8801700000006' },
+    update: {},
+    create: { phone: '+8801700000006', name: 'Demo Staff', role: 'PARTNER', kioskOrgId: org.id, partnerRole: 'DESK' },
+  });
   // Its shared device. A real kiosk is signed in with a code from the centre's admin; this one also has a demo button.
   await prisma.user.upsert({
     where: { phone: 'kiosk:demo' },
