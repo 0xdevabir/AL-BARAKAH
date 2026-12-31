@@ -18,22 +18,19 @@ var ready=Promise.all([].map.call(document.querySelectorAll('.ht-docs img'),func
 Promise.all([z(1100),Promise.race([ready,z(2000)])]).then(function(){h.dataset.open='go';return z(2000)}).then(function(){delete h.dataset.open});
 }catch(e){delete document.documentElement.dataset.open}})()`;
 
-const DOCTORS = [
-  { n: 1, w: [652, 1141], size: [1141, 1400] },
-  { n: 2, w: [530, 927], size: [927, 1400] },
-  { n: 3, w: [572, 1001], size: [1001, 1400] },
-] as const;
+/** Cut-outs from one studio shoot, so the light on both matches. Widths of the 800, 1400 and 2000 px high files. */
+const DOCTORS = { man: [655, 1147, 1638], woman: [525, 919, 1313] } as const;
 
-function Portrait({ n, lazy }: { n: 1 | 2 | 3; lazy?: boolean }) {
-  const d = DOCTORS[n - 1]!;
+function Portrait({ who, lazy }: { who: keyof typeof DOCTORS; lazy?: boolean }) {
+  const [s, m, l] = DOCTORS[who];
   return (
     <img
-      className={`dr-${n}`}
-      src={`/home/doctor-${n}-800.webp`}
-      srcSet={`/home/doctor-${n}-800.webp ${d.w[0]}w, /home/doctor-${n}-1400.webp ${d.w[1]}w`}
-      sizes="(min-width: 900px) 480px, 280px"
-      width={d.size[0]}
-      height={d.size[1]}
+      className={`dr-${who}`}
+      src={`/home/team-${who}-800.webp`}
+      srcSet={`/home/team-${who}-800.webp ${s}w, /home/team-${who}-1400.webp ${m}w, /home/team-${who}-2000.webp ${l}w`}
+      sizes={lazy ? '340px' : '(min-width: 900px) 38vw, 60vw'}
+      width={m}
+      height={1400}
       alt=""
       decoding="async"
       {...(lazy ? { loading: 'lazy' as const } : { fetchPriority: 'high' as const })}
@@ -62,16 +59,19 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
   return (
     <div className="ht">
       <section className="ht-hero" aria-labelledby="fp-title">
+        <div className="ht-aura" aria-hidden="true"><Cross /></div>
         <Cross className="ht-cross" />
-        <div className="ht-docs" role="img" aria-label={say('Three doctors in white coats')}>
-          <Portrait n={1} /><Portrait n={3} /><Portrait n={2} />
+        <div className="ht-docs" role="img" aria-label={say('Two smiling doctors in white coats')}>
+          <Portrait who="man" /><Portrait who="woman" />
         </div>
         <span className="ht-floor" aria-hidden="true" />
         <span className="ht-load" aria-hidden="true">BarakaBari</span>
         <div className="ht-in">
           <div className="ht-copy">
-            <div className="ht-brand"><BrandLockup size={30} /></div>
+            <div className="ht-brand"><BrandLockup size={30} tone="light" /></div>
             <h1 id="fp-title"><Bi bn={<>ঘরে বসেই <br />ডাক্তার দেখান</>} en="See a doctor from home" /></h1>
+            <p className="ht-lead"><Bi bn="ফোন বা কম্পিউটার থেকেই ভিডিওতে কথা বলুন নিবন্ধিত ডাক্তারের সঙ্গে।" en="Talk to a registered doctor on video, from your phone or computer." /></p>
+            {online ? <p className="ht-live"><Bi bn={`${bnNum(online)} জন ডাক্তার অনলাইনে, ${bnNum(responseMinutes)} মিনিটের মধ্যে কল`} en={`${online} online, usually with you within ${responseMinutes} minutes`} /></p> : null}
           </div>
           <div className="ht-go">
             <Link href={talk} className="ht-main">
@@ -79,10 +79,16 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
               {online ? <Bi bn="এখনই কথা বলুন" en="Talk to a doctor now" /> : <Bi bn="ডাক্তারের সময় নিন" en="Book a doctor" />}
               {online ? <b>{formatTk(feePoisha)}</b> : null}
             </Link>
+            <Link href="/search" className="ht-second"><Bi bn="ওষুধ অর্ডার করুন" en="Order medicines" /></Link>
             <a href="#services" className="ht-down" aria-label={say('See our services')}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5.500 12.500 12 19l6.500-6.500" /></svg>
             </a>
           </div>
+          <ol className="ht-way">
+            <li><i><ChannelIcon c="GOOGLE_MEET" size={26} /></i><Bi bn="ভিডিওতে ডাক্তার" en="Talk on video" /></li>
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h8.500L19 8v12.500H6ZM14 3.500V8.500h5M9.500 13h6M9.500 16.500h4" /></svg></i><Bi bn="ফোনেই প্রেসক্রিপশন" en="Prescription on your phone" /></li>
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9.500H4ZM12 11v6M9 14h6" /></svg></i><Bi bn="দরজায় ওষুধ" en="Medicines at your door" /></li>
+          </ol>
         </div>
         <script dangerouslySetInnerHTML={{ __html: OPENING }} />
       </section>
@@ -101,7 +107,7 @@ export function HomeTop({ online, feePoisha, responseMinutes, hotline }: HomeTop
                 </span>
               </span>
               <span className="tl-doc" aria-hidden="true">
-                <Portrait n={2} lazy />
+                <Portrait who="woman" lazy />
                 <span className="tl-keys">
                   <i><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3" /></svg></i>
                   <i><ChannelIcon c="GOOGLE_MEET" size={24} /></i>

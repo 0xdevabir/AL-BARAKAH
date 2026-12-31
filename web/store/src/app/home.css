@@ -1,32 +1,41 @@
 /* ======================================================================
-   Home, the top: three doctors in a bright, quiet studio, in front of the cross from the logo. Then every service on one board.
+   Home, the top: two doctors on a deep blue stage, lit from behind by the cross from the logo. Then every service on one board.
    ====================================================================== */
 .ht { position: relative; }
 .ht-hero {
-  position: relative; isolation: isolate; height: 100svh; min-height: 600px; overflow: clip; color: var(--ink);
-  background: linear-gradient(180deg, #f6fafe 0%, #dfecf8 52%, #bcd5ec 100%);
+  position: relative; isolation: isolate; height: 100svh; min-height: 600px; overflow: clip; color: #fff; background: #06306e;
   --floor: calc(var(--chrome-h) + 108px + env(safe-area-inset-bottom));
-  --h: min(50svh, 122vw, max(100svh, 600px) - var(--floor) - 226px - env(safe-area-inset-top)); /* the doctors: never as high as the words */
-  --c: min(98vw, var(--h));
+  --h: min(56svh, 118vw, max(100svh, 600px) - var(--floor) - 206px - env(safe-area-inset-top)); /* the doctors: never as high as the words */
+  --c: min(104vw, var(--h) * 1.02); /* the cross */
+  --x: 50vw; /* the middle of the doctors, from the left */
+  --y: calc(var(--floor) + var(--h) * 0.52); /* the middle of the light, from the bottom */
 }
-.ht-cross { position: absolute; z-index: -3; left: 50%; bottom: calc(var(--floor) + var(--h) - var(--c) * 0.93); width: var(--c); aspect-ratio: 1; margin-left: calc(var(--c) / -2); overflow: visible; }
-.ht-cross path { fill: #0b63c1; stroke: #0b63c1; stroke-width: 0; }
-.ht-docs { position: absolute; z-index: -2; left: 50%; bottom: var(--floor); width: min(100vw, 560px, var(--h) * 1.02); height: var(--h); translate: -50% 0; clip-path: inset(-50% -100vw 0); }
-.ht-docs img { position: absolute; bottom: -3px; left: 50%; width: auto; max-width: none; height: 86%; translate: -50% 0; }
-.ht-docs .dr-1 { left: 22%; } .ht-docs .dr-3 { left: 80%; } .ht-docs .dr-2 { height: 96%; }
-.ht-floor { position: absolute; z-index: -1; inset: auto 0 0; height: var(--floor); background: #fff; }
+/* The light. The wide part fills the stage, the blurred cross is the glow around the sharp one. Only its brightness moves. */
+.ht-aura { position: absolute; z-index: -4; left: var(--x); bottom: var(--y); width: calc(var(--c) * 2.7); aspect-ratio: 1; translate: -50% 50%; background: radial-gradient(circle closest-side, #7cc6ff 0%, rgb(60 155 248 / 0.86) 24%, rgb(24 110 216 / 0.6) 48%, rgb(12 78 168 / 0.26) 74%, rgb(6 48 110 / 0) 100%); animation: ht-glow 5s ease-in-out infinite alternate; }
+.ht-aura svg { position: absolute; inset: 0; width: 41%; margin: auto; overflow: visible; fill: #bfe5ff; filter: blur(calc(var(--c) * 0.06)); }
+.ht-cross { position: absolute; z-index: -3; left: calc(var(--x) - var(--c) / 2); bottom: calc(var(--y) - var(--c) / 2); width: var(--c); aspect-ratio: 1; overflow: visible; }
+.ht-cross path { fill: #e9f6ff; stroke: #fff; stroke-width: 0; }
+@keyframes ht-glow { from { opacity: 0.74; } to { opacity: 1; } }
+.ht-docs { position: absolute; z-index: -2; left: var(--x); bottom: var(--floor); width: calc(var(--h) * 1.06); height: var(--h); translate: -50% 0; clip-path: inset(-50% -100vw 0); }
+.ht-docs img { position: absolute; bottom: -2px; width: auto; max-width: none; filter: drop-shadow(0 0 calc(var(--h) * 0.022) rgb(150 214 255 / 0.75)); }
+.ht-docs .dr-man { right: 0; height: 96%; } .ht-docs .dr-woman { left: 0; height: 90%; }
+.ht-floor { position: absolute; z-index: -1; inset: auto 0 0; height: var(--floor); background: #052659; }
 .ht-load { display: none; }
 
 .ht-in { display: flex; flex-direction: column; justify-content: space-between; height: 100%; max-width: 1408px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 18px calc(var(--chrome-h) + 22px + env(safe-area-inset-bottom)); }
 .ht-brand { display: flex; padding: 4px 0 18px; }
-.ht-copy h1 { margin: 0; font-size: clamp(2.5rem, 11.6vw, 3.5rem); }
+.ht-brand .lockup svg { color: #fff; } .ht-brand .lockup svg path { fill: #0b5cb5; }
+.ht-copy h1 { margin: 0; color: #fff; font-size: clamp(2.5rem, 11.6vw, 3.5rem); text-wrap: balance; }
+html[lang='en'] .ht-copy h1 { line-height: 1.04; }
+.ht-lead, .ht-live, .ht-second, .ht-way { display: none; }
 .ht-go { display: flex; gap: 10px; }
-.ht-main { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 6px 20px; border-radius: 20px; background: var(--accent); color: #fff; transition: transform 0.4s var(--spring), background-color 0.2s var(--ease); }
+.ht-main { flex: 1; display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 6px 20px; border-radius: 20px; background: #fff; color: #08489a; transition: transform 0.4s var(--spring), background-color 0.2s var(--ease); }
 .ht-main .bi { flex: 1; font-size: 1.32rem; font-weight: 750; line-height: 1.15; }
 .ht-main b { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ht-down { flex: none; display: grid; place-items: center; width: 68px; border-radius: 20px; background: #e3eefa; color: var(--accent-ink); transition: transform 0.4s var(--spring); }
+.ht-down { flex: none; display: grid; place-items: center; width: 68px; border-radius: 20px; background: rgb(255 255 255 / 0.16); color: #fff; transition: transform 0.4s var(--spring); }
 .ht-down svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ht-main:active, .ht-down:active, .tl:active { transform: scale(0.97); transition-duration: 0.12s; }
+.ht-hero a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.ht-main:active, .ht-second:active, .ht-down:active, .tl:active { transform: scale(0.97); transition-duration: 0.12s; }
 
 /* —— Every service at once. One strong blue card for the call, quiet tints for the rest. —— */
 .ht-board { max-width: 1240px; margin: 0 auto; padding: 44px 14px 0; scroll-margin-top: var(--top-h, 0px); }
@@ -61,25 +70,38 @@
 @media (max-width: 389px) { .ht-main { padding-inline: 16px; gap: 10px; } .ht-main .bi { font-size: 1.15rem; } .ht-main b { font-size: 1.1rem; } }
 @media (max-width: 359px) { .ht-down { display: none; } .ht-main { padding-inline: 14px; } .ht-main .bi { font-size: 1.15rem; } }
 @media (hover: hover) {
-  .ht-main:hover { background: #094f9c; }
+  .ht-main:hover { background: #dff0ff; }
+  .ht-second:hover { background: rgb(255 255 255 / 0.24); }
   .ht-down:hover { transform: translateY(3px); }
   .tl:hover { transform: translateY(-3px); }
 }
 
 @media (min-width: 900px) {
-  .ht-hero { height: calc(100svh - var(--top-h)); --floor: 0px; }
-  .ht-in { justify-content: center; gap: 36px; padding: 0 clamp(32px, 5vw, 80px) 7svh; }
+  /* Two halves: the words end before the middle, the doctors start at it, so they can never meet. */
+  .ht-hero {
+    height: calc(100svh - var(--top-h)); --floor: 0px;
+    --room: max(100svh - var(--top-h), 600px); --half: min(50vw, 1040px);
+    --h: min(var(--room) * 0.9, var(--half) * 0.93); --c: min(var(--h) * 1.06, var(--room) * 0.92);
+    --x: calc(50vw + var(--half) * 0.505); --y: max(var(--room) * 0.45, var(--h) * 0.53);
+  }
+  .ht-in { justify-content: center; gap: clamp(24px, 4.4svh, 44px); padding: 0 clamp(24px, 3vw, 40px); }
+  .ht-in > * { max-width: calc(50% - 8px); }
   .ht-brand { display: none; }
-  .ht-copy h1 { font-size: clamp(3.2rem, min(5.6vw, 11svh), 6rem); }
-  .ht-main { flex: none; gap: 18px; min-height: 82px; padding: 8px 30px; }
-  .ht-main .bi { font-size: 1.65rem; }
-  .ht-main b { margin-left: 14px; font-size: 1.4rem; }
-  .ht-down { width: 82px; background: #fff; }
+  .ht-copy h1 { font-size: clamp(3rem, min(5.5vw, 11.5svh), 6.2rem); }
+  .ht-lead { display: block; max-width: 30em; margin: 22px 0 0; color: #d3e8fb; font-size: clamp(1.15rem, 1.5vw, 1.45rem); line-height: 1.5; text-wrap: pretty; }
+  .ht-live { display: flex; align-items: center; gap: 11px; margin: 16px 0 0; font-size: 1.1rem; font-weight: 650; }
+  .ht-live::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: #5df0a5; box-shadow: 0 0 14px #5df0a5; }
+  .ht-go { flex-wrap: wrap; gap: 12px; }
+  .ht-main, .ht-second { flex: none; min-height: 72px; padding: 8px 28px; }
+  .ht-main .bi { font-size: 1.4rem; } .ht-main b { margin-left: 8px; font-size: 1.25rem; }
+  .ht-second { display: flex; align-items: center; border-radius: 20px; background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.42); color: #fff; font-size: 1.25rem; font-weight: 700; transition: transform 0.4s var(--spring), background-color 0.2s var(--ease); }
+  .ht-down { position: absolute; left: 50%; bottom: 20px; width: 52px; height: 52px; margin-left: -26px; border-radius: 50%; background: rgb(5 38 89 / 0.55); }
+  .ht-way { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 620px; margin: 0; padding: 0; list-style: none; }
+  .ht-way li { position: relative; display: grid; gap: 12px; align-content: start; padding-right: 18px; color: #e6f3ff; font-size: 1.08rem; font-weight: 600; line-height: 1.3; }
+  .ht-way i { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgb(255 255 255 / 0.16); color: #fff; }
+  .ht-way li:not(:last-child)::before { content: ''; position: absolute; left: 64px; right: 12px; top: 25px; height: 2px; background: rgb(255 255 255 / 0.34); }
+  .ht-way svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .ht-floor { display: none; }
-  .ht-hero { --w: min(50vw, 88svh, 900px); --h: min(84svh, 56vw, 950px); --c: min(54vw, 90svh, 980px); }
-  .ht-docs { left: auto; right: max(0px, 50vw - 960px); bottom: 0; width: var(--w); translate: none; }
-  .ht-docs img { height: 84%; } .ht-docs .dr-1 { left: 19%; } .ht-docs .dr-3 { left: 80%; }
-  .ht-cross { left: auto; right: calc(max(0px, 50vw - 960px) + (var(--w) - var(--c)) / 2); bottom: calc((100svh - var(--top-h) - var(--c)) / 2); width: var(--c); margin: 0; }
 
   .ht-board { padding: 84px 32px 0; }
   .ht-board h2 { margin: 0 0 34px; }
@@ -99,20 +121,22 @@
   .tl-doc::before { top: auto; bottom: 34px; width: 340px; margin-left: -170px; }
   .tl-doc img { height: 94%; }
 }
-@media (min-width: 900px) and (max-height: 640px) { .ht-in { gap: 22px; } .ht-copy h1 { font-size: 4rem; } }
+@media (min-width: 900px) and (max-height: 700px) { .ht-in { gap: 20px; } .ht-copy h1 { font-size: clamp(2.8rem, 5vw, 3.8rem); } .ht-lead { margin-top: 12px; } .ht-way li { font-size: 1rem; } .ht-down { display: none; } }
 
 /* —— The opening, once per visit: the cross draws itself while the pictures load, then grows into its place behind the doctors. —— */
-html[data-open] .ht-hero { z-index: 1; box-shadow: 0 calc(-1 * var(--top-h, 0px)) 0 #f6fafe; }
+html[data-open] .ht-hero { z-index: 1; box-shadow: 0 calc(-1 * var(--top-h, 0px)) 0 #06306e; }
 html[data-open='load'] .ht-cross { transform: translate(var(--ox), var(--oy)) scale(var(--os)); }
-html[data-open='load'] .ht-cross path { fill: #cfe1f3; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 34 66; animation: op-draw 1.1s linear infinite; }
+html[data-open='load'] .ht-cross path { fill: rgb(255 255 255 / 0.14); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 34 66; animation: op-draw 1.1s linear infinite; }
 html[data-open='go'] .ht-cross { transition: transform 1.05s cubic-bezier(0.76, 0, 0.18, 1) 0.12s; }
 html[data-open='go'] .ht-cross path { transition: fill 0.25s linear; }
-html[data-open] .ht-load { position: fixed; left: 50%; top: calc(50vh + 38px); display: block; translate: -50% 0; color: var(--accent-ink); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+html[data-open] .ht-load { position: fixed; left: 50%; top: calc(50vh + 38px); display: block; translate: -50% 0; color: #fff; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
 html[data-open='go'] .ht-load { opacity: 0; transition: opacity 0.2s linear; }
-html[data-open='load'] :is(.ht-docs, .ht-copy, .ht-go, .ht-floor, .topbar, .chrome, .corner) { visibility: hidden; }
+html[data-open='load'] .ht-aura { opacity: 0; animation: none; }
+html[data-open='go'] .ht-aura { animation: op-in 1.3s 0.7s var(--ease) both; }
+html[data-open='load'] :is(.ht-docs, .ht-copy, .ht-go, .ht-way, .ht-floor, .topbar, .chrome, .corner) { visibility: hidden; }
 html[data-open='go'] .ht-docs img { animation: op-doctor 0.9s 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
-html[data-open='go'] .ht-docs .dr-1 { animation-delay: 0.76s; } html[data-open='go'] .ht-docs .dr-3 { animation-delay: 0.84s; }
-html[data-open='go'] :is(.ht-copy, .ht-go, .topbar, .chrome, .corner) { animation: op-in 0.6s 0.95s var(--ease) both; }
+html[data-open='go'] .ht-docs .dr-man { animation-delay: 0.76s; }
+html[data-open='go'] :is(.ht-copy, .ht-go, .ht-way, .topbar, .chrome, .corner) { animation: op-in 0.6s 0.95s var(--ease) both; }
 html[data-open='go'] .ht-floor { animation: op-floor 0.7s 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes op-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 @keyframes op-doctor { from { transform: translateY(104%); } }
@@ -120,4 +144,4 @@ html[data-open='go'] .ht-floor { animation: op-floor 0.7s 0.5s cubic-bezier(0.16
 @keyframes op-floor { from { transform: translateY(100%); } }
 
 @media (prefers-reduced-motion: no-preference) { html:has(.ht) { scroll-behavior: smooth; } }
-@media (prefers-reduced-motion: reduce) { .ht * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ht * { transition: none !important; } .ht-aura { animation: none; } }

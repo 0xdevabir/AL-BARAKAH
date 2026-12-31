@@ -10,7 +10,7 @@ export function LoginFrame({ step, title, blurb, children, foot }: { step: strin
         <BrandLockup size={30} tone="light" />
         <p><Bi bn="ডাক্তার ফোনে, ওষুধ দরজায়" en="A doctor on your phone, medicine at your door" /></p>
         <Cross className="login-cross" />
-        <img src="/home/doctor-2-800.webp" srcSet="/home/doctor-2-800.webp 530w, /home/doctor-2-1400.webp 927w" sizes="420px" width={927} height={1400} alt="" loading="lazy" decoding="async" />
+        <img src="/home/team-woman-800.webp" srcSet="/home/team-woman-800.webp 525w, /home/team-woman-1400.webp 919w" sizes="420px" width={919} height={1400} alt="" loading="lazy" decoding="async" />
       </aside>
       <div className="login-main">
         <section className="login-panel">
