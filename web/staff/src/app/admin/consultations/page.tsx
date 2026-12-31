@@ -82,7 +82,7 @@ function Consultations() {
         </EmptyState>
       ) : null}
       {rows.length ? (
-        <div ref={list} className="group flip">
+        <div ref={list} className="group flip pairs">
           {rows.map((c) => {
             const paid = c.payments.find((p) => p.status === 'PAID');
             return (

@@ -1,12 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
 
 const STORE = 'http://localhost:3000';
+/** What the quick sign-in buttons call each account. */
+const LABEL: Record<string, string> = { Admin: 'Super admin', Partner: 'Centre admin', Kiosk: 'Centre kiosk' };
 const STAFF = 'http://localhost:3001';
 const API = 'http://localhost:4000';
 
 const signIn = async (page: Page, role: string) => {
   await page.goto(`${STORE}/login`);
-  await page.getByRole('button', { name: `Demo ${role}` }).click();
+  await page.getByRole('button', { name: `Demo ${LABEL[role] ?? role}` }).click();
   await page.waitForURL(`${STAFF}/**`);
 };
 

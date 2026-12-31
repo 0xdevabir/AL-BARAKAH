@@ -64,7 +64,7 @@ export default function MailPage() {
         </EmptyState>
       ) : null}
       {history?.items.length ? (
-        <div ref={list} className="group flip">
+        <div ref={list} className="group flip pairs">
           {history.items.map((m) => (
             <button key={m.id} data-k={m.id} className="chev" onClick={() => setOpen(m.id)}>
               <span className="cell-main">

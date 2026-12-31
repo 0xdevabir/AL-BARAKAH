@@ -90,7 +90,7 @@ export default function PayoutsPage() {
               {closed ? 'Payouts are drafted automatically a few hours after the month ends. Tap “Draft payouts” to do it now.' : 'This month is still running.'}
             </EmptyState>
           ) : (
-            <div ref={list} className="group flip">
+            <div ref={list} className="group flip pairs">
               {data.payouts.map((p) => (
                 <div key={p.id} data-k={p.id}>
                   <button type="button" className="cell-main row-btn" onClick={() => setDoctor(p.doctor)}>

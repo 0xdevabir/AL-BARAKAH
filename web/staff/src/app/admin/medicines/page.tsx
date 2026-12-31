@@ -4,8 +4,8 @@ import { formatTk } from '@albarakah/domain';
 import {
   Chips, EmptyState, fmtShortDay, invalidate, LargeTitle, promptText, SearchField, Sheet, SkeletonList, Switch, toast, plural, useFlip,
 } from '@albarakah/ui';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useDeferredValue, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { MedicineRequests, StockView } from '@/components/Stock';
 import { api, useGet } from '@/lib/api';
@@ -38,9 +38,11 @@ export default function MedicinesPage() {
 
 function Catalog() {
   const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [filter, setFilter] = useState<Filter>((params.get('tab') ?? params.get('filter') ?? 'all') as Filter);
   const special = filter === 'stock' || filter === 'requests';
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(params.get('q') ?? '');
   const dq = useDeferredValue(q.trim());
   const [category, setCategory] = useState('');
   const [editing, setEditing] = useState<Med | 'new' | null>(null);
@@ -52,6 +54,25 @@ function Catalog() {
   const { data: meds, pending, stale, error } = useGet<Med[]>(special ? null : `/admin/medicines?${qs}`, { keep: true });
   const list = useFlip<HTMLDivElement>();
   const { data: cats } = useGet<Category[]>('/categories', { staleMs: 300_000 });
+
+  // Search can ask for a filter, one medicine (?q=<name>&open=<id>) or an empty form (?new=1), also while this page is showing.
+  const wanted = params.get('q');
+  const openId = params.get('open');
+  const fresh = params.get('new');
+  const show = params.get('tab') ?? params.get('filter');
+  useEffect(() => { if (show) setFilter(show as Filter); }, [show]);
+  useEffect(() => {
+    if (wanted === null) return;
+    setFilter('all');
+    setCategory('');
+    setQ(wanted);
+  }, [wanted, openId]);
+  useEffect(() => {
+    const row = openId ? meds?.find((m) => m.id === openId) : fresh ? 'new' as const : null;
+    if (!row) return;
+    setEditing(row);
+    router.replace(pathname, { scroll: false });
+  }, [openId, fresh, meds, router, pathname]);
 
   // Keep the open editor in sync after a save or batch change.
   const current = editing && editing !== 'new' ? (meds?.find((m) => m.id === editing.id) ?? editing) : editing;
@@ -99,7 +120,7 @@ function Catalog() {
       {!special && meds && !meds.length ? <EmptyState icon="pill" title="No medicines match">Try another search or filter.</EmptyState> : null}
 
       {!special && meds?.length ? (
-        <div ref={list} className={`group flip${stale ? ' stale' : ''}`}>
+        <div ref={list} className={`group flip pairs${stale ? ' stale' : ''}`}>
           {meds.map((m) => (
             <button key={m.id} data-k={m.id} className="chev" onClick={() => setEditing(m)}>
               {m.imageUrl ? <img src={m.imageUrl} alt="" className="thumb" loading="lazy" /> : <span className="cell-icon">{m.form.slice(0, 2)}</span>}

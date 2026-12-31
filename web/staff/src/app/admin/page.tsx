@@ -5,7 +5,7 @@ import { AreaChart, BarList, Count, fmtRelative, fmtShortDay, Icon, type IconNam
 import { useState } from 'react';
 import { useGet } from '@/lib/api';
 import { pct } from '@/lib/app';
-import type { Dashboard } from '@/lib/types';
+import type { Counts, Dashboard } from '@/lib/types';
 
 type Range = '7' | '14' | '30' | '90';
 interface Available {
@@ -18,7 +18,7 @@ interface Available {
 }
 interface Task { key: string; href: string; icon: IconName; bad?: boolean; title: string; sub: string }
 
-function tasksOf(k: Dashboard['kpis'], doctors?: Available): Task[] {
+function tasksOf(k: Dashboard['kpis'], doctors?: Available, placed = 0): Task[] {
   return [
     ...(doctors?.overdueInstant ?? []).map((c) => ({
       key: c.id, href: '/admin/consultations', icon: 'stetho' as const, bad: true,
@@ -27,6 +27,7 @@ function tasksOf(k: Dashboard['kpis'], doctors?: Available): Task[] {
     })),
     ...(k.lateNow ? [{ key: 'late', href: '/admin/orders?late=1', icon: 'clock' as const, bad: true, title: plural(k.lateNow, 'late order'), sub: 'Past the promised time and still open' }] : []),
     ...(k.pendingRx ? [{ key: 'rx', href: '/admin/orders?status=PLACED', icon: 'rx' as const, title: `${plural(k.pendingRx, 'prescription')} to check`, sub: 'Orders waiting for a pharmacist' }] : []),
+    ...(placed ? [{ key: 'placed', href: '/admin/orders?status=PLACED', icon: 'bag' as const, title: `${plural(placed, 'new order')} to confirm`, sub: 'Placed by customers and not started yet' }] : []),
     ...(k.orderRefunds ? [{ key: 'order-refund', href: '/admin/orders?refund=1', icon: 'undo' as const, title: `${plural(k.orderRefunds, 'order refund')} due`, sub: 'Paid by bKash, then cancelled or not delivered' }] : []),
     ...(k.visitRefunds ? [{ key: 'visit-refund', href: '/admin/consultations?view=refund', icon: 'undo' as const, title: `${plural(k.visitRefunds, 'visit refund')} due`, sub: 'Paid for, but the visit never happened' }] : []),
   ];
@@ -36,6 +37,7 @@ export default function AdminDashboard() {
   const [days, setDays] = useState<Range>('7');
   const { data, error, pending, stale, refetch } = useGet<Dashboard>(`/admin/dashboard?days=${days}`, { pollMs: 60_000, staleMs: 20_000, keep: true });
   const { data: doctors } = useGet<Available>('/admin/doctors/available', { pollMs: 60_000 });
+  const { data: orders } = useGet<Counts>('/admin/orders/counts', { pollMs: 30_000 });
   const k = data?.kpis;
 
   return (
@@ -52,10 +54,29 @@ export default function AdminDashboard() {
 
       {k && data ? (
         <div className="stack stagger dash">
-          <Tasks tasks={tasksOf(k, doctors)} />
+          <Tasks tasks={tasksOf(k, doctors, orders?.counts.PLACED)} />
 
-          <div className="cols main-side">
+          {data.late.length ? (
+            <section className="panel dash-late">
+              <div className="panel-title">Running late <Link href="/admin/orders?late=1" className="muted">See all</Link></div>
+              <div className="dash-late-list">
+              {data.late.map((o) => (
+                <Link key={o.id} href={`/admin/orders?open=${o.id}`} className="line-item">
+                  <span><strong className="mono">{o.code}</strong> {o.customer.name}<span className="muted small">, {statusLabel(o.status).toLowerCase()}</span></span>
+                  <span className="late">due {fmtRelative(o.promisedBy)}</span>
+                </Link>
+              ))}
+              </div>
+            </section>
+          ) : null}
+
+          <div className="dash-grid">
             <section className={`panel dash-sales${stale ? ' stale' : ''}`}>
+              <div className="dash-top">
+              <div className="dash-total">
+                <strong><Count to={k.revenuePoisha} format={formatTk} /></strong>
+                <span>delivered sales <Change v={k.revenueChange} /></span>
+              </div>
               <Segmented<Range>
                 label="Range"
                 value={days}
@@ -67,11 +88,8 @@ export default function AdminDashboard() {
                   { value: '90', label: '90 days' },
                 ]}
               />
-              <div className="dash-total">
-                <strong><Count to={k.revenuePoisha} format={formatTk} /></strong>
-                <span>delivered sales <Change v={k.revenueChange} /></span>
               </div>
-              <AreaChart label="Delivered sales per day" height={210} format={formatTk} points={data.series.map((s) => ({ x: fmtShortDay(s.date), y: s.revenuePoisha }))} />
+              <AreaChart label="Delivered sales per day" height={250} format={formatTk} points={data.series.map((s) => ({ x: fmtShortDay(s.date), y: s.revenuePoisha }))} />
               <dl className="dash-foot">
                 <div><dt>Orders</dt><dd><Count to={k.orders} /> <Change v={k.ordersChange} /></dd></div>
                 <div><dt>Average order</dt><dd><Count to={k.avgOrderPoisha} format={formatTk} /></dd></div>
@@ -107,35 +125,20 @@ export default function AdminDashboard() {
                 {k.rating ? <span className="row" style={{ gap: 8 }}><Rating value={k.rating} /> <span className="muted">{plural(k.ratingCount, 'review')}</span></span> : <span className="muted">None yet</span>}
               </div>
             </section>
-          </div>
-
-          {data.late.length ? (
-            <section className="panel">
-              <div className="panel-title">Running late <Link href="/admin/orders?late=1" className="muted">See all</Link></div>
-              {data.late.map((o) => (
-                <Link key={o.id} href={`/admin/orders?open=${o.id}`} className="line-item">
-                  <span><strong className="mono">{o.code}</strong> {o.customer.name}<span className="muted small">, {statusLabel(o.status).toLowerCase()}</span></span>
-                  <span className="late">due {fmtRelative(o.promisedBy)}</span>
-                </Link>
-              ))}
-            </section>
-          ) : null}
-
-          <div className="cols two">
-            <section className={`panel${stale ? ' stale' : ''}`}>
-              <div className="panel-title">Best sellers <span className="muted">packs sold</span></div>
-              {data.topMedicines.length ? (
-                <BarList items={data.topMedicines.map((m) => ({ label: m.name, value: m.qty, sub: formatTk(m.revenuePoisha) }))} />
-              ) : (
-                <p className="muted small">No sales in these {days} days.</p>
-              )}
-            </section>
             <section className={`panel${stale ? ' stale' : ''}`}>
               <div className="panel-title">Where the orders are</div>
               {Object.keys(data.byStatus).length ? (
                 <BarList items={Object.entries(data.byStatus).sort((a, b) => b[1] - a[1]).map(([s, n]) => ({ label: statusLabel(s), value: n }))} />
               ) : (
                 <p className="muted small">No orders in these {days} days.</p>
+              )}
+            </section>
+            <section className={`panel${stale ? ' stale' : ''}`}>
+              <div className="panel-title">Best sellers <span className="muted">packs sold</span></div>
+              {data.topMedicines.length ? (
+                <BarList items={data.topMedicines.map((m) => ({ label: m.name, value: m.qty, sub: formatTk(m.revenuePoisha) }))} />
+              ) : (
+                <p className="muted small">No sales in these {days} days.</p>
               )}
             </section>
             <section className={`panel${stale ? ' stale' : ''}`}>

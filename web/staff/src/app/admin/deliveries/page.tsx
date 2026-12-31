@@ -73,11 +73,12 @@ export default function LiveDeliveries() {
       </div>
 
       {orders.length ? (
-        <>
+        <div className="live-board">
           <div className="live-map">
-            <MapView pins={pins} fitKey={sel ?? `all-${orders.length}`} focus={focus} style={{ height: 'min(42vh, 460px)' }} />
+            <MapView pins={pins} fitKey={sel ?? `all-${orders.length}`} focus={focus} style={{ height: 'var(--live-h)' }} />
           </div>
-          <div ref={list} className="group flip" style={{ marginTop: 14 }}>
+          <div className="live-list">
+          <div ref={list} className="group flip">
             {orders.map((o) => {
               const stale = o.location ? now - new Date(o.location.at).getTime() > STALE_MS : false;
               return (
@@ -107,7 +108,8 @@ export default function LiveDeliveries() {
             })}
           </div>
           {!onRoad.length ? <p className="muted small" style={{ marginTop: 8 }}>No rider is sharing a location right now. They appear on the map once they accept a job in the rider app.</p> : null}
-        </>
+          </div>
+        </div>
       ) : (
         <EmptyState icon="bike" title="No deliveries on the road">Orders appear here once they are assigned to a rider.</EmptyState>
       )}

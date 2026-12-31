@@ -36,7 +36,7 @@ export default function PrescriptionsPage() {
       {data && !data.length ? <EmptyState icon="rx" title={page > 1 ? 'No more prescriptions' : 'No prescriptions yet'} /> : null}
 
       {data?.length ? (
-        <div className={`group${stale ? ' stale' : ''}`}>
+        <div className={`group pairs${stale ? ' stale' : ''}`}>
           {data.map((r) => {
             const rx = r.prescription;
             const patient = r.customer.name || r.patientPhone;

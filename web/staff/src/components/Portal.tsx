@@ -6,6 +6,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { useApi } from '@/lib/api';
 import { homeFor, isStaffRole } from '@/lib/app';
 import { toOwnSite, toSignIn } from '@/lib/portal';
+import { openCommand } from './Command';
 import { Icon, type IconName } from './Icon';
 
 export interface Tab {
@@ -19,9 +20,13 @@ export interface Tab {
 
 const ROLE_NAME = { ADMIN: 'Admin', RIDER: 'Rider', DOCTOR: 'Doctor' } as const;
 const MOBILE_TABS = 4;
+/** Roles that have the search window. */
+const CAN_SEARCH: Record<keyof typeof ROLE_NAME, string | null> = { ADMIN: 'Search', DOCTOR: 'Search', RIDER: null };
+const SLIM = 'staff.side.slim';
 
 /**
- * The staff chrome: a translucent sidebar on wide screens, an iOS tab bar on phones.
+ * The staff chrome: a menu floating beside the page on wide screens, an iOS tab bar on phones.
+ * The menu folds down to its icons, and remembers that on this device.
  * It also guards the role, so a rider can never land on an admin screen.
  */
 export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME; tabs: Tab[]; children: React.ReactNode }) {
@@ -29,9 +34,14 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
   const router = useRouter();
   const pathname = usePathname();
   const [more, setMore] = useState(false);
+  const [slim, setSlim] = useState(false);
   const allowed = !!user && user.role === role && (role !== 'ADMIN' || !!user.mfa);
   useScrollChrome();
   usePageMotion();
+
+  useEffect(() => {
+    try { setSlim(localStorage.getItem(SLIM) === '1'); } catch { /* private window: the menu starts open */ }
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.compact = '0';
@@ -72,35 +82,51 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
     toSignIn();
   }
 
+  function fold() {
+    setSlim(!slim);
+    try { localStorage.setItem(SLIM, slim ? '0' : '1'); } catch { /* it just is not remembered */ }
+  }
+
+  const search = CAN_SEARCH[role];
   const groups = [...new Set(overflow.map((t) => t.group ?? ''))];
   const count = (n?: number) => (n ? <span className="badge">{n > 99 ? '99+' : n}</span> : null);
 
   return (
-    <div className="portal">
+    <div className="portal" data-role={role} data-slim={slim || undefined}>
       <aside className="side" aria-label={`${ROLE_NAME[role]} navigation`}>
         <Link href={tabs[0]!.href} className="side-brand">
           <span className="mark" aria-hidden="true">+</span>
-          <span>
+          <span className="side-text">
             BarakaBari
             <small>{ROLE_NAME[role]}</small>
           </span>
         </Link>
+        <button type="button" className="side-fold" onClick={fold} aria-expanded={!slim} aria-label={slim ? 'Show the full menu' : 'Fold the menu'} title={slim ? 'Show the full menu' : 'Fold the menu'}>
+          <Icon name="back" size={15} />
+        </button>
+        {search ? (
+          <button type="button" className="side-search" onClick={openCommand} title={slim ? 'Search' : undefined}>
+            <Icon name="search" size={18} />
+            <span className="grow side-text">{search}</span>
+            <kbd aria-hidden="true">⌘K</kbd>
+          </button>
+        ) : null}
         <nav>
           <NavPill at={pathname} />
           {tabs.map((t, i) => (
             <Fragment key={t.href}>
-              {t.group && t.group !== tabs[i - 1]?.group ? <p className="side-group">{t.group}</p> : null}
-              <Link href={t.href} className="side-link" aria-current={isOn(t.href) ? 'page' : undefined}>
+              {t.group && t.group !== tabs[i - 1]?.group ? <p className="side-group"><span>{t.group}</span></p> : null}
+              <Link href={t.href} className="side-link" title={slim ? t.label : undefined} aria-current={isOn(t.href) ? 'page' : undefined}>
                 <Icon name={t.icon} size={20} />
-                <span className="grow">{t.label}</span>
+                <span className="grow side-text">{t.label}</span>
                 {count(t.badge)}
               </Link>
             </Fragment>
           ))}
         </nav>
-        <button type="button" className="side-user" onClick={() => void signOut()}>
+        <button type="button" className="side-user" title={slim ? `Sign out ${user.name}` : undefined} onClick={() => void signOut()}>
           <span className="avatar">{initials(user.name)}</span>
-          <span className="grow">
+          <span className="grow side-text">
             <strong>{user.name}</strong>
             <span className="muted small">Sign out</span>
           </span>
@@ -143,6 +169,7 @@ export function Portal({ role, tabs, children }: { role: keyof typeof ROLE_NAME;
 
       <Sheet open={more} onClose={() => setMore(false)} title="More">
         <nav className="more" aria-label="More screens">
+          {search ? <button type="button" className="btn block more-search" onClick={() => { setMore(false); setTimeout(openCommand, 260); }}><Icon name="search" size={18} /> Search everything</button> : null}
           {groups.map((g) => (
             <section key={g}>
               {g ? <h3>{g}</h3> : null}

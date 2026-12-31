@@ -4,7 +4,7 @@ import { formatTk } from '@albarakah/domain';
 import { EmptyState, fmtTime, initials, LargeTitle, Link, Rating, SkeletonList, StatTile, plural, useFlip } from '@albarakah/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { BookingSheet } from '@/components/Consult';
-import { openCommand } from '@/components/DoctorCommand';
+import { openCommand } from '@/components/Command';
 import { DutyCard, LiveBoard, QueueList } from '@/components/DoctorQueue';
 import { Icon } from '@/components/Icon';
 import { useVisitDock } from '@/components/VisitDock';

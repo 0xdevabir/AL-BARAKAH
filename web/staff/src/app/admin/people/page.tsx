@@ -146,7 +146,7 @@ function Team() {
           </EmptyState>
         ) : null
       ) : list.length ? (
-        <div ref={flip} className="group flip">
+        <div ref={flip} className="group flip pairs">
           {list.map((s) => {
             const r = load.get(s.id);
             const row = (

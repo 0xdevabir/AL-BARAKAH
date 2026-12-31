@@ -74,7 +74,7 @@ export default function PartnersPage() {
         </EmptyState>
       ) : null}
       {data?.length ? (
-        <div ref={flip} className="group flip">
+        <div ref={flip} className="group flip pairs">
           {data.map((o) => (
             <button key={o.id} data-k={o.id} type="button" className="chev" onClick={() => setOpen(o.id)}>
               <span className="cell-icon pt-logo" style={{ background: o.primaryColor }}>{o.logoUrl ? <img src={o.logoUrl} alt="" /> : (o.displayName || o.name).slice(0, 1)}</span>

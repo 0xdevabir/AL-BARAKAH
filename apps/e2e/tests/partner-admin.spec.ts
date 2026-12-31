@@ -3,12 +3,14 @@ import { expect, type Page, test } from '@playwright/test';
 
 /** A medical centre's admin runs their own part: overview, settings, other admins, and kiosks that sign in with a code. */
 const STORE = 'http://localhost:3000';
+/** What the quick sign-in buttons call each account. */
+const LABEL: Record<string, string> = { Admin: 'Super admin', Partner: 'Centre admin', Kiosk: 'Centre kiosk' };
 const PORTAL = 'http://localhost:3002/partner';
 const SIZES = { tablet: { width: 1180, height: 820 }, phone: { width: 390, height: 844 } };
 
 const signIn = async (page: Page, who: string) => {
   await page.goto(`${STORE}/login`);
-  await page.getByRole('button', { name: `Demo ${who}`, exact: true }).click();
+  await page.getByRole('button', { name: `Demo ${LABEL[who] ?? who}`, exact: true }).click();
 };
 
 for (const size of ['tablet', 'phone'] as const) {

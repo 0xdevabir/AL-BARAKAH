@@ -14,7 +14,7 @@
   .bar-nav a[aria-current='page'], .bar-nav a[aria-current='page']:hover { background: none; }
   .bar-in { gap: 10px; }
 }
-@media (min-width: 900px) and (max-width: 1280px) { .bar-nav { margin-left: 6px; } .bar-nav a { padding: 0 12px; } .bar-nav svg { display: none; } }
+@media (min-width: 900px) and (max-width: 1560px) { .bar-nav { margin-left: 6px; } .bar-nav a { padding: 0 12px; } .bar-nav svg { display: none; } }
 @media (max-width: 1150px) { .bar-nav .bar-wide { display: none; } }
 .me-who { display: flex; align-items: center; gap: 14px; }
 .me-who p { margin: 0; line-height: 1.45; }
@@ -90,7 +90,7 @@
 
 /* —— settings —— */
 .set { gap: 30px; }
-.set-sec { scroll-margin-top: 84px; }
+.set-sec { scroll-margin-top: 96px; }
 .set-sec > h2 { margin: 0 4px 12px; font-size: 1.2rem; letter-spacing: -0.02em; }
 .set-sec .card-soft { padding: 22px; border-radius: 28px; }
 .set .input { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
@@ -138,7 +138,21 @@
 .bar-avatar, .brand-mark, .btn.primary, .person-face, .running, .hero { transition: background-color 0.45s, transform 0.3s var(--spring), scale 0.3s var(--spring); }
 /* On a phone the count alone is shown; the words stay for a screen reader. */
 .bar-live b { display: none; }
-@media (max-width: 560px) {
+@media (max-width: 560px), (min-width: 900px) and (max-width: 1240px) {
   .bar-live b { display: inline; }
   .bar-live > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Wide screens: settings sit two across, each under its own name. */
+@media (min-width: 1500px) {
+  .stack.set { display: block; columns: 2; column-gap: 26px; }
+  .set > div:first-child { column-span: all; margin-bottom: 20px; }
+  .set > .set-sec { display: block; break-inside: avoid; margin: 0 0 26px; }
+  .set > .set-sec > h2 { margin-top: 0; }
+}
+/* Wide screens: the days of a month stand side by side. */
+@media (min-width: 1300px) {
+  .month-body.stack:has(> section > .visits) { display: block; columns: 2; column-gap: 22px; }
+  .month-body > section:has(> .visits) { break-inside: avoid; margin: 0 0 16px; }
+  .month-body > section:has(> .visits) > h2 { margin-top: 0; padding-top: 6px; }
 }

@@ -2,6 +2,8 @@ import { createRequire } from 'node:module';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 const STORE = 'http://localhost:3000';
+/** What the quick sign-in buttons call each account. */
+const LABEL: Record<string, string> = { Admin: 'Super admin', Partner: 'Centre admin', Kiosk: 'Centre kiosk' };
 const STAFF = 'http://localhost:3001';
 const API = 'http://localhost:4000';
 const PHONE = { width: 390, height: 844 };
@@ -39,7 +41,7 @@ async function signedIn(browser: Browser, role: string, viewport = PHONE) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   await page.goto(`${STORE}/login`);
-  await page.getByRole('button', { name: `Demo ${role}`, exact: true }).click();
+  await page.getByRole('button', { name: `Demo ${LABEL[role] ?? role}`, exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   return page;
 }
@@ -196,6 +198,8 @@ for (const [role, pages] of Object.entries(PAGES)) {
   test(`${role}: every page fits from 320 to 1280 px and runs without errors, for every reader`, async ({ browser }) => {
     test.setTimeout(240_000);
     const page = await signedIn(browser, role);
+    // Colours are read at rest, so words that keep changing hold still.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     const problems: string[] = [];
     page.on('pageerror', (e) => problems.push(`${page.url()}: ${e.message}`));
     // A phone's clock and home bar, as the Android app and an installed web app have them.

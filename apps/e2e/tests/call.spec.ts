@@ -4,6 +4,8 @@ import { expect, type Locator, type Page, request, test } from '@playwright/test
 /** Two real browsers and Chrome's test camera: the doctor picks a patient up and both see each other. */
 const API = 'http://localhost:4000';
 const STORE = 'http://localhost:3000';
+/** What the quick sign-in buttons call each account. */
+const LABEL: Record<string, string> = { Admin: 'Super admin', Partner: 'Centre admin', Kiosk: 'Centre kiosk' };
 test.use({
   launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
   permissions: ['camera', 'microphone'],
@@ -21,7 +23,7 @@ async function apiAs(role: 'DOCTOR' | 'KIOSK') {
 }
 async function signIn(page: Page, role: 'Doctor' | 'Kiosk') {
   await page.goto(`${STORE}/login`);
-  await page.getByRole('button', { name: `Demo ${role}` }).click();
+  await page.getByRole('button', { name: `Demo ${LABEL[role] ?? role}` }).click();
   await page.waitForURL(role === 'Doctor' ? /:3001\/doctor/ : /:3002\/partner\/desk/, { timeout: 60_000 });
 }
 /** True once a video is drawing new frames, not only attached. */

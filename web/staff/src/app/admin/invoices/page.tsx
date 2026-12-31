@@ -88,7 +88,7 @@ export default function InvoicesPage() {
           {!data.invoices.length ? (
             <EmptyState icon="receipt" title="No bills yet">Bills are made automatically a few hours after each month ends.</EmptyState>
           ) : (
-            <div ref={list} className="group flip">
+            <div ref={list} className="group flip pairs">
               {data.invoices.map((i) => (
                 <div key={i.id} data-k={i.id}>
                   <button type="button" className="cell-main row-btn" onClick={() => setOpen(i)}>

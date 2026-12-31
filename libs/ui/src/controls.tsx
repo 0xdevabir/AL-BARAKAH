@@ -124,14 +124,23 @@ export function AreaChart({
   useLang();
   const gid = useId().replace(/:/g, '');
   const [hover, setHover] = useState<number | null>(null);
-  const W = 600;
-  const H = height;
+  // Drawn at the width it is shown at, so a wide screen gets a longer chart and not a taller one.
+  const svg = useRef<SVGSVGElement>(null);
+  const [W, setW] = useState(600);
+  const empty = !points.length;
+  useEffect(() => {
+    if (!svg.current) return;
+    const o = new ResizeObserver(([e]) => { if (e && e.contentRect.width > 0) setW(Math.round(e.contentRect.width)); });
+    o.observe(svg.current);
+    return () => o.disconnect();
+  }, [empty]);
+  const H = Math.round(height * Math.min(1, Math.max(0.6, W / 600)));
   const pad = 8;
   const max = Math.max(1, ...points.map((p) => p.y));
   const ys = useFlow(points.map((p) => p.y / max));
   const coords = useMemo(
     () => points.map((p, i) => ({ x: points.length < 2 ? W / 2 : pad + (i * (W - pad * 2)) / (points.length - 1), y: H - 24 - ys[i]! * (H - 40) })),
-    [points, ys, H],
+    [points, ys, H, W],
   );
   if (!points.length) return null;
   const line = coords.map((c, i) => `${i ? 'L' : 'M'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
@@ -146,6 +155,7 @@ export function AreaChart({
         <span className="muted small">{points[active]!.x}</span>
       </div>
       <svg
+        ref={svg}
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
         role="img"

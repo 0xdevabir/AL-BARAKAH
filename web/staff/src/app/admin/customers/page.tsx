@@ -2,7 +2,8 @@
 
 import { formatTk } from '@albarakah/domain';
 import { EmptyState, fmtDay, fmtRelative, fmtWhen, initials, LargeTitle, Link, SearchField, Sheet, SkeletonList, StatTile, statusLabel, statusTone, Stars, plural, useFlip } from '@albarakah/ui';
-import { useDeferredValue, useEffect, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useDeferredValue, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { Pager } from '@/components/Pager';
 import { useGet } from '@/lib/api';
@@ -18,13 +19,35 @@ interface Detail {
 }
 
 export default function CustomersPage() {
-  const [q, setQ] = useState('');
+  return (
+    <Suspense fallback={<SkeletonList rows={8} />}>
+      <Customers />
+    </Suspense>
+  );
+}
+
+function Customers() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [q, setQ] = useState(params.get('q') ?? '');
   const dq = useDeferredValue(q.trim());
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Row | null>(null);
   const list = useFlip<HTMLDivElement>();
   useEffect(() => setPage(1), [dq]);
   const { data: rows, pending, stale } = useGet<Row[]>(`/admin/customers?page=${page}${dq ? `&q=${encodeURIComponent(dq)}` : ''}`, { keep: true });
+
+  // Search can send someone straight to one customer: ?q=<phone>&open=<id>.
+  const wanted = params.get('q');
+  const openId = params.get('open');
+  useEffect(() => { if (wanted !== null) setQ(wanted); }, [wanted, openId]);
+  useEffect(() => {
+    const row = openId ? rows?.find((r) => r.id === openId) : null;
+    if (!row) return;
+    setOpen(row);
+    router.replace(pathname, { scroll: false });
+  }, [openId, rows, router, pathname]);
 
   return (
     <>
@@ -53,7 +76,7 @@ export default function CustomersPage() {
       {pending ? <SkeletonList rows={8} /> : null}
       {rows && !rows.length ? <EmptyState icon="users" title="No customers found">{dq ? 'Try a different name, phone or email.' : 'People appear here once they sign up.'}</EmptyState> : null}
       {rows?.length ? (
-        <div ref={list} className={`group flip${stale ? ' stale' : ''}`}>
+        <div ref={list} className={`group flip pairs${stale ? ' stale' : ''}`}>
           {rows.map((c) => (
             <button key={c.id} data-k={c.id} className="chev" onClick={() => setOpen(c)}>
               <span className="avatar">{initials(c.name || '?')}</span>

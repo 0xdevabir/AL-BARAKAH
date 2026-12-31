@@ -51,7 +51,7 @@ export default function ZonesPage() {
       {zones && !zones.length ? <EmptyState icon="map" title="No zones yet">Customers cannot check out until you add one.</EmptyState> : null}
       {zones?.length ? (
         <>
-          <div ref={list} className="group flip">
+          <div ref={list} className="group flip pairs">
             {zones.map((z) => (
               <div key={z.id} data-k={z.id} className={z.isActive ? undefined : 'dim'}>
                 <button className="row grow bare-btn" onClick={() => void save(z)}>

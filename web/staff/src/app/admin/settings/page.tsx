@@ -88,6 +88,8 @@ export default function SettingsPage() {
     <div className="settings">
       {title}
 
+      <div className="set-cols">
+      <section>
       <p className="group-label">Fees and payouts (Tk)</p>
       <div className="group">
         {MONEY.map(([k, label, hint]) => (
@@ -101,6 +103,8 @@ export default function SettingsPage() {
         ))}
       </div>
 
+      </section>
+      <section>
       <p className="group-label">Hotline</p>
       <div className="group">
         <label className="setting-row stacked">
@@ -109,6 +113,8 @@ export default function SettingsPage() {
         </label>
       </div>
 
+      </section>
+      <section>
       <p className="group-label">Doctors</p>
       <div className="group">
         <label className="setting-row">
@@ -125,6 +131,8 @@ export default function SettingsPage() {
         </label>
       </div>
 
+      </section>
+      <section>
       <p className="group-label">Scheduled delivery</p>
       <div className="group">
         <label className="setting-row"><span className="cell-main"><strong>Opens</strong></span>{hourSelect('openHour', 0, 23)}</label>
@@ -144,6 +152,8 @@ export default function SettingsPage() {
       </div>
       <p className="group-foot">Customers see slots from {hour(cur.openHour)} to {hour(cur.closeHour)} in {cur.slotHours}-hour windows, up to {cur.daysAhead} days ahead.</p>
 
+      </section>
+      <section>
       <p className="group-label">Emergency delivery</p>
       <div className="group">
         <label className="setting-row"><span className="cell-main"><strong>Available from</strong></span>{hourSelect('emergencyStartHour', 0, 23)}</label>
@@ -154,6 +164,8 @@ export default function SettingsPage() {
         </label>
       </div>
 
+      </section>
+      <section>
       <p className="group-label">Pharmacy pickup point</p>
       <div className="group">
         <div className="setting-map" onClick={() => setPicking(true)}>
@@ -188,6 +200,8 @@ export default function SettingsPage() {
         </div>
       </Sheet>
 
+      </section>
+      <section>
       <p className="group-label">Prescriptions</p>
       <div className="group">
         <div className="setting-row">
@@ -196,6 +210,8 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      </section>
+      <section>
       <p className="group-label">Android app updates</p>
       <div className="group">
         <label className="setting-row">
@@ -218,6 +234,9 @@ export default function SettingsPage() {
           <span className="cell-main"><strong>Force update</strong><span className="cell-sub">Older apps are blocked until they update</span></span>
           <Switch label="Force update" checked={cur.androidForceUpdate} onChange={(v) => setS({ ...cur, androidForceUpdate: v })} />
         </div>
+      </div>
+
+      </section>
       </div>
 
       <div className={`savebar${dirty ? ' show' : ''}`} aria-hidden={!dirty}>

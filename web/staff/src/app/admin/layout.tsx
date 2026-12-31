@@ -1,5 +1,6 @@
 'use client';
 
+import { AdminCommand } from '@/components/AdminCommand';
 import { useUnread } from '@/components/Inbox';
 import { Portal, type Tab } from '@/components/Portal';
 import { useApi, useGet } from '@/lib/api';
@@ -32,8 +33,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   ];
 
   return (
-    <Portal role="ADMIN" tabs={tabs}>
-      {children}
-    </Portal>
+    <>
+      <Portal role="ADMIN" tabs={tabs}>{children}</Portal>
+      {isAdmin ? <AdminCommand tabs={tabs} /> : null}
+    </>
   );
 }
